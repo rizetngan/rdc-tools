@@ -16,7 +16,7 @@ const q=(email,remaining,stale=false)=>({official_ok:true,account_email:email,re
 let theme="system";
 window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;
 window.pywebview={api:{
- get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.9"}),
+ get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.10"}),
  set_theme:async(mode)=>{theme=mode;return {ok:true}},
  set_keepalive:async()=>{window.guideMutations++;return {ok:true}},
  get_overview:async()=>({runtime:{running:true,state:window.fixtureExternal?"external":"ready",external:window.fixtureExternal,managed:!window.fixtureExternal,email:a,device_id:i,proxy_ok:true,updated_at:"演示数据",data_dir:"独立测试数据"},device:{name:devices[0].name,device_id:i},quota:window.guideQuotaMode==="stale"?{...q(a,68,true),demo:false}:window.guideQuotaMode==="auth"?{account_email:a,auth_required:true}:q(a,68),usage:{by_day:{x:3,y:9}}}),
@@ -77,11 +77,11 @@ with sync_playwright() as p:
     assert page.locator('button[data-act=switch-account]:visible').count()==1
     assert page.locator('button[data-act=switch-account]:visible').first.is_disabled()
     if color=='light' and w==1180:
-     page.screenshot(path=OUT/'RDC-RC9-06-Devices-expanded-light.png',full_page=True,animations='disabled')
+     page.screenshot(path=OUT/'RDC-RC10-06-Devices-expanded-light.png',full_page=True,animations='disabled')
 
     page.locator('button[data-act=toggle-devices]').first.click()
    if color=='light' and w==1180 or color=='dark' and w==1180 or w==880 and view=='Accounts':
-    page.screenshot(path=OUT/f'RDC-RC9-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
+    page.screenshot(path=OUT/f'RDC-RC10-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
    if view=='Accounts' and color=='light' and w==1180:
     page.locator('#accountSearch').fill('MacBook')
     assert page.locator('.account-row').count()==1
@@ -91,7 +91,7 @@ with sync_playwright() as p:
     page.locator('#accountFilter').select_option('all')
     page.locator('#addAuth').click()
     page.locator('#authModal').wait_for(state='visible')
-    page.screenshot(path=OUT/'RDC-RC9-05-Authorization-light.png',full_page=True)
+    page.screenshot(path=OUT/'RDC-RC10-05-Authorization-light.png',full_page=True)
     page.locator('#closeAuth').click()
    if view=='Settings':
     page.locator('#themeDark').click()
@@ -104,8 +104,8 @@ with sync_playwright() as p:
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
   assert page.locator('.guide-row').count()==7
-  assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.9'
-  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.9'
+  assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.10'
+  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.10'
   assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
   assert page.locator('#guideState-account').inner_text()=='外部账号'
   assert page.locator('#guideState-device').inner_text()=='外部托管'
@@ -117,7 +117,7 @@ with sync_playwright() as p:
   assert page.locator('#guideGo-update').evaluate("(e)=>document.activeElement===e")
   page.keyboard.press('Tab')
   assert page.locator('#guideClose').evaluate("(e)=>document.activeElement===e")
-  page.screenshot(path=OUT/f'RDC-RC9-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
+  page.screenshot(path=OUT/f'RDC-RC10-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
   page.keyboard.press('Escape')
   assert not page.locator('#guideModal').is_visible()
   assert page.locator('#guideToggle').evaluate("(e)=>document.activeElement===e")
@@ -171,7 +171,7 @@ with sync_playwright() as p:
    assert '演示Mac（确认同一电脑）' in page.locator('#deviceInventoryDetail').inner_text()
    assert page.locator('#deviceInventoryDetail .inventory-route').count()==2
    assert page.evaluate('window.switches.length')==0
-   page.screenshot(path=OUT/'RDC-RC9-13-Device-group-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC10-13-Device-group-light.png',full_page=True)
    page.locator('#navAccounts').click()
    page.locator('#workspaceSelect').select_option('')
    page.locator('button[data-act=gpt-record]').first.click()
@@ -183,13 +183,13 @@ with sync_playwright() as p:
    page.locator('#gptError').wait_for(state='visible')
    assert page.evaluate('Object.keys(window.records).length')==0
    page.locator('#gptConfirm').check()
-   page.screenshot(path=OUT/'RDC-RC9-08-GPT-connection-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC10-08-GPT-connection-light.png',full_page=True)
    page.locator('#saveGpt').click()
    page.locator('#gptModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().count('手动核对 / 未指定 GPT')==1
    page.locator('#addAccount').click()
    page.locator('#registerEmail').fill('extra-demo@example.com')
-   page.screenshot(path=OUT/'RDC-RC9-09-Register-account-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC10-09-Register-account-light.png',full_page=True)
    page.locator('#saveRegister').click()
    page.locator('#registerModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().find('extra-demo@example.com')>=0
@@ -214,7 +214,7 @@ with sync_playwright() as p:
    page.locator('#previewImport').click()
    page.locator('#importPreview').wait_for(state='visible')
    page.locator('#importConfirm').check()
-   page.screenshot(path=OUT/'RDC-RC9-10-GPT-import-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC10-10-GPT-import-light.png',full_page=True)
    page.locator('#saveImport').click()
    page.locator('#importModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().find('import-demo@example.com')>=0

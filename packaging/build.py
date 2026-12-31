@@ -41,6 +41,8 @@ def smoke_test(executable: Path, version: str):
     result = json.loads(report.read_text(encoding="utf-8"))
     if not result.get("ok") or result.get("entrypoint") != "rdc_gui.pyw" or result.get("version") != version:
         raise RuntimeError("Packaged entrypoint smoke test failed")
+    if result.get("helper_version") != "0.3.0":
+        raise RuntimeError("Bundled browser helper missing or wrong version")
     if platform.system() == "Windows" and result.get("vault_smoke") != "DPAPI synthetic roundtrip":
         raise RuntimeError("Packaged DPAPI smoke test missing")
     print("Packaged entrypoint smoke test:", result)
@@ -57,7 +59,7 @@ def build(version: str):
     command = [
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed",
         "--onedir", "--name", NAME, "--paths", str(ROOT), "--add-data",
-        f"{ROOT / 'web'}{os.pathsep}web", "--add-data", f"{version_file}{os.pathsep}.", "--collect-submodules", "webview",
+        f"{ROOT / 'web'}{os.pathsep}web", "--add-data", f"{ROOT / 'browser-import'}{os.pathsep}browser-import", "--add-data", f"{version_file}{os.pathsep}.", "--collect-submodules", "webview",
         "--collect-submodules", "pystray", "--collect-data", "webview",
         "--collect-submodules", "mcp.client", "--collect-submodules", "mcp.shared",
         "--collect-data", "mcp", "--exclude-module", "mcp.cli",

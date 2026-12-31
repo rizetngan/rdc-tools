@@ -18,7 +18,10 @@ class ManifestTests(unittest.TestCase):
         import base64,hashlib
         from rdc_bridge_identity import EXTENSION_ID
         key=base64.b64decode(MANIFEST["key"]); identity="".join(chr(97+int(c,16)) for c in hashlib.sha256(key).hexdigest()[:32]); self.assertEqual(identity,EXTENSION_ID)
-        for key in ("host_permissions","content_scripts","background","externally_connectable"):
+        self.assertEqual(MANIFEST["content_scripts"][0]["matches"],["https://chatgpt.com/settings/plugins-settings*","https://chatgpt.com/settings/apps*","https://chatgpt.com/settings/plugins*"])
+        self.assertFalse(MANIFEST["content_scripts"][0]["all_frames"])
+        self.assertEqual(MANIFEST["background"]["service_worker"],"bridge-worker.js")
+        for key in ("host_permissions","externally_connectable"):
             self.assertNotIn(key,MANIFEST)
 
 @unittest.skipUnless(sync_playwright and os.environ.get("RDC_BROWSER_FIXTURE")=="1","browser fixture is explicit")
@@ -51,7 +54,7 @@ class BrowserCaptureTests(unittest.TestCase):
         self.assertEqual(self.check_fixture(content),{"ok":True,"emails":["a@example.test","b@example.test"]})
         self.assertFalse(self.check_fixture(content,"example.test")["ok"])
     def test_reject_wrong_plugin_missing_bounds_or_duplicates(self):
-        for c in ("<main><h1>Other plugin</h1><h2>Connected accounts</h2><p>a@example.test</p><button>Connect another account</button></main>",
+        for c in ("<aside><span>Remote Desktop Commander</span></aside><main><h1>Other plugin</h1><h2>Connected accounts</h2><p>wrong@example.test</p><button>Connect another account</button></main>", "<main><h1>Other plugin</h1><h2>Connected accounts</h2><p>a@example.test</p><button>Connect another account</button></main>",
                   "<main><h1>Remote Desktop Commander</h1><h2>Connected accounts</h2><p>a@example.test</p></main>",
                   "<main><h1>Remote Desktop Commander</h1><h2>Connected accounts</h2><h2>Connected accounts</h2><p>a@example.test</p><button>Connect another account</button></main>"):
             self.assertFalse(self.check_fixture(c)["ok"])

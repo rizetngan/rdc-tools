@@ -1,4 +1,4 @@
-// Runs only after the user opens the popup and clicks Read. Reads rendered page text,
+// Runs only after the user clicks Read in the popup or marked settings-page panel. Reads rendered page text,
 // never session storage, hidden application state, network, cookies, or credentials.
 function captureRdcVisibleAccounts() {
   if (location.protocol !== 'https:' || location.hostname !== 'chatgpt.com')
@@ -21,13 +21,15 @@ function captureRdcVisibleAccounts() {
     const found=candidates.filter(el=>el.children.length<=3&&visible(el)&&labels.includes(normalize(el.innerText)));
     return found.filter(el=>!found.some(other=>other!==el&&el.contains(other)));
   };
-  const title=exact(names), start=exact(headings), end=exact(endings);
+  const title=exact(names).filter(el=>!el.closest("nav,aside,[role=navigation],a[href]")), start=exact(headings), end=exact(endings);
   // There must be exactly one visibly identifiable list with a matching plugin title.
   const fail=()=>({ok:false,error:'未能唯一识别 RDC 已连接账户列表。请打开对应插件详情页，或使用手动复制 GPT 查询结果的方式。'});
   if(start.length!==1||end.length!==1||!title.some(el=>ordered(el,start[0]))||!ordered(start[0],end[0]))return fail();
   let root=start[0].parentElement;
   while(root&&!root.contains(end[0]))root=root.parentElement;
   if(!root||root===document.body||root===document.documentElement)return fail();
+  const shared=title.some(t=>{if(!ordered(t,start[0]))return false;let common=root;while(common&&!common.contains(t))common=common.parentElement;return common&&common!==document.body&&common!==document.documentElement;});
+  if(!shared)return fail();
   const range=document.createRange();
   range.setStartAfter(start[0]);range.setEndBefore(end[0]);
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
