@@ -140,6 +140,16 @@ def main():
                 proc=subprocess.Popen(args)
                 hwnd=foreground_fixture(name)
                 time.sleep(1.5)
+                if name=="firefox":
+                    # On the isolated CI desktop only, dismiss (never accept)
+                    # Firefox's first-run spotlight using its normal Escape
+                    # action. If the welcome remains blocking, fail closed.
+                    desktop=ctypes.WinDLL("user32",use_last_error=True)
+                    desktop.GetForegroundWindow.restype=wt.HWND
+                    if desktop.GetForegroundWindow()==hwnd:
+                        desktop.keybd_event(0x1b,0,0,0)
+                        desktop.keybd_event(0x1b,0,2,0)
+                    time.sleep(1.5)
                 out=None
                 for attempt in range(3):
                     r=subprocess.run([str(exe),flow],capture_output=True,timeout=20,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
