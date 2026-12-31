@@ -1,0 +1,41 @@
+# Installation and upgrade / 安装与升级
+
+## Windows
+
+1. From GitHub Releases, download the matching `RDC-Tools-<version>-windows-x64-setup.exe` and its SHA-256 checksum. Run the installer and open **RDC Tools** from the Start menu. No administrator access is requested.
+2. The portable ZIP is an alternative: extract it first, then open `app/RDC Tools.exe` or run `Install.cmd` to create the Start menu entry. If system script-execution policy blocks the latter, use the native installer or portable application; do not change the system policy.
+3. The packaged GUI includes Python and its UI dependencies. The official Desktop Commander CLI requires a supported Node.js version (22.12+; when an explicit proxy is configured, Node.js 22.21+ or 24.5+). Install Node.js from [nodejs.org](https://nodejs.org/) only if missing, then restart the GUI.
+
+## macOS
+
+Choose the release matching your processor (Apple Silicon arm64 or Intel x64). Open the DMG and drag **RDC Tools.app** to Applications, or unzip the app bundle and move it there. The same Node.js prerequisite applies. The app detects standard Homebrew / system Node installation paths when launched from Finder. A build without release signing/notarization is explicitly an unsigned candidate, not a verified production install; macOS may reject it. Do not disable Gatekeeper or other OS security checks.
+
+## Data preservation / 数据保留
+
+The installed application and writable user data are separate. Default data location:
+
+- Windows: `%LOCALAPPDATA%\RDC Tools`
+- macOS: `~/Library/Application Support/RDC Tools`
+
+The package contains code and UI assets only. Upgrade/installation does **not** copy, overwrite, import, or publish existing account files, device profiles, credentials, configuration, or browser session data. It does not stop an independent official CLI, register a competing watchdog, launch the GUI automatically, or start a remote agent. Uninstall removes installed software, not these user files.
+
+For an existing directory, back it up locally first. If the new app provides a manual import, select only the previous project data directory and review the requested items. Alternatively, launch the candidate with the explicit `RDC_TOOLS_DATA_DIR` environment variable only if you intend it to use that existing directory; the new GUI may update that directory after you confirm changes or authorize an operation. Do not run two managers against the same data. Keep the original directory intact until the candidate is validated, and never upload the backup or credential files to GitHub.
+
+Explicitly enabling the login/keepalive toggle registers a user-level panel launch at next login. The panel starts hidden to tray, and its agent only runs if the user previously requested Start. Turning the toggle off removes this app’s login registration. This OS integration requires separate native verification.
+
+A previously installed legacy auto-start task is not silently removed by the install process. Inspect its status and consciously disable it before enabling the new managed runtime, so that no old watchdog competes with the current controller. Keep an independent, already-connected official CLI available during maintenance; the new manager must not terminate it. Stop the manager's own operations first if the UI asks you to, but leave the independent CLI alone.
+
+## Upgrade / 更新
+
+Download the new package from GitHub Releases and verify the checksum. Close the RDC Tools GUI if it is using the old application files, leaving independent sessions untouched. Run the newer installer (Windows) or replace the application bundle (macOS). The data paths above remain unchanged. The installer does not silently self-update or execute remote commands.
+
+Verify account identity, connection state, and the intended device after reopening. If something fails, leave the old source project/data and independent official CLI in place, restore the previous application package, and use the backup only through explicit recovery.
+
+## Building and testing / 构建与验收
+
+```sh
+python -m pip install -r requirements-build.txt
+python packaging/build.py --version 2.0.0-candidate
+```
+
+Build on the target OS, not Linux. Windows installer additionally needs the Inno Setup compiler. The GitHub Actions workflow builds and uploads CI artifacts only; it does not publish a release. Static checks and CI package generation are not proof of a successful real-device installation or connection, and signed/notarized artifacts require separate authorized signing credentials.

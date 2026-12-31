@@ -1,0 +1,59 @@
+name: Native packages
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        required: true
+        description: Package version
+        default: '2.0.0-candidate'
+  push:
+    branches: [main, "qa/**", "release/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-14, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build dependencies
+        run: python -m pip install -r requirements-build.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compile source
+        run: python -m py_compile rdc_core.py rdc_gui.pyw rdc_runtime.py rdc_quota.py rdc_preview.py rdc_startup.py rdc_instance.py packaging/build.py
+      - name: UI mock-DOM tests
+        run: node tests/test_ui.cjs
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+      - name: Ensure Inno Setup compiler
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $compiler = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+          if (-not $compiler) {
+            choco install innosetup --yes --no-progress
+            $folder = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6'
+            if (!(Test-Path (Join-Path $folder 'ISCC.exe'))) { throw 'Inno Setup compiler not found' }
+            Add-Content $env:GITHUB_PATH $folder
+          }
+      - name: Build native archive
+        env:
+          VERSION: ${{ inputs.version || '2.0.0-candidate' }}
+        run: python packaging/build.py --version "$VERSION"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: release/*
+          if-no-files-found: error

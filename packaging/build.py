@@ -1,0 +1,116 @@
+"""Build a native directory/app bundle and release archive on its target platform."""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+import sys
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = ROOT / "release"
+DIST = ROOT / "dist"
+NAME = "RDC Tools"
+
+
+def zip_tree(src: Path, dest: Path):
+    with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(src.rglob("*")):
+            if f.is_file():
+                z.write(f, f.relative_to(src))
+
+
+def sha256_file(path: Path):
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    path.with_suffix(path.suffix + ".sha256").write_text(
+        f"{digest.hexdigest()}  {path.name}\n", encoding="utf-8"
+    )
+
+
+def smoke_test(executable: Path):
+    report = ROOT / "build" / "entrypoint-smoke.json"
+    report.unlink(missing_ok=True)
+    subprocess.run([str(executable), "--smoke-test", str(report)], check=True, timeout=60)
+    result = json.loads(report.read_text(encoding="utf-8"))
+    if not result.get("ok") or result.get("entrypoint") != "rdc_gui.pyw":
+        raise RuntimeError("Packaged entrypoint smoke test failed")
+    print("Packaged entrypoint smoke test:", result)
+
+
+def build(version: str):
+    system = platform.system()
+    if system not in ("Windows", "Darwin"):
+        raise SystemExit("Native release builds require Windows or macOS")
+    os.chdir(ROOT)
+    command = [
+        sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed",
+        "--onedir", "--name", NAME, "--paths", str(ROOT), "--add-data",
+        f"{ROOT / 'web'}{os.pathsep}web", "--collect-submodules", "webview",
+        "--collect-submodules", "pystray", "--collect-data", "webview",
+        "--collect-all", "mcp", "--collect-all", "keyring", "--copy-metadata", "keyring",
+        "--copy-metadata", "mcp", "--distpath", str(DIST),
+        "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build"),
+    ]
+    if system == "Darwin":
+        command += ["--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
+    command.append(str(ROOT / "rdc_gui.pyw"))
+    subprocess.run(command, check=True)
+    OUTPUT.mkdir(exist_ok=True)
+    arch = {"AMD64": "x64", "x86_64": "x64", "arm64": "arm64"}.get(platform.machine(), platform.machine())
+    if system == "Windows":
+        bundle = DIST / NAME
+        if not (bundle / f"{NAME}.exe").is_file():
+            raise RuntimeError("Windows executable missing")
+        smoke_test(bundle / f"{NAME}.exe")
+        stage = ROOT / "build" / "windows-release"
+        if stage.exists():
+            shutil.rmtree(stage)
+        stage.mkdir(parents=True)
+        shutil.copytree(bundle, stage / "app")
+        for name in ("Install.cmd", "Install.ps1", "Uninstall.cmd", "Uninstall.ps1"):
+            shutil.copy2(ROOT / "packaging" / name, stage / name)
+        artifact = OUTPUT / f"RDC-Tools-{version}-windows-{arch}.zip"
+        zip_tree(stage, artifact)
+        compiler = shutil.which("ISCC") or shutil.which("ISCC.exe")
+        if compiler:
+            subprocess.run([compiler, f"/DAppVersion={version}", str(ROOT / "packaging" / "windows.iss")], check=True)
+            installer = OUTPUT / f"RDC-Tools-{version}-windows-x64-setup.exe"
+            if not installer.is_file():
+                raise RuntimeError("Native Windows installer missing")
+            sha256_file(installer)
+    else:
+        bundle = DIST / f"{NAME}.app"
+        if not (bundle / "Contents" / "MacOS" / NAME).is_file():
+            raise RuntimeError("macOS executable missing")
+        smoke_test(bundle / "Contents" / "MacOS" / NAME)
+        artifact = OUTPUT / f"RDC-Tools-{version}-macos-{arch}.zip"
+        # ditto preserves macOS executable permissions, frameworks, bundles and attributes.
+        subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(bundle), str(artifact)], check=True)
+        stage = ROOT / "build" / "macos-dmg"
+        if stage.exists():
+            shutil.rmtree(stage)
+        stage.mkdir(parents=True)
+        subprocess.run(["ditto", str(bundle), str(stage / bundle.name)], check=True)
+        (stage / "Applications").symlink_to("/Applications")
+        dmg = OUTPUT / f"RDC-Tools-{version}-macos-{arch}.dmg"
+        subprocess.run(["hdiutil", "create", "-volname", NAME, "-srcfolder", str(stage),
+                        "-ov", "-format", "UDZO", str(dmg)], check=True)
+        sha256_file(dmg)
+    sha256_file(artifact)
+    print(artifact)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--version", required=True)
+    args = parser.parse_args()
+    if not args.version.replace(".", "").replace("-", "").isalnum():
+        parser.error("invalid version")
+    build(args.version)

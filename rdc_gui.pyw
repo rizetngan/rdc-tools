@@ -1,0 +1,396 @@
+# -*- coding: utf-8 -*-
+"""RDC Tools 管理面板：pywebview 跨平台界面 + 官方额度适配器 + 系统托盘。"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+import webbrowser
+import urllib.parse
+from pathlib import Path
+
+import pystray
+import webview
+from PIL import Image, ImageDraw
+
+from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
+from rdc_instance import InstanceLock
+from rdc_startup import configure_login
+
+BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+WEB_INDEX = BASE_DIR / "web" / "index.html"
+
+
+def make_icon() -> Image.Image:
+    """生成托盘图标，跨平台无外部文件依赖。"""
+    size = 64
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((3, 3, size - 4, size - 4), radius=14, fill=(30, 41, 59, 255))
+    d.rounded_rectangle((9, 9, size - 10, size - 10), radius=10, outline=(96, 165, 250, 255), width=3)
+    # 简化的设备与连线图形
+    d.rounded_rectangle((18, 17, 46, 39), radius=4, outline=(226, 232, 240, 255), width=3)
+    d.line((32, 39, 32, 50), fill=(96, 165, 250, 255), width=3)
+    d.line((22, 50, 42, 50), fill=(96, 165, 250, 255), width=3)
+    d.ellipse((27, 24, 37, 34), fill=(96, 165, 250, 255))
+    return img
+
+
+class Api:
+    """暴露给前端 JavaScript 的桥接对象，方法一律小写下划线。"""
+
+    def __init__(self, app: "RDCApp"):
+        # pywebview 会递归暴露非下划线属性，内部引用必须私有化
+        self._app = app
+        self._core = app.core
+
+    # ---------------------------------------------------------- 读取
+
+    def get_overview(self):
+        return self._core.overview()
+
+    def get_accounts(self):
+        return {"accounts": self._core.scan_accounts()}
+
+    def get_devices(self):
+        return {"devices": self._core.scan_devices()}
+
+    def get_logs(self, lines: int = 120, day_offset: int = 0):
+        return {
+            "file": self._core.log_path(day_offset).name,
+            "lines": self._core.read_log_tail(max(20, min(600, int(lines))), max(0, min(6, int(day_offset)))),
+        }
+
+    def get_usage(self):
+        return {"local": self._core.local_usage(), "quota": self._core.fetch_official_quota()}
+
+    def get_config(self):
+        return {"config": self._core.config}
+
+    def set_proxy(self, proxy: str):
+        proxy = (proxy or "").strip()
+        if proxy:
+            try:
+                parsed = urllib.parse.urlsplit(proxy)
+                if parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username or parsed.password:
+                    raise ValueError("unsupported")
+                _ = parsed.port
+            except ValueError:
+                return {"ok": False, "error": "请输入有效的 HTTP(S) 代理地址（不含账号密码）"}
+        self._core.quota.set_proxy(proxy)
+        self._core.config["proxy"] = proxy
+        self._core.save_config()
+        return {"ok": True, "proxy": proxy}
+
+    def set_keepalive(self, enabled: bool):
+        if not self._app.preview:
+            try:
+                configure_login(bool(enabled))
+            except OSError as exc:
+                return {"ok": False, "error": f"无法设置系统登录自启：{exc}"}
+        self._core.config["autostart_agent"] = bool(enabled)
+        self._core.save_config()
+        return {"ok": True, "enabled": bool(enabled)}
+
+    # ---------------------------------------------------------- 运行控制
+
+    def start(self):
+        return self._core.start()
+
+    def stop(self):
+        return self._core.stop()
+
+    def restart(self):
+        return self._core.restart()
+
+    def activate_device(self, device_id: str):
+        return self._core.activate_device(device_id)
+
+    def revoke_device(self, device_id: str):
+        return self._core.revoke_device(device_id)
+
+    def logout_current(self):
+        return self._core.logout_current()
+
+    def delete_account(self, email: str):
+        return self._core.delete_account(email)
+
+    def delete_device(self, device_id: str):
+        return self._core.delete_device(device_id)
+
+    # ---------------------------------------------------------- 授权
+
+    def begin_auth(self, device_id: str = "", account_email: str = ""):
+        did = device_id or None
+        if did and self._core.devices.get(did, {}).get("status") == "authorized":
+            owner = self._core.devices[did].get("email", "其他账号")
+            return {"ok": False, "error": f"该设备已归 {owner} 接管，请先解除授权"}
+        if account_email:
+            acc = self._core.accounts.get(account_email, {})
+            bound = [d for d in acc.get("devices", []) if self._core.devices.get(d, {}).get("status") == "authorized"]
+            if bound:
+                names = ", ".join(self._core.devices[b].get("name", b[:8]) for b in bound)
+                return {"ok": False, "error": f"{account_email} 已绑定设备 {names}，请切换设备或先解除授权"}
+        res = self._core.start_auth(did, account_email or None)
+        if res.get("ok"):
+            self._app.launch_auth_poller(res["auth_id"], did, account_email or None)
+        return res
+
+    def get_auth_status(self):
+        with self._app.auth_state_lock:
+            return dict(self._app.auth_state)
+
+    def clear_auth_status(self):
+        with self._app.auth_state_lock:
+            self._app.auth_state = {"state": "idle"}
+        return {"ok": True}
+
+    def cancel_auth(self):
+        auth_id = self._app.auth_state.get("auth_id")
+        if auth_id:
+            self._core.cancel_auth(auth_id)
+        with self._app.auth_state_lock:
+            self._app.auth_state = {"state": "idle"}
+        return {"ok": True}
+
+    def open_browser(self, url: str):
+        try:
+            parsed = urllib.parse.urlsplit(url)
+            if parsed.scheme != "https" or parsed.hostname not in ("mcp.desktopcommander.app", "auth.desktopcommander.app", "desktopcommander.app"):
+                return {"ok": False, "error": "只允许打开官方 Desktop Commander 页面"}
+            webbrowser.open(url)
+            return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    # ---------------------------------------------------------- 额度
+
+    def open_quota_login(self):
+        return self._app.launch_quota_refresh(interactive=True)
+
+    def get_quota(self):
+        return self._core.fetch_official_quota()
+
+    def refresh_quota(self):
+        return self._app.launch_quota_refresh(interactive=False)
+
+    def forget_quota(self):
+        email = self._core.current_email()
+        if not email:
+            return {"ok": False, "error": "尚无活动账号"}
+        try:
+            self._core.quota.forget(email)
+            return {"ok": True}
+        except Exception:
+            return {"ok": False, "error": "未能移除本工具的额度授权"}
+
+    # ---------------------------------------------------------- 杂项
+
+    def open_full_log(self, day_offset: int = 0):
+        p = self._core.log_path(max(0, min(6, int(day_offset))))
+        try:
+            if is_windows():
+                os.startfile(str(p))
+            elif is_macos():
+                subprocess.Popen(["open", str(p)])
+            else:
+                subprocess.Popen(["xdg-open", str(p)])
+            return {"ok": True}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def quit_app(self):
+        threading.Timer(0.2, self._app.quit).start()
+        return {"ok": True}
+
+
+class RDCApp:
+    def __init__(self, core=None, instance=None):
+        self.core = core if core is not None else RDCore()
+        self.preview = core is not None
+        self.instance = instance
+        self._tray_ready = False
+        self.api = Api(self)
+        self.window: webview.Window | None = None
+        self.tray: pystray.Icon | None = None
+        self._quitting = False
+        self.auth_state_lock = threading.Lock()
+        self.auth_state: dict = {"state": "idle"}
+        self._quota_thread_lock = threading.Lock()
+        threading.Thread(target=self._quota_loop, daemon=True, name="quota-poll").start()
+
+    # ---------------------------------------------------------- 授权轮询
+
+    def launch_auth_poller(self, auth_id: str, device_id: str | None, account_email: str | None):
+        with self.auth_state_lock:
+            self.auth_state = {"state": "pending", "auth_id": auth_id, "device_id": device_id or ""}
+        t = threading.Thread(
+            target=self._auth_worker, args=(auth_id,), daemon=True, name="auth-poller"
+        )
+        t.start()
+
+    def _auth_worker(self, auth_id: str):
+        result = self.core.poll_auth(auth_id)
+        with self.auth_state_lock:
+            if self.auth_state.get("auth_id") != auth_id:
+                return
+            self.auth_state = {"state": "success" if result.get("ok") else "error", **result}
+        self._notify_js("window.__rdcOnAuthUpdate && window.__rdcOnAuthUpdate()")
+
+    def _notify_js(self, js: str):
+        try:
+            if self.window:
+                self.window.evaluate_js(js)
+        except Exception:
+            pass
+
+    # ---------------------------------------------------------- 官方 MCP OAuth quota
+    def launch_quota_refresh(self, interactive=False):
+        email = self.core.current_email()
+        if not email:
+            return {"ok": False, "error": "尚无活动账号"}
+        if not self._quota_thread_lock.acquire(blocking=False):
+            return {"ok": False, "error": "正在刷新或授权，请稍候"}
+        def work():
+            try:
+                self.core.quota.refresh(email, interactive=interactive)
+                self._notify_js("window.__rdcOnQuotaUpdate && window.__rdcOnQuotaUpdate()")
+            finally:
+                self._quota_thread_lock.release()
+        threading.Thread(target=work, daemon=True, name="quota-refresh").start()
+        return {"ok": True, "pending": True}
+
+    def _quota_loop(self):
+        while not self._quitting:
+            try:
+                email = self.core.current_email()
+                if email and self.core.quota.due(email):
+                    self.launch_quota_refresh(interactive=False)
+            except Exception:
+                pass
+            time.sleep(15)
+
+    # ---------------------------------------------------------- 托盘与生命周期
+
+    def build_tray(self):
+        menu = pystray.Menu(
+            pystray.MenuItem("显示主界面", self._tray_show, default=True),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("启动远程代理", self._tray_start),
+            pystray.MenuItem("停止远程代理", self._tray_stop),
+            pystray.MenuItem("打开日志", self._tray_log),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("退出", self._tray_quit),
+        )
+        try:
+            kwargs = {}
+            if is_macos():
+                from AppKit import NSApplication
+                kwargs["darwin_nsapplication"] = NSApplication.sharedApplication()
+            self.tray = pystray.Icon("rdc_tools", make_icon(), "RDC Tools 管理面板", menu, **kwargs)
+            if is_macos():
+                self.tray.run_detached()
+            else:
+                threading.Thread(target=self.tray.run, daemon=True, name="tray").start()
+            self._tray_ready = True
+        except Exception:
+            self.tray = None
+            self._tray_ready = False
+
+    def _tray_show(self, icon=None, item=None):
+        if self.window:
+            self.window.show()
+            self.window.restore()
+
+    def _tray_start(self, icon=None, item=None):
+        self.core.start()
+
+    def _tray_stop(self, icon=None, item=None):
+        self.core.stop()
+
+    def _tray_log(self, icon=None, item=None):
+        self.api.open_full_log(0)
+
+    def _tray_quit(self, icon=None, item=None):
+        self.quit()
+
+    def _on_closing(self):
+        if self._quitting or not self._tray_ready:
+            return True
+        try:
+            self.window.hide()
+        except Exception:
+            pass
+        return False
+
+    def quit(self):
+        if self._quitting:
+            return
+        self._quitting = True
+        try:
+            if self.tray:
+                self.tray.stop()
+        except Exception:
+            pass
+        try:
+            if self.window:
+                self.window.destroy()
+        except Exception:
+            pass
+        sys.exit(0)
+
+    def run(self, background=False):
+        self.window = webview.create_window(
+            "RDC Tools · 独立测试预览" if self.preview else "RDC Tools · 账号与设备管理",
+            str(WEB_INDEX),
+            js_api=self.api,
+            width=1180,
+            height=820,
+            min_size=(880, 620),
+            hidden=bool(background),
+            background_color="#0f1115",
+            text_select=True,
+        )
+        self.window.events.closing += self._on_closing
+        self.build_tray()
+        def on_ready():
+            if background and not self._tray_ready:
+                self.window.show()
+            while not self._quitting and self.instance:
+                if self.instance.poll_show():
+                    self.window.show()
+                    self.window.restore()
+                time.sleep(1)
+        webview.start(on_ready, private_mode=True, storage_path=str(self.core.data_dir / "webview-data"))
+
+
+def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test":
+        import rdc_runtime, rdc_quota
+        report = {"ok": WEB_INDEX.is_file(), "platform": sys.platform, "resource": WEB_INDEX.name,
+                  "candidate": True, "entrypoint": "rdc_gui.pyw"}
+        Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
+        if not report["ok"]:
+            raise SystemExit(1)
+        return
+    if len(sys.argv) in (2,3) and sys.argv[1] == "--qa-preview":
+        from rdc_preview import PreviewCore
+        RDCApp(PreviewCore(sys.argv[2] if len(sys.argv)==3 else None)).run()
+        return
+    lock = InstanceLock(default_data_dir())
+    if not lock.acquire():
+        if "--background" not in sys.argv[1:]:
+            lock.request_show()
+        return
+    try:
+        RDCApp(instance=lock).run(background="--background" in sys.argv[1:])
+    finally:
+        lock.release()
+
+
+if __name__ == "__main__":
+    main()

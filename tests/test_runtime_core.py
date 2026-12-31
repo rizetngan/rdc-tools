@@ -1,0 +1,140 @@
+"""Regression with isolated fake credentials and process adapter; never starts real CLI."""
+import base64
+import json
+import tempfile
+import time
+import unittest
+import uuid
+from pathlib import Path
+from unittest.mock import patch, MagicMock
+
+import rdc_core
+from rdc_core import RDCore, atomic_write_json
+from rdc_runtime import ManagedRuntime
+
+
+def fake_credential(device_id, email):
+    payload = base64.urlsafe_b64encode(json.dumps({"email":email,"sub":"test","exp":time.time()+3600}).encode()).decode().rstrip("=")
+    return {"deviceId":device_id,"session":{"access_token":"x."+payload+".x","refresh_token":"fake"}}
+
+class FakeRuntime:
+    def __init__(self, core):
+        self.core=core
+        self.running=True
+        self.ext=False
+        self.stop_count=0
+        self.starts=[]
+        self.fail_device=None
+    def owned(self): return MagicMock(pid=123) if self.running else None
+    def external(self): return [MagicMock(pid=876)] if self.ext else []
+    def stop(self):
+        self.stop_count+=1
+        self.running=False
+        return {"ok":True}
+    def start(self, proxy="",version=None):
+        self.starts.append((proxy,version))
+        self.running=True
+        return {"ok":True}
+    def ready(self, device):
+        return self.running and device != self.fail_device and self.core.current_credential().get("deviceId")==device
+
+class CoreTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.root=Path(self.tmp.name)
+        self.device=self.root/"official"/"device.json"
+        self.old=str(uuid.uuid4());self.new=str(uuid.uuid4())
+        self.patchers=[patch.object(rdc_core,"DEVICE_JSON",self.device),patch.object(rdc_core,"DEVICE_DIR",self.device.parent),patch.object(rdc_core,"MQTT_DIR",self.device.parent/".mqtt")]
+        for p in self.patchers:p.start();self.addCleanup(p.stop)
+        atomic_write_json(self.device,fake_credential(self.old,"old@example.com"))
+        self.core=RDCore(self.root/"app",start_background=False)
+        self.core._upsert_credential(fake_credential(self.old,"old@example.com"),"浏览器授权")
+        self.core._upsert_credential(fake_credential(self.new,"new@example.com"),"浏览器授权")
+        self.runtime=FakeRuntime(self.core);self.core.runtime=self.runtime
+        self.core.wait_ready=lambda timeout,expect_device: {"ok": self.runtime.ready(expect_device)}
+    def tearDown(self):self.tmp.cleanup()
+    def test_external_cannot_switch(self):
+        self.runtime.ext=True
+        self.assertFalse(self.core.activate_device(self.new)["ok"])
+        self.assertEqual(self.runtime.stop_count,0)
+        self.assertEqual(self.core.current_credential()["deviceId"],self.old)
+    def test_failed_switch_rolls_back(self):
+        self.runtime.fail_device=self.new
+        r=self.core.activate_device(self.new)
+        self.assertFalse(r["ok"]);self.assertTrue(r["rolled_back"])
+        self.assertEqual(self.core.current_credential()["deviceId"],self.old)
+        self.assertEqual(len(self.runtime.starts),2)
+    def test_switch_success(self):
+        r=self.core.activate_device(self.new)
+        self.assertTrue(r["ok"])
+        self.assertEqual(self.core.current_credential()["deviceId"],self.new)
+    def test_stop_is_persisted(self):
+        self.core.clear_suppress(); self.core.stop()
+        self.assertTrue(self.core.is_suppressed())
+        self.assertFalse(json.loads(self.core.config_path.read_text())["desired_running"])
+    def test_proxy_passed(self):
+        self.core.config["proxy"]="http://localhost:9999"
+        self.core.start();self.assertEqual(self.runtime.starts[-1][0],"http://localhost:9999")
+    def test_revoked_not_reimported(self):
+        self.core.devices[self.old]["status"]="revoked";self.core._save_indices()
+        self.assertIsNone(self.core._upsert_credential(fake_credential(self.old,"old@example.com"),"旧备份"))
+        self.assertEqual(self.core.devices[self.old]["status"],"revoked")
+    def test_malformed_device_id_rejected(self):
+        self.assertIsNone(self.core._upsert_credential(fake_credential("../x","test@example.com"),"浏览器授权"))
+    def test_reassign_old_relation(self):
+        self.core._upsert_credential(fake_credential(self.old,"fresh@example.com"),"浏览器授权")
+        self.assertNotIn(self.old,self.core.accounts["old@example.com"]["devices"])
+    def test_revoke_active_external_is_blocked(self):
+        self.runtime.ext=True
+        self.assertFalse(self.core.revoke_device(self.old)["ok"])
+    def test_second_mutation_is_blocked(self):
+        import threading
+        self.core._operation_lock.acquire()
+        try:
+            out=[]
+            t=threading.Thread(target=lambda:out.append(self.core.start()))
+            t.start();t.join()
+            self.assertFalse(out[0]["ok"])
+        finally:self.core._operation_lock.release()
+
+class RuntimeTests(unittest.TestCase):
+    def test_no_owned_external_no_kill(self):
+        with tempfile.TemporaryDirectory() as d:
+            r=ManagedRuntime(Path(d))
+            r.owned=lambda:None;r.external=lambda:[MagicMock(pid=100)]
+            self.assertFalse(r.stop()["ok"])
+            self.assertFalse(r.start()["ok"])
+    def test_stale_log_no_ready(self):
+        with tempfile.TemporaryDirectory() as d:
+            r=ManagedRuntime(Path(d));r.owned=lambda:MagicMock()
+            r.log.write_text("Device ready (device old)\n")
+            self.assertFalse(r.ready("new"))
+            self.assertTrue(r.ready("old"))
+            r.log.write_text("Device ready (device old)\nDisconnected\n")
+            self.assertFalse(r.ready("old"))
+
+
+class RealProcessIsolationTests(unittest.TestCase):
+    def test_managed_stop_preserves_external_process(self):
+        import subprocess
+        import sys
+        import psutil
+        with tempfile.TemporaryDirectory() as d:
+            r=ManagedRuntime(Path(d))
+            args=[sys.executable,"-c","import time;time.sleep(30)","desktop-commander","remote"]
+            managed=subprocess.Popen(args);external=subprocess.Popen(args)
+            try:
+                r.record.write_text(json.dumps({"pid":managed.pid,"created":psutil.Process(managed.pid).create_time()}))
+                self.assertEqual(r.owned().pid,managed.pid)
+                self.assertIn(external.pid,[p.pid for p in r.external()])
+                self.assertTrue(r.stop()["ok"])
+                managed.wait(timeout=3)
+                self.assertIsNone(external.poll())
+                self.assertFalse(r.stop()["ok"])
+                self.assertIsNone(external.poll())
+            finally:
+                for proc in (managed,external):
+                    if proc.poll() is None:proc.terminate()
+                    proc.wait(timeout=5)
+
+if __name__=="__main__": unittest.main()

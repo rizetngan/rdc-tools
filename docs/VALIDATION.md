@@ -1,0 +1,24 @@
+# 2.0.0 candidate validation
+
+## Verified locally
+
+- 12 isolated lifecycle/core regressions: external client guard, ownership-aware stop, fresh local readiness, rollback, successful switch, persistent stop, proxy propagation, revoked records, reassignment, malformed device ID and concurrent operations.
+- 15 OAuth regressions: actual MCP Python SDK exercised against a mock HTTP service, PKCE loopback/state, refresh and refresh-token rotation, wrong-account isolation, valid 0/100% quota, failed refresh stale data, serialization, single browser prompt, proxy config, strict device status.
+- Official public metadata inspected: PKCE S256; dynamic registration; authorization-code and refresh-token grants. This proves availability of standard protocol declarations, not success of a real user grant.
+- Additional 3 tests verify duplicate-instance lock, isolated preview, and a real local pair of dummy processes: managed stop terminated exactly its owned process and preserved the external process. Total: 30 Python tests, 0 failures.
+- HTML syntax and mock DOM interaction tests; platform build scripts compile and shell syntax checks. No native screenshot has been captured yet.
+
+## Native package acceptance checklist
+
+- Windows x64: run CI native package build and packaged entrypoint smoke test; install as normal user, open real WebView, check light/dark layout and 880px widths; explicit demo-only screenshot without personal data.
+- macOS arm64 and Intel: build corresponding bundles, packaged entrypoint smoke test; verify WKWebView, menu bar, Keychain, lifecycle and actual installer on real device when available. Do not label CI as physical Mac validation.
+- While an independent official CLI is online, verify Start/Stop/Restart/Switch are blocked and the CLI stays connected. Do not stop it to test the candidate.
+- Test normal agent launch and exact target readiness only in a separate authorized test environment; fail a switch deliberately and confirm rollback. Never test on the only maintenance connection.
+- Run `RDC Tools.exe --qa-preview example@example.com` on Windows (replace with explicit real target email after approval) or the app binary on macOS. Click “授权额度”, complete one official browser authorization, check matching account and reported number. Close/reopen the preview, refresh again without browser; if keychain/authorization prompts appear, record them.
+- Confirm wrong-account authorization is rejected; no password, code or token is stored in logs or source archive.
+- Verify local log coverage is correctly identified, no full-month/official inference.
+- Verify SHA-256 of all release assets. No account/device profile/config/backups/WebView data included.
+
+## Boundaries
+
+The source archive is a candidate only. It is not a Windows installer or a macOS DMG. The native build workflow contains a packaged entrypoint smoke step and runs tests, but execution on both platforms must be observed before distribution. Native signing/notarization is not configured. macOS tray uses pystray detached main loop per official pystray guidance; native test still required. Existing legacy watchdog installation is intentionally not auto-modified. The official device-auth protocol for adding/revoking devices still needs actual authorized end-to-end acceptance; no live credential has been used in automated tests.

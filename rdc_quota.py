@@ -1,0 +1,477 @@
+"""Account-scoped official Desktop Commander quota via its public MCP OAuth service.
+
+This module never reads the Remote agent's device.json, browser cookies, or tokens
+from another application. Its own OAuth grant lives in the OS credential vault.
+"""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import logging
+import math
+import queue
+import re
+import secrets
+import threading
+import time
+import webbrowser
+from datetime import datetime, timezone, timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import parse_qs, urlsplit
+
+MCP_ORIGIN = 'https://mcp.desktopcommander.app'
+MCP_URL = MCP_ORIGIN + '/mcp'
+SERVICE = 'RDC Tools - Desktop Commander official quota'
+CALLBACK_PATH = '/rdc-quota/oauth/callback'
+TTL = 300
+# Avoid raw OAuth protocol errors (which may carry code or state) in app logs.
+logging.getLogger('mcp.client.auth.oauth2').setLevel(logging.CRITICAL)
+
+
+class QuotaError(RuntimeError):
+    """A safe, user-readable quota error (no remote response or token)."""
+
+
+class ReauthorizationNeeded(QuotaError):
+    pass
+
+
+def canonical_email(value: str) -> str:
+    if not isinstance(value, str) or not value.strip() or '@' not in value:
+        raise QuotaError('请先选择账号。')
+    return value.strip().casefold()
+
+
+def normalize_proxy(value: str | None) -> str | None:
+    """One optional HTTP(S) proxy; empty means direct, independent of env."""
+    if value is None or not str(value).strip():
+        return None
+    try:
+        raw = str(value).strip()
+        parsed = urlsplit(raw)
+        if (parsed.scheme not in ('http', 'https') or not parsed.hostname
+                or parsed.path not in ('', '/') or parsed.query or parsed.fragment
+                or any(c.isspace() for c in raw)):
+            raise ValueError
+        # Accessing .port also rejects malformed and out-of-range ports.
+        if parsed.port == 0:
+            raise ValueError
+        return raw
+    except (ValueError, TypeError):
+        raise QuotaError('代理地址应为有效的 HTTP(S) URL，或留空直连。') from None
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec='seconds')
+
+
+def parse_who_am_i(result, expected_email: str) -> dict:
+    """Only accept explicit fields from the authenticated official who_am_i result."""
+    expected = canonical_email(expected_email)
+    if getattr(result, 'isError', False):
+        raise QuotaError('官方服务未返回有效账号信息。')
+    data = getattr(result, 'structuredContent', None)
+    if not isinstance(data, dict) or 'email' not in data:
+        data = None
+        for item in getattr(result, 'content', []):
+            if getattr(item, 'type', '') != 'text':
+                continue
+            try:
+                candidate = json.loads(item.text)
+            except (ValueError, TypeError):
+                continue
+            if isinstance(candidate, dict) and 'email' in candidate:
+                data = candidate
+                break
+    if not isinstance(data, dict) or not data.get('email'):
+        raise QuotaError('无法核对官方授权的账号。')
+    if canonical_email(data['email']) != expected:
+        raise QuotaError('系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。')
+    remaining = data.get('remote_calls_left_pct')
+    if isinstance(remaining, bool) or not isinstance(remaining, (int, float)) or not math.isfinite(remaining) or not 0 <= remaining <= 100:
+        raise QuotaError('官方账号信息不含有效额度百分比。')
+    # The vendor explicitly reports remaining percentage. Do not infer plan/reset.
+    return {'official_ok': True, 'account': expected, 'account_email': expected,
+            'remaining_pct': remaining, 'remaining_percent': remaining,
+            'used_pct': 100 - remaining, 'pct': 100 - remaining, 'plan': '',
+            'resets_at': '', 'source': 'Desktop Commander MCP who_am_i',
+            'usage_details_url': MCP_ORIGIN + '/', 'fetched_at': now_iso(), 'stale': False}
+
+
+def parse_device_status(result):
+    """Accept only explicit official device UUID and Online/Offline status.
+
+    Device names, profile details and last-seen text are intentionally discarded.
+    Invalid reports yield None, not a guessed offline state for missing devices.
+    """
+    if getattr(result, 'isError', False):
+        return None
+    pattern = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+    for item in getattr(result, 'content', []):
+        if getattr(item, 'type', '') != 'text' or not isinstance(item.text, str):
+            continue
+        lines = item.text.strip().splitlines()
+        if not lines or lines[0].strip() != 'Desktop Commander devices':
+            continue
+        blocks = []
+        for line in lines[1:]:
+            if re.match(r'^\d+\.\s+\S', line):
+                blocks.append([])
+            elif blocks and (line.startswith(' ') or line.startswith('\t')):
+                blocks[-1].append(line.strip())
+        if not blocks:
+            return None
+        statuses = {}
+        for block in blocks:
+            states = [line.partition(':')[2].strip() for line in block if line.startswith('Status:')]
+            ids = [line.partition(':')[2].strip() for line in block if line.startswith('ID:')]
+            if (len(states) != 1 or states[0] not in ('Online', 'Offline') or len(ids) != 1
+                    or not pattern.fullmatch(ids[0])):
+                return None
+            did = ids[0].lower()
+            if did in statuses:
+                return None
+            statuses[did] = states[0].lower()
+        return statuses
+    return None
+
+
+class NativeVault:
+    """Windows Credential Manager / macOS Keychain only, never plaintext fallback."""
+    @staticmethod
+    def _backend():
+        import keyring
+        import sys
+        if sys.platform == 'win32':
+            from keyring.backends.Windows import WinVaultKeyring
+            backend = WinVaultKeyring()
+        elif sys.platform == 'darwin':
+            from keyring.backends.macOS import Keyring
+            backend = Keyring()
+        else:
+            raise QuotaError('当前平台没有受支持的系统凭据保险库。')
+        if backend.priority <= 0:
+            raise QuotaError('系统凭据保险库不可用。')
+        return backend
+
+    @staticmethod
+    def _key(account):
+        return hashlib.sha256(account.encode('utf-8')).hexdigest()
+
+    def read(self, account):
+        try:
+            raw = self._backend().get_password(SERVICE, self._key(account))
+            return json.loads(raw) if raw else None
+        except QuotaError:
+            raise
+        except Exception:
+            raise QuotaError('无法访问系统凭据保险库。') from None
+
+    def write(self, account, data):
+        try:
+            self._backend().set_password(SERVICE, self._key(account), json.dumps(data, separators=(',', ':')))
+        except Exception:
+            raise QuotaError('无法保存到系统凭据保险库；本次授权未持久化。') from None
+
+    def delete(self, account):
+        try:
+            backend = self._backend()
+            if backend.get_password(SERVICE, self._key(account)) is not None:
+                backend.delete_password(SERVICE, self._key(account))
+        except Exception:
+            raise QuotaError('无法从系统凭据保险库删除授权。') from None
+
+
+class StagedStorage:
+    """MCP SDK TokenStorage; commits grants only after official identity matches."""
+    def __init__(self, data=None):
+        self.data = dict(data or {})
+
+    async def get_tokens(self):
+        from mcp.shared.auth import OAuthToken
+        value = self.data.get('tokens')
+        return OAuthToken.model_validate(value) if value else None
+
+    async def set_tokens(self, tokens):
+        raw = tokens.model_dump(mode='json')
+        # Refresh responses may omit a rotated refresh token; retain existing token.
+        if not raw.get('refresh_token'):
+            raw['refresh_token'] = self.data.get('tokens', {}).get('refresh_token')
+        self.data['tokens'] = raw
+        expires = raw.get('expires_in')
+        self.data['expires_at'] = time.time() + expires - 30 if isinstance(expires, (int, float)) else None
+
+    async def get_client_info(self):
+        from mcp.shared.auth import OAuthClientInformationFull
+        value = self.data.get('client_info')
+        return OAuthClientInformationFull.model_validate(value) if value else None
+
+    async def set_client_info(self, client_info):
+        self.data['client_info'] = client_info.model_dump(mode='json')
+
+
+class LoopbackCallback:
+    """Ephemeral loopback-only browser callback, with explicit state binding."""
+    def __init__(self):
+        self.result = queue.Queue(maxsize=1)
+        self.state = None
+        self._opened = False
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                parsed = urlsplit(self.path)
+                values = parse_qs(parsed.query)
+                state = values.get('state', [''])[0]
+                if parsed.path != CALLBACK_PATH or not outer.state or not secrets.compare_digest(state, outer.state):
+                    self.send_error(400, 'Invalid callback')
+                    return
+                if values.get('error') or not values.get('code'):
+                    result = ReauthorizationNeeded('授权未完成。')
+                    message = 'Authorization was not completed.'
+                else:
+                    result = (values['code'][0], state)
+                    message = 'Browser authorization received. Return to RDC Tools for verification.'
+                try:
+                    outer.result.put_nowait(result)
+                except queue.Full:
+                    self.send_error(409, 'Callback already received')
+                    return
+                self.send_response(200)
+                self.send_header('Content-Type', 'text/plain; charset=utf-8')
+                self.send_header('Cache-Control', 'no-store')
+                self.end_headers()
+                self.wfile.write(message.encode('utf-8'))
+
+            def log_message(self, *_):
+                pass
+
+        self.server = HTTPServer(('127.0.0.1', 0), Handler)
+        self.uri = f'http://127.0.0.1:{self.server.server_port}{CALLBACK_PATH}'
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+
+    async def open(self, url):
+        parsed = urlsplit(url)
+        if parsed.scheme != 'https' or parsed.netloc != 'mcp.desktopcommander.app' or parsed.path != '/authorize':
+            raise QuotaError('官方授权地址异常，已停止。')
+        vals = parse_qs(parsed.query)
+        self.state = vals.get('state', [''])[0]
+        if not self.state or vals.get('redirect_uri', [''])[0] != self.uri:
+            raise QuotaError('官方授权回调参数异常，已停止。')
+        if self._opened:
+            raise ReauthorizationNeeded('本次已打开浏览器授权，请手动重新授权。')
+        self._opened = True
+        if not webbrowser.open(url):
+            raise QuotaError('无法打开系统浏览器。')
+
+    async def wait(self):
+        try:
+            result = await asyncio.to_thread(self.result.get, True, 180)
+        except queue.Empty:
+            raise ReauthorizationNeeded('授权超时，请重新点击授权。') from None
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+    def close(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+
+async def _official_query(account, data, interactive, proxy=None):
+    """One public MCP request. No browser interaction unless requested."""
+    import httpx
+    from mcp import ClientSession
+    from mcp.client.auth import OAuthClientProvider
+    from mcp.client.streamable_http import streamable_http_client
+    from mcp.shared.auth import OAuthClientMetadata
+
+    if not data and not interactive:
+        raise ReauthorizationNeeded('尚未授权查询该账号的官方额度。')
+    # Interactive flow uses a fresh callback and client registration; a background
+    # refresh reuses only the previous account's registered client and own grant.
+    callback = LoopbackCallback() if interactive else None
+    storage = StagedStorage(None if interactive else data)
+
+    async def no_redirect(_url):
+        raise ReauthorizationNeeded('官方授权已失效；请手动重新授权。')
+
+    async def no_callback():
+        raise ReauthorizationNeeded('官方授权已失效；请手动重新授权。')
+
+    async def restrict_request(request):
+        # Metadata verified to use the same official HTTPS origin for OAuth/MCP.
+        if request.url.scheme != 'https' or request.url.host != 'mcp.desktopcommander.app' or request.url.port not in (None, 443):
+            raise QuotaError('官方服务请求地址异常，已停止。')
+
+    quota = None
+    try:
+        if callback:
+            redirect_uri = callback.uri
+        else:
+            try:
+                redirect_uri = storage.data['client_info']['redirect_uris'][0]
+            except (KeyError, IndexError, TypeError):
+                raise ReauthorizationNeeded('本地授权信息不完整，请重新授权。') from None
+        provider = OAuthClientProvider(
+            server_url=MCP_URL,
+            client_metadata=OAuthClientMetadata(client_name='RDC Tools - official quota',
+                redirect_uris=[redirect_uri], grant_types=['authorization_code', 'refresh_token'],
+                response_types=['code'], token_endpoint_auth_method='none', scope='mcp:tools'),
+            storage=storage, redirect_handler=callback.open if callback else no_redirect,
+            callback_handler=callback.wait if callback else no_callback, timeout=180)
+        # The installed v1 SDK does not restore absolute expiry from TokenStorage.
+        # Restore its public context value for proactive renewal on subsequent runs.
+        expiry = storage.data.get('expires_at')
+        if isinstance(expiry, (int, float)):
+            provider.context.token_expiry_time = expiry
+        async with httpx.AsyncClient(auth=provider, timeout=httpx.Timeout(25, read=45),
+                                     event_hooks={'request': [restrict_request]},
+                                     proxy=normalize_proxy(proxy), trust_env=False) as client:
+            async with streamable_http_client(MCP_URL, http_client=client) as (reader, writer, _):
+                async with ClientSession(reader, writer) as session:
+                    await session.initialize()
+                    result = await session.call_tool('who_am_i', arguments={}, read_timeout_seconds=timedelta(seconds=25))
+                    # No device query before the official identity is verified.
+                    quota = parse_who_am_i(result, account)
+                    try:
+                        devices = await session.call_tool('list_devices', arguments={}, read_timeout_seconds=timedelta(seconds=8))
+                        states = parse_device_status(devices)
+                        if states is not None:
+                            quota.update(device_status=states, device_status_fetched_at=now_iso())
+                    except Exception:
+                        # Device status is optional; the verified quota remains valid.
+                        pass
+        return quota, storage.data
+    except Exception:
+        # A transport cleanup or optional device call may fail after who_am_i.
+        # Preserve already verified quota, but do not claim fresh device state.
+        if quota is not None:
+            quota.pop('device_status', None)
+            quota.pop('device_status_fetched_at', None)
+            return quota, storage.data
+        raise
+    finally:
+        if callback:
+            callback.close()
+
+
+def _find_error(error):
+    """Unwrap anyio ExceptionGroup while suppressing unsafe raw server errors."""
+    if isinstance(error, QuotaError):
+        return error
+    for child in getattr(error, 'exceptions', ()):
+        found = _find_error(child)
+        if found is not None:
+            return found
+    return None
+
+
+class QuotaManager:
+    """Thread-safe, account-scoped official quota cache and serialized renewal."""
+    _refresh_lock = threading.Lock()
+
+    def __init__(self, vault=None, query=None, ttl=TTL, proxy=None):
+        self.vault = NativeVault() if vault is None else vault
+        self.query = query
+        self.ttl = ttl
+        self._lock = threading.RLock()
+        self._proxy = normalize_proxy(proxy)
+        self._values = {}
+        self._errors = {}
+        self._last_attempt = {}
+
+    def set_proxy(self, proxy):
+        """Set the HTTP client proxy for subsequent requests, not the browser."""
+        value = normalize_proxy(proxy)
+        with self._lock:
+            if value != self._proxy:
+                self._proxy = value
+                self._last_attempt.clear()
+        # Do not return the URL, which may contain proxy credentials.
+
+    def snapshot(self, account):
+        """Nonblocking cache read, safe for frequent UI overview calls."""
+        if not account:
+            return {'official_ok': False, 'reason': '请先选择账号。', 'auth_required': True}
+        try:
+            account = canonical_email(account)
+        except QuotaError as exc:
+            return {'official_ok': False, 'reason': str(exc), 'auth_required': True}
+        with self._lock:
+            item = self._values.get(account)
+            reason, auth_required = self._errors.get(account, ('尚未读取官方额度。', False))
+            if item:
+                result = dict(item[1])
+                if 'device_status' in result:
+                    result['device_status'] = dict(result['device_status'])
+                result['stale'] = time.monotonic() - item[0] >= self.ttl or account in self._errors
+                if account in self._errors:
+                    result.update(reason=reason, auth_required=auth_required)
+                return result
+            return {'official_ok': False, 'account': account, 'account_email': account, 'reason': reason, 'auth_required': auth_required}
+
+    def due(self, account, min_interval=60):
+        """Whether a background attempt is due; stop automatic retries if auth required."""
+        if not account:
+            return False
+        try:
+            key = canonical_email(account)
+        except QuotaError:
+            return False
+        with self._lock:
+            if self._errors.get(key, ('', False))[1]:
+                return False
+            # Prevent network polling every overview tick, even after failure.
+            return (time.monotonic() - self._last_attempt.get(key, -1e10) >= min_interval
+                    and (key not in self._values or time.monotonic() - self._values[key][0] >= self.ttl))
+
+    def refresh(self, account, interactive=False):
+        """Blocking operation; call from a GUI background worker, never main thread."""
+        try:
+            account = canonical_email(account)
+        except QuotaError as exc:
+            return {'official_ok': False, 'reason': str(exc), 'auth_required': True}
+        if not self._refresh_lock.acquire(blocking=False):
+            return {**self.snapshot(account), 'busy': True}
+        try:
+            with self._lock:
+                self._last_attempt[account] = time.monotonic()
+                proxy = self._proxy
+            try:
+                stored = self.vault.read(account)
+                if self.query is None:
+                    result, grant = asyncio.run(_official_query(account, stored, interactive, proxy=proxy))
+                else:
+                    result, grant = asyncio.run(self.query(account, stored, interactive))
+                if canonical_email(result.get('account', '')) != account or not result.get('official_ok'):
+                    raise QuotaError('未能核对官方账号，授权未保存。')
+                self.vault.write(account, grant)
+                with self._lock:
+                    self._values[account] = (time.monotonic(), dict(result))
+                    self._errors.pop(account, None)
+            except Exception as exc:
+                safe = _find_error(exc)
+                reason = str(safe) if safe else '官方额度暂时无法读取，请稍后重试或检查网络。'
+                with self._lock:
+                    self._errors[account] = (reason, isinstance(safe, ReauthorizationNeeded))
+            return self.snapshot(account)
+        finally:
+            self._refresh_lock.release()
+
+    def forget(self, account):
+        """Delete only RDC Tools' own local grant, not the user's remote device."""
+        account = canonical_email(account)
+        if not self._refresh_lock.acquire(blocking=False):
+            raise QuotaError('正在查询额度，请稍后重试。')
+        try:
+            self.vault.delete(account)
+            with self._lock:
+                self._values.pop(account, None)
+                self._last_attempt.pop(account, None)
+                self._errors[account] = ('已删除此应用的本地额度授权。', True)
+        finally:
+            self._refresh_lock.release()

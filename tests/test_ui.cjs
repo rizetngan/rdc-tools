@@ -1,0 +1,63 @@
+// Dependency-free UI logic regression test. This is a mocked DOM/bridge, not native WebView rendering.
+'use strict';
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync(path.join(__dirname,'../web/index.html'),'utf8').match(/<script>([\s\S]*?)<\/script>/)[1];
+const els={};
+function get(id){return els[id]??={id,hidden:false,disabled:false,checked:true,value:'0',open:false,textContent:'',innerHTML:'',style:{},className:'',dataset:{},classList:{toggle(){}},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},focus(){},addEventListener(){},scrollTop:0,scrollHeight:100,clientHeight:100};}
+const switchBtn=get('switchBtn');switchBtn.dataset.id='id2';
+const revokeCurrent=get('revokeCurrent');revokeCurrent.dataset.id='id1';
+const revokeOther=get('revokeOther');revokeOther.dataset.id='id2';
+const mutations=['btnStart','btnStop','btnRestart','addAuth','btnQuotaRefresh','keepalive','btnLogout','switchBtn','revokeCurrent','revokeOther'].map(get);
+const doc={getElementById:get,querySelectorAll:s=>s==='button[data-act=activate]'?[switchBtn]:s==='button[data-act=revoke]'?[revokeCurrent,revokeOther]:mutations,addEventListener(){},body:{addEventListener(){}}};
+let quota={official_ok:true,account_email:'a@example.test',remaining_percent:0};
+const api={
+ get_config:async()=>({config:{autostart_agent:true,desired_running:false}}),
+ set_keepalive:async()=>({ok:true}),
+ get_overview:async()=>({runtime:{running:true,state:'external',external:true,email:'a@example.test',device_id:'id1'},device:{name:'Test host',device_id:'id1'},quota,usage:{by_day:{x:3,y:9}}}),
+ get_accounts:async()=>({accounts:[{email:'a@example.test',devices:[],bound:[]}]}),
+ get_devices:async()=>({devices:[{email:'a@example.test',device_id:'id1',name:'host',is_active:true,status:'authorized'},{email:'a@example.test',device_id:'id2',name:'host2',status:'authorized'}]}),
+ get_logs:async()=>({file:'test',lines:['mock log']}),
+ refresh_quota:async()=>({ok:true,mode:'pending'}),
+ open_quota_login:async()=>({ok:true,mode:'login'}),
+};
+const context={console,setTimeout,clearTimeout,setInterval,clearInterval,Date,document:doc,window:{pywebview:{api},addEventListener(){}},navigator:{},confirm:()=>true};
+vm.createContext(context);vm.runInContext(source,context);
+const run=s=>vm.runInContext(s,context);
+(async()=>{
+ await run('refreshAll()');
+ assert.match(els.badgeRun.innerHTML,/外部客户端/);
+ assert(els.btnStart.disabled&&els.btnStop.disabled&&els.btnRestart.disabled);
+ assert(els.switchBtn.disabled&&els.revokeCurrent.disabled&&els.btnLogout.disabled);
+ assert(!els.revokeOther.disabled);
+ assert.match(els.qPct.textContent,/0% 剩余/);assert.equal(els.qLocal.textContent,'12');
+ assert.match(els.connections.innerHTML,/id1/);assert.match(els.connections.innerHTML,/id2/);
+ assert.match(els.connections.innerHTML,/当前设备/);
+ assert(els.keepalive.checked&&els.keepalive.disabled);
+ run("renderQuota({official_ok:true,account_email:'b@example.test',remaining_percent:90},{})");
+ assert.equal(els.qPct.textContent,'—');assert.match(els.qDetail.textContent,/未匹配/);
+ run("runtimeRender({runtime:{running:true,state:'connecting',email:'a@example.test',managed:true}})");
+ assert.match(els.badgeRun.innerHTML,/连接中/);assert(!els.btnStop.disabled);
+ run("runtimeRender({runtime:{running:true,state:'ready',email:'a@example.test',managed:true}})");
+ assert.match(els.badgeRun.innerHTML,/本地就绪 · 官方待确认/);assert(!els.badgeRun.className.includes(' ok'));
+ run("runtimeRender({runtime:{running:true,state:'online',email:'a@example.test',managed:true}})");
+ assert.match(els.badgeRun.innerHTML,/官方在线已核实/);
+ let calls=0;context.delayAction=()=>new Promise(resolve=>{calls++;setTimeout(()=>resolve({ok:true}),30)});
+ let results=await Promise.all([run("mutate('Test',delayAction,'Done',{refresh:false})"),run("mutate('Test',delayAction,'Done',{refresh:false})")]);
+ assert.equal(calls,1);assert.equal(results[1],null);assert.equal(els.message.textContent,'Done');
+ await run("mutate('Test',async()=>({ok:false,error:'rollback'}),'wrong success',{refresh:false})");
+ assert.match(els.message.textContent,/rollback/);assert.match(els.message.className,/error/);
+ run("showAuth('','a@example.test')");assert(!els.authModal.hidden);assert(els.authProgress.hidden);assert(!els.authPick.hidden);
+ run('closeAuthModal()');assert(els.authModal.hidden);
+ get('diagnostics').open=true;get('logFollow').checked=false;
+ await run('refreshLogs()');assert(!get('logBox').textContent.includes('mock log'));
+ await run('refreshLogs(true)');assert.equal(els.logBox.textContent,'mock log');
+ // A manual refresh first displays pending, then consumes the verified callback once.
+ quota={official_ok:true,account_email:'b@example.test',remaining_percent:90};
+ await run('quotaRefresh(false)');assert.match(els.message.className,/busy/);
+ await run('window.__rdcOnQuotaUpdate()');assert.match(els.message.className,/error/);assert.equal(els.qPct.textContent,'—');
+ quota={official_ok:true,account_email:'a@example.test',remaining_percent:17,stale:false};
+ await run('quotaRefresh(false)');assert.match(els.message.className,/busy/);
+ await run('window.__rdcOnQuotaUpdate()');assert.match(els.message.className,/success/);assert.match(els.qPct.textContent,/17% 剩余/);
+ run("message('Different operation','success')");await run('window.__rdcOnQuotaUpdate()');assert.equal(els.message.textContent,'Different operation');
+ console.log('PASS: external process protections, local-ready vs official-online, quota zero and account identity, manual quota callback, recent usage, unified device list, keepalive, mutation serialization, persistent errors, authorization wizard, paused logs.');
+})().catch(e=>{console.error(e);process.exitCode=1});
