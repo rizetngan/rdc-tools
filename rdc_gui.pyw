@@ -371,6 +371,14 @@ class RDCApp:
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test":
         import rdc_runtime, rdc_quota
+        from mcp import ClientSession
+        from mcp.client.auth import OAuthClientProvider
+        from mcp.client.streamable_http import streamable_http_client
+        from mcp.shared.auth import OAuthClientMetadata, OAuthToken, OAuthClientInformationFull
+        if sys.platform == "win32":
+            from keyring.backends.Windows import WinVaultKeyring
+        elif sys.platform == "darwin":
+            from keyring.backends.macOS import Keyring
         report = {"ok": WEB_INDEX.is_file(), "platform": sys.platform, "resource": WEB_INDEX.name,
                   "candidate": True, "entrypoint": "rdc_gui.pyw"}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")

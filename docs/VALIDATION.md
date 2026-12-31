@@ -26,3 +26,5 @@ The source archive is a candidate only. It is not a Windows installer or a macOS
 ## First native CI observation
 
 Windows exposed a real byte-lock contention error; the lock is now acquired without reading the locked byte. The macOS ARM runner label was updated to the currently supported macos-15. Revalidation is pending.
+
+Second CI: Windows lifecycle tests passed after the lock repair. Packaging then failed on both platforms because collecting all of the MCP package imported an unused CLI that requires typer. Bundle only the client/shared modules and exercise their imports in the packaged smoke test. Native packaging revalidation pending.
