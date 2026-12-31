@@ -6,13 +6,15 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> 2.0.0 RC4 candidate source. RC3 passed all three native builds and opened an isolated Windows native preview. RC4 tightens guide focus, package version reporting and WebView2 prerequisite detection. Real OAuth and physical Mac acceptance are still pending.
+> **2.0.0 RC5 candidate source.** RC4 reached verified official account identity during a live Windows OAuth grant, but saving the credential failed. RC5 uses Windows current-user DPAPI encrypted records; macOS still uses Keychain. Real grant reuse and physical Mac checks remain pending. The links below remain RC4 until RC5 is built.
 
 ## Interface preview
 
-RC3 rendered UI with anonymized demo data, not real account quotas.
+RC4 rendered UI with anonymized demo data, not real account quotas.
 
-![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.3/RDC-RC3-07-Guide-light-1180.png)
+![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-07-Guide-light-1180.png)
+
+[Overview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-01-Overview-light-1180.png) · [Accounts](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-02-Accounts-light-1180.png) · [Diagnostics](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-03-Diagnostics-light-1180.png) · [Settings](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-04-Settings-light-1180.png)
 
 ## Features
 
@@ -20,7 +22,7 @@ RC3 rendered UI with anonymized demo data, not real account quotas.
 - Own-process control only: external official CLI instances and legacy watchdogs are not stopped or taken over.
 - Serialized identity switching, fresh local readiness checks, and rollback on failure.
 - Persistent manual stop; optional keepalive only after explicit start.
-- Account-scoped official MCP OAuth, OS credential vault, refresh synchronization and persistent, dated stale-cache fallback and serialized 10-minute background refresh.
+- Account-scoped official MCP OAuth, Windows current-user DPAPI encrypted records or macOS Keychain, refresh synchronization and persistent, dated stale-cache fallback and serialized 10-minute background refresh.
 - Actual official device status where the authorized account and exact device ID match.
 - Unified HTTP(S) proxy, responsive light/dark layout, log follow controls and a separate diagnostics page, system/light/dark themes and a Releases shortcut.
 

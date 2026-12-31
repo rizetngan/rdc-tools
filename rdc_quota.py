@@ -15,6 +15,7 @@ from pathlib import Path
 import queue
 import re
 import secrets
+import sys
 import threading
 import time
 import webbrowser
@@ -140,7 +141,18 @@ def parse_device_status(result):
 
 
 class NativeVault:
-    """Windows Credential Manager / macOS Keychain only, never plaintext fallback."""
+    """Windows current-user DPAPI / macOS Keychain; never plaintext fallback."""
+    def __init__(self, windows_vault=None):
+        self._windows_vault = windows_vault
+
+    def _windows(self):
+        if sys.platform != "win32":
+            return None
+        if self._windows_vault is None:
+            from rdc_dpapi import WindowsDPAPIVault
+            self._windows_vault = WindowsDPAPIVault()
+        return self._windows_vault
+
     @staticmethod
     def _backend():
         import keyring
@@ -163,6 +175,12 @@ class NativeVault:
 
     def read(self, account):
         try:
+            windows = self._windows()
+            if windows is not None:
+                data = windows.read(account)
+                if data is not None:
+                    return data
+                # Only consult this app's own legacy vault entry; no other credentials.
             raw = self._backend().get_password(SERVICE, self._key(account))
             return json.loads(raw) if raw else None
         except QuotaError:
@@ -172,8 +190,17 @@ class NativeVault:
 
     def write(self, account, data):
         try:
-            self._backend().set_password(SERVICE, self._key(account), json.dumps(data, separators=(',', ':')))
-        except Exception:
+            windows = self._windows()
+            if windows is not None:
+                # Large OAuth records cannot be stored in Windows Generic Credentials.
+                windows.write(account, data)
+            else:
+                self._backend().set_password(SERVICE, self._key(account), json.dumps(data, separators=(',', ':')))
+        except Exception as exc:
+            if sys.platform == "win32":
+                code = getattr(exc, "winerror", None) or (getattr(exc, "errno", None) if isinstance(exc, OSError) else None)
+                detail = f"（系统错误 {code}）" if isinstance(code, int) else ""
+                raise QuotaError(f'Windows 用户加密存储写入失败{detail}；本次授权未持久化。') from None
             raise QuotaError('无法保存到系统凭据保险库；本次授权未持久化。') from None
 
     def delete(self, account):
@@ -181,6 +208,9 @@ class NativeVault:
             backend = self._backend()
             if backend.get_password(SERVICE, self._key(account)) is not None:
                 backend.delete_password(SERVICE, self._key(account))
+            windows = self._windows()
+            if windows is not None:
+                windows.delete(account)
         except Exception:
             raise QuotaError('无法从系统凭据保险库删除授权。') from None
 

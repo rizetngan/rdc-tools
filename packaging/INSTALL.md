@@ -26,6 +26,10 @@ Explicitly enabling the login/keepalive toggle registers a user-level panel laun
 
 A previously installed legacy auto-start task is not silently removed by the install process. Inspect its status and consciously disable it before enabling the new managed runtime, so that no old watchdog competes with the current controller. Keep an independent, already-connected official CLI available during maintenance; the new manager must not terminate it. Stop the manager's own operations first if the UI asks you to, but leave the independent CLI alone.
 
+## OAuth grant storage / 额度授权存储
+
+Windows RC5 encrypts complete account-specific grant records with current-user DPAPI before writing them under %LOCALAPPDATA%\RDC Tools\quota-vault. They cannot be opened by a different user or moved to another computer for reuse; never publish this directory. Existing app-owned Windows Credential Manager grants may be read for compatibility, and local authorization removal deletes both representations. macOS still uses the user Keychain. Neither package reads other apps' credentials.
+
 ## Upgrade / 更新
 
 Download the new package from GitHub Releases and verify the checksum. Close the RDC Tools GUI if it is using the old application files, leaving independent sessions untouched. Run the newer installer (Windows) or replace the application bundle (macOS). The data paths above remain unchanged. The installer does not silently self-update or execute remote commands.

@@ -41,6 +41,8 @@ def smoke_test(executable: Path, version: str):
     result = json.loads(report.read_text(encoding="utf-8"))
     if not result.get("ok") or result.get("entrypoint") != "rdc_gui.pyw" or result.get("version") != version:
         raise RuntimeError("Packaged entrypoint smoke test failed")
+    if platform.system() == "Windows" and result.get("vault_smoke") != "DPAPI synthetic roundtrip":
+        raise RuntimeError("Packaged DPAPI smoke test missing")
     print("Packaged entrypoint smoke test:", result)
 
 
