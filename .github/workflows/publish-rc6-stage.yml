@@ -1,0 +1,48 @@
+name: Publish verified RC6 Windows and Intel Mac test assets
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc6-stage]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52955935143
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-windows-latest
+          path: windows
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52955935143
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-macos-15-intel
+          path: intel
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52955935143
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: ui-preview-demo
+          path: previews
+      - name: Verify and publish test assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52955935143 --json headSha --jq .headSha)" = 49e8bbb23244013477839a03a3b91a6aadfc3f59
+          for job in 163956805574 163956805622 163956805132; do
+            test "$(gh api repos/$GH_REPO/actions/jobs/$job --jq .conclusion)" = success
+          done
+          mkdir assets
+          for d in windows intel; do
+            (cd "$d" && for checksum in *.sha256; do sha256sum -c "$checksum"; done)
+            cp -n "$d"/* assets/
+          done
+          cp previews/RDC-RC6-*.png assets/
+          test -f assets/RDC-Tools-2.0.0-rc.6-windows-x64-setup.exe
+          test -f assets/RDC-Tools-2.0.0-rc.6-macos-x64.dmg
+          gh release create v2.0.0-rc.6 assets/* --target 49e8bbb23244013477839a03a3b91a6aadfc3f59 --prerelease --title "RDC Tools 2.0.0 RC6 · 账号与额度管理" --notes "Windows 和 Intel Mac 候选测试包。53项测试（Windows全部通过；Mac跳过1项Windows专属测试）、浏览器界面回归通过。账号独立登记、额度倒计时、手动GPT连接核验记录、明确选择本地连接、批量刷新及用户主动授权成功后回跳。GPT记录不是实时反向绑定检测，不自动轮换账号；外部维护连接受保护。Apple Silicon仍待构建。RC5已确认真实授权及跨重启复用，RC6真实设备切换及前台回跳待实际验收；截图使用匿名演示数据，候选版非稳定正式发行。"
