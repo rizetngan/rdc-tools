@@ -20,8 +20,9 @@ const mutations=['switchAccountBtn','btnStart','btnStop','btnRestart','addAuth',
 const doc={getElementById:get,querySelectorAll:s=>s==='button[data-act=activate]'?[switchBtn]:s==='button[data-act=switch-account]'?[switchAccountBtn]:s==='button[data-act=revoke]'?[revokeCurrent,revokeOther]:s.startsWith('button[data-act=quota-login]')?[get('btnQuotaRefresh'),get('btnQuotaLogin')]:s==='button.mutate'?mutations:[],addEventListener(){},body:{addEventListener(){}}};
 let quota={official_ok:true,account_email:'a@example.test',remaining_percent:0};
 let secondary={official_ok:true,account_email:'b@example.test',remaining_percent:42,stale:true};
-let requestedEmail=null;
+let requestedEmail=null;const frameCalls=[];const themeMedia={matches:false,listener:null,addEventListener(name,fn){this.listener=fn}};
 const api={
+ sync_window_theme:async(mode)=>{frameCalls.push(mode);return {ok:true,supported:true,applied:true}},
  get_config:async()=>({config:{autostart_agent:true,desired_running:false},version:'2.0.0-rc.6'}),
  set_keepalive:async()=>({ok:true}),
  get_overview:async()=>({runtime:{running:true,state:'external',external:true,email:'a@example.test',device_id:'id1'},device:{name:'Test host',device_id:'id1'},quota,usage:{by_day:{x:3,y:9}}}),
@@ -35,21 +36,34 @@ const api={
 get('accountSearch').value='';
 get('accountFilter').value='all';
 get('accountSort').value='current';
-const context={console,setTimeout,clearTimeout,setInterval,clearInterval,Date,document:doc,window:{pywebview:{api},addEventListener(){}},navigator:{},confirm:()=>true};
+const context={console,setTimeout,clearTimeout,setInterval,clearInterval,Date,document:doc,window:{pywebview:{api},matchMedia:()=>themeMedia,addEventListener(){}},navigator:{},confirm:()=>true};
 vm.createContext(context);vm.runInContext(source,context);
 const run=s=>vm.runInContext(s,context);
 (async()=>{
  await run('refreshAll()');
- assert.match(els.badgeRun.innerHTML,/外部客户端/);
+ // A process does not prove official online; external ownership is separate.
+ assert.equal(run("statusLabel({state:'external',running:true,external:true})[0]"),'远控已运行，未确认在线');
+ assert.equal(run("statusLabel({state:'external',running:true,external:true,official_state:'offline'})[0]"),'官方显示离线');
+ assert.equal(run("statusLabel({state:'external',running:true,external:true,official_state:'online'})[0]"),'官方显示在线');
+ assert.match(run("connectionHelp({state:'external',running:true})"),/请在原 RDC 程序/);
+ assert.equal(run("statusLabel({state:'stopped',running:false,official_state:'online'})[0]"),'本机远控已停止');
+ // Both directions and system-theme changes must update the native frame.
+ run("applyTheme('dark')");await run("frameSyncPromise");assert.equal(frameCalls.at(-1),'dark');
+ run("applyTheme('light')");await run("frameSyncPromise");assert.equal(frameCalls.at(-1),'light');
+ run("applyTheme('system')");await run("frameSyncPromise");
+ themeMedia.matches=true;themeMedia.listener();await run("frameSyncPromise");assert.equal(frameCalls.at(-1),'dark');
+ themeMedia.matches=false;themeMedia.listener();await run("frameSyncPromise");assert.equal(frameCalls.at(-1),'light');
+
+ assert.match(els.badgeRun.innerHTML,/远控已运行，未确认在线/);
  assert(els.btnStart.disabled&&els.btnStop.disabled&&els.btnRestart.disabled);
  assert(els.switchAccountBtn.disabled&&els.switchBtn.disabled&&els.revokeCurrent.disabled&&els.btnLogout.disabled);
  assert(!els.revokeOther.disabled);
  assert.match(els.qPct.textContent,/0% 剩余/);assert.match(els.qAlert.textContent,/已耗尽/);assert(!els.qAlert.hidden);assert.equal(els.qLocal.textContent,'12');
  assert.match(els.connections.innerHTML,/id1/);assert.match(els.connections.innerHTML,/id2/);
- assert.match(els.connections.innerHTML,/当前设备/);
+ assert.match(els.connections.innerHTML,/本机正在使用/);
  assert.match(els.connections.innerHTML,/42% 剩余/);
- assert.match(els.connections.innerHTML,/历史数据/);
- assert.match(els.connections.innerHTML,/b@example.test/);assert.match(els.connections.innerHTML,/GPT 未记录/);
+ assert.match(els.connections.innerHTML,/上次查询的额度/);
+ assert.match(els.connections.innerHTML,/b@example.test/);assert.match(els.connections.innerHTML,/尚未导入 GPT 的关联记录/);
  run("showPage('Accounts')");assert(!els.pageAccounts.hidden&&els.pageOverview.hidden);
  run("setAccountView('cards')");assert.equal(els.accountViewCards['aria-pressed'],'true');assert.match(els.connections.innerHTML,/a@example.test/);run("setAccountView('list')");assert.equal(els.accountViewList['aria-pressed'],'true');
  run("showPage('Settings')");assert(!els.pageSettings.hidden&&els.pageAccounts.hidden);
@@ -61,34 +75,34 @@ const run=s=>vm.runInContext(s,context);
  assert(els.keepalive.checked&&els.keepalive.disabled);
  // Guide is a read-only index. Unverified/optional/external states must not imply missing authorization.
  run("openGuide()");assert(!els.guideModal.hidden);
- assert.match(els['guideState-account'].textContent+els['guideState-account'].innerHTML,/独立客户端账号/);
- assert.match(els['guideState-keepalive'].innerHTML,/独立 RDC 客户端/);
- assert.match(els['guideState-device'].innerHTML,/独立 RDC 客户端/);
+ assert.match(els['guideState-account'].textContent+els['guideState-account'].innerHTML,/已识别当前 RDC 账号/);
+ assert.match(els['guideState-keepalive'].innerHTML,/本工具无法管理此连接/);
+ assert.match(els['guideState-device'].innerHTML,/本机授权状态未确认/);
  assert.match(els['guideState-update'].innerHTML,/2\.0\.0-rc\.6/);assert.equal(els.settingsVersion.textContent,'RDC Tools · 2.0.0-rc.6');
  run("jumpGuide('keepalive')");assert(els.guideModal.hidden&&!els.pageSettings.hidden&&els.keepalive.disabled);
  run("overviewKnown=false;relationsKnown=false;configKnown=false");
- assert.equal(run("guideModel().account.label"),'待核实');
- assert.equal(run("guideModel().device.label"),'待核实');assert.equal(run("guideModel().connection.label"),'待核实');
- assert.equal(run("guideModel().keepalive.label"),'待核实');assert.equal(run("guideModel().quota.label"),'待核实');
+ assert.equal(run("guideModel().account.label"),'尚未读取账号');
+ assert.equal(run("guideModel().device.label"),'尚未读取本机授权');assert.equal(run("guideModel().connection.label"),'尚未检查本机连接');
+ assert.equal(run("guideModel().keepalive.label"),'尚未读取启动设置');assert.equal(run("guideModel().quota.label"),'尚未查询额度');
  run("overviewKnown=true;relationsKnown=true;configKnown=true;rt={email:'a@example.test',device_id:'id1',state:'online',running:true,managed:true,proxy_ok:true};guideConfig={autostart_agent:false};devices[0].token_state='valid';quotaCurrent={official_ok:true,account_email:'a@example.test',remaining_percent:0}");
  assert.equal(run("guideModel().device.label"),'本机已授权');
- assert.equal(run("guideModel().quota.label"),'已核实');assert.equal(run("guideModel().proxy.label"),'直连 · 可选');
- assert.equal(run("guideModel().keepalive.label"),'未开启 · 可选');
- run("quotaCurrent.stale=true");assert.equal(run("guideModel().quota.label"),'历史数据');
- run("quotaCurrent.auth_required=true");assert.equal(run("guideModel().quota.label"),'待授权');
- run("quotaCurrent={official_ok:true,account_email:'b@example.test',remaining_percent:50}");assert.equal(run("guideModel().quota.label"),'未读取');
- run("rt={state:'stopped',running:false};devices=[];accounts=[]");assert.equal(run("guideModel().account.label"),'待授权');assert.equal(run("guideModel().device.label"),'待绑定');
+ assert.equal(run("guideModel().quota.label"),'已取得官方额度');assert.equal(run("guideModel().proxy.label"),'直连，无需代理');
+ assert.equal(run("guideModel().keepalive.label"),'未开启自动启动');
+ run("quotaCurrent.stale=true");assert.equal(run("guideModel().quota.label"),'上次查询的额度');
+ run("quotaCurrent.auth_required=true");assert.equal(run("guideModel().quota.label"),'尚未授权查询额度');
+ run("quotaCurrent={official_ok:true,account_email:'b@example.test',remaining_percent:50}");assert.equal(run("guideModel().quota.label"),'尚未查询额度');
+ run("rt={state:'stopped',running:false};devices=[];accounts=[]");assert.equal(run("guideModel().account.label"),'尚未登记 RDC 账号');assert.equal(run("guideModel().device.label"),'本机尚未授权');
  run("openGuide();jumpGuide('account')");assert(!els.pageAccounts.hidden&&els.guideModal.hidden);
  await run("refreshAll()");
 
  run("renderQuota({official_ok:true,account_email:'b@example.test',remaining_percent:90},{})");
  assert.equal(els.qPct.textContent,'—');assert.match(els.qDetail.textContent,/未匹配/);
  run("runtimeRender({runtime:{running:true,state:'connecting',email:'a@example.test',managed:true}})");
- assert.match(els.badgeRun.innerHTML,/连接中/);assert(!els.btnStop.disabled);
+ assert.match(els.badgeRun.innerHTML,/正在连接远控/);assert(!els.btnStop.disabled);
  run("runtimeRender({runtime:{running:true,state:'ready',email:'a@example.test',managed:true}})");
- assert.match(els.badgeRun.innerHTML,/已启动，尚未确认在线/);assert(!els.badgeRun.className.includes(' ok'));
+ assert.match(els.badgeRun.innerHTML,/远控已启动，未确认在线/);assert(!els.badgeRun.className.includes(' ok'));
  run("runtimeRender({runtime:{running:true,state:'online',email:'a@example.test',managed:true}})");
- assert.match(els.badgeRun.innerHTML,/官方在线已核实/);
+ assert.match(els.badgeRun.innerHTML,/官方显示在线/);
  let calls=0;context.delayAction=()=>new Promise(resolve=>{calls++;setTimeout(()=>resolve({ok:true}),30)});
  let results=await Promise.all([run("mutate('Test',delayAction,'Done',{refresh:false})"),run("mutate('Test',delayAction,'Done',{refresh:false})")]);
  assert.equal(calls,1);assert.equal(results[1],null);assert.equal(els.message.textContent,'Done');
