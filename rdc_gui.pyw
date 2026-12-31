@@ -25,6 +25,7 @@ from rdc_gpt_import import apply_connection_list, preview_connection_list
 from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
 from rdc_inventory import DeviceGroups, build_inventory, workspaces
 from rdc_focus import bring_back, should_return
+from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme
 from rdc_native_import import (NativeImportSession, supported as native_import_supported,
                                installed_browsers, launch_browser, BROWSERS)
 
@@ -73,6 +74,13 @@ class Api:
         self._core.config["theme"] = theme
         self._core.save_config()
         return {"ok": True, "theme": theme}
+
+    def sync_window_theme(self, mode):
+        # The UI supplies the effective rendered light/dark mode, including
+        # changes to prefers-color-scheme when following the OS.
+        if mode not in ("light", "dark"):
+            return {"ok": False, "error": "主题设置无效"}
+        return self._app.sync_window_frame(mode)
 
     def open_update_page(self):
         webbrowser.open("https://github.com/rizetngan/rdc-tools/releases")
@@ -633,6 +641,18 @@ class RDCApp:
             pass
         sys.exit(0)
 
+    def sync_window_frame(self, mode):
+        hwnd = getattr(self, "_frame_hwnd", 0)
+        if not hwnd and self.window is not None and is_windows():
+            hwnd = native_hwnd(self.window)
+            self._frame_hwnd = hwnd
+        return apply_frame_theme(hwnd, mode)
+
+    def _prepare_window_frame(self):
+        if is_windows():
+            self._frame_hwnd = native_hwnd(self.window)
+            self.sync_window_frame(effective_theme(self.core.config.get("theme", "system")))
+
     def run(self, background=False):
         self.window = webview.create_window(
             "RDC Tools · 独立测试预览" if self.preview else "RDC Tools · 账号与设备管理",
@@ -642,10 +662,12 @@ class RDCApp:
             height=820,
             min_size=(880, 620),
             hidden=bool(background),
-            background_color="#0f1115",
+            background_color="#1b222c" if effective_theme(self.core.config.get("theme", "system")) == "dark" else "#ffffff",
             text_select=True,
         )
         self.window.events.closing += self._on_closing
+        if is_windows():
+            self.window.events.before_show += self._prepare_window_frame
         self.build_tray()
         def on_ready():
             if background and not self._tray_ready:
