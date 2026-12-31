@@ -1,0 +1,64 @@
+name: Verify and append RC7 Mac candidates
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc7-mac-final]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52963349136
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-macos-15-intel
+          path: intel
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52963349136
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-macos-15
+          path: arm
+      - name: Verify tag and append only missing assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52963349136 --json headSha --jq .headSha)" = 81fe56ecedc799de5b70de2a2e78e8269240eea5
+          test "$(gh run view 52963349136 --json conclusion --jq .conclusion)" = success
+          for job in 163981502159 163981502537; do test "$(gh api repos/$GH_REPO/actions/jobs/$job --jq .conclusion)" = success; done
+          test "$(gh api repos/$GH_REPO/commits/v2.0.0-rc.7 --jq .sha)" = 81fe56ecedc799de5b70de2a2e78e8269240eea5
+          mkdir -p existing
+          for d in intel arm; do
+            (cd "$d" && for checksum in *.sha256; do sha256sum -c "$checksum"; done)
+          done
+          asset_names() { gh release view v2.0.0-rc.7 --json assets --jq '.assets[].name'; }
+          for f in intel/RDC-Tools-2.0.0-rc.7-macos-x64.{dmg,zip,dmg.sha256,zip.sha256} arm/RDC-Tools-2.0.0-rc.7-macos-arm64.{dmg,zip,dmg.sha256,zip.sha256}; do
+            test -f "$f"
+            name="$(basename "$f")"
+            names="$(asset_names)"
+            if grep -Fxq "$name" <<< "$names"; then
+              gh release download v2.0.0-rc.7 --pattern "$name" --dir existing --clobber
+              cmp "$f" "existing/$name"
+              echo "$name already present, byte-for-byte verified"
+            else
+              if ! gh release upload v2.0.0-rc.7 "$f"; then
+                sleep 5
+                names="$(asset_names)"
+                grep -Fxq "$name" <<< "$names"
+                gh release download v2.0.0-rc.7 --pattern "$name" --dir existing --clobber
+                cmp "$f" "existing/$name"
+              fi
+              echo "$name published"
+            fi
+          done
+          notes="Windows、Intel Mac、Apple Silicon候选包、可选浏览器导入器及匿名演示界面。Windows实际安装启动、原官方授权复用并显示18%已核实。新增GPT已连接邮箱批量导入、明确确认与历史来源，支持本地已登记匹配、新邮箱仅登记。扩展只在用户点击时读取当前GPT RDC插件详情可见账号列表，最小权限，无后台读取、凭证或自动切换。三平台构建、UI三尺寸回归及匿名浏览器fixture通过；物理Mac、真实Chrome/Edge页面导入、第二账号切换及真实授权回跳待实机场景验证。候选版非稳定正式发行。"
+          if ! gh release edit v2.0.0-rc.7 --notes "$notes"; then
+            sleep 5
+            actual="$(gh release view v2.0.0-rc.7 --json body --jq .body)"
+            if [ "$actual" != "$notes" ]; then gh release edit v2.0.0-rc.7 --notes "$notes"; fi
+          fi
+          gh release view v2.0.0-rc.7 --json assets,isPrerelease
