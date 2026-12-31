@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [安装和升级](packaging/INSTALL.md) · [验收说明](docs/VALIDATION.md)
 
-> **2.0.0 RC6 候选版**（Windows x64 / Intel Mac）。53 项 Windows 测试、Intel Mac 构建及匿名浏览器回归通过。用户真实 Windows 账号已读取官方额度并验证复用 RC5 授权；Apple Silicon 构建仍待完成，暂可下载 RC5。物理 Mac、第二账号实际切换和浏览器授权回跳仍需对应场景验收。
+> **2.0.0 RC6 候选版**（Windows x64 / Apple Silicon / Intel Mac）。53 项 Windows 测试、双架构 Mac 构建及匿名浏览器回归通过。用户真实 Windows 账号已读取官方额度并验证复用 RC5 授权；Apple Silicon 候选包已追加并校验。物理 Mac、第二账号实际切换和浏览器授权回跳仍需对应场景验收。
 
 ## 功能
 
@@ -40,7 +40,7 @@
 | 系统 | 安装方式 |
 |---|---|
 | Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-windows-x64.zip) |
-| macOS Apple Silicon（RC5，RC6 排队中） | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-arm64.zip) |
+| macOS Apple Silicon | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-macos-arm64.zip) |
 | macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-macos-x64.zip) |
 
 请核对 SHA-256；候选包未完成签名/公证时应按候选包处理，不关闭系统安全机制。安装程序不会自动启动远程客户端、杀进程或修改现有账户文件。

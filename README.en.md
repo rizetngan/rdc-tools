@@ -6,7 +6,7 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> **2.0.0 RC6 candidate (Windows x64 and Intel Mac).** Windows and Intel Mac builds and browser interaction regression passed. Actual Windows RC6 reused the existing RC5 grant and refreshed official usage without another login. Apple Silicon build is pending; RC5 remains available for that architecture. Physical Mac installation, actual second-account device switch and real browser-to-app return still need acceptance.
+> **2.0.0 RC6 candidate (Windows x64, Apple Silicon and Intel Mac).** Windows and both Mac architecture builds and browser interaction regression passed. Actual Windows RC6 reused the existing RC5 grant and refreshed official usage without another login. Apple Silicon candidate assets have been appended and checksum-verified. Physical Mac installation, actual second-account device switch and real browser-to-app return still need acceptance.
 
 ## Interface preview
 
