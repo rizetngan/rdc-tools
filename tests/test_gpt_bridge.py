@@ -1,6 +1,6 @@
 import io,json,tempfile,unittest,struct,time
 from pathlib import Path
-from rdc_gpt_bridge import BridgeSession,receive,read_frame,write_frame,TTL,MAX_MESSAGE
+from rdc_gpt_bridge import BridgeSession,receive,read_frame,write_frame,TTL,MAX_MESSAGE,GPT_URL,GPT_LIST_URL
 from rdc_bridge_identity import ALLOWED_ORIGIN
 
 class BridgeTests(unittest.TestCase):
@@ -53,6 +53,25 @@ class BridgeTests(unittest.TestCase):
         self.assertFalse(self.session.poll("r1")["ok"])
         self.assertTrue(self.submit(n,["a@example.test"])["ok"])
         self.assertTrue(self.session.poll("r2")["ok"])
+    def test_direct_and_fallback_are_flow_scoped(self):
+        self.session.open("a")
+        direct=self.session.url("a","detail")
+        fallback=self.session.url("a","list")
+        self.assertEqual(direct.split("#")[0],GPT_URL)
+        self.assertEqual(fallback.split("#")[0],GPT_LIST_URL)
+        flow=direct.split("=")[-1]
+        self.assertEqual(flow,fallback.split("=")[-1])
+        self.assertNotEqual(flow,self.probe()["nonce"])
+        self.assertFalse(self.session.poll("a")["helper_seen"])
+        self.assertFalse(receive({"kind":"probe","flow":"wrong"},ALLOWED_ORIGIN,self.root)["ok"])
+        self.assertTrue(receive({"kind":"probe","flow":flow},ALLOWED_ORIGIN,self.root)["ok"])
+        self.assertTrue(self.session.poll("a")["helper_seen"])
+        self.session.cancel("a")
+        self.assertEqual(list(self.root.iterdir()),[])
+        self.session.open("b")
+        self.assertFalse(receive({"kind":"probe","flow":flow},ALLOWED_ORIGIN,self.root)["ok"])
+        with self.assertRaises(ValueError):self.session.url("a","detail")
+        with self.assertRaises(ValueError):self.session.url("b","invalid")
     def test_protocol_roundtrip_and_size_limits(self):
         buf=io.BytesIO();write_frame(buf,{"kind":"probe"});buf.seek(0)
         self.assertEqual(read_frame(buf),{"kind":"probe"})

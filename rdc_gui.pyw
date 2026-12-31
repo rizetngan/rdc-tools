@@ -175,7 +175,7 @@ class Api:
         except OSError:
             return {"ok": False, "error": "无法保存本地 GPT 连接记录。"}
 
-    def begin_gpt_bridge(self, request_id):
+    def begin_gpt_bridge(self, request_id, target="detail"):
         if self._app.preview:
             return {"ok": False, "error": "独立预览不注册浏览器桥接。"}
         try:
@@ -184,13 +184,40 @@ class Api:
                 raise ValueError("invalid bridge request")
             register_native_host(host)
             result = self._app.gpt_bridge.open(request_id)
-            if not webbrowser.open(GPT_URL):
+            if not webbrowser.open(self._app.gpt_bridge.url(request_id, target)):
                 self._app.gpt_bridge.cancel(request_id)
                 return {"ok": False, "error": "浏览器未打开，请检查系统默认浏览器。"}
             return result
         except (OSError, ValueError):
             self._app.gpt_bridge.cancel(request_id)
             return {"ok": False, "error": "无法启动浏览器桥接；请确认完整安装包及浏览器权限。也可继续手动导入。"}
+
+    def reopen_gpt_bridge(self, request_id, target="detail"):
+        if self._app.preview:
+            return {"ok": False, "error": "预览不打开浏览器。"}
+        try:
+            if not webbrowser.open(self._app.gpt_bridge.url(request_id, target)):
+                raise OSError("浏览器未打开")
+            return {"ok": True}
+        except (OSError, ValueError):
+            return {"ok": False, "error": "当前连接已过期或浏览器未打开，请重新连接。"}
+
+    def open_gpt_helper(self):
+        if self._app.preview:
+            return {"ok": False, "error": "预览不打开本地文件夹。"}
+        try:
+            folder = BASE_DIR / "browser-import"
+            if not (folder / "manifest.json").is_file():
+                raise OSError("missing helper")
+            if is_windows():
+                os.startfile(str(folder))
+            elif is_macos():
+                subprocess.Popen(["open", str(folder)])
+            else:
+                raise OSError("unsupported")
+            return {"ok": True, "path": str(folder)}
+        except OSError:
+            return {"ok": False, "error": "找不到配套浏览器助手，请从发布页下载。"}
 
     def poll_gpt_bridge(self, request_id):
         try:
@@ -619,7 +646,8 @@ def main():
             from keyring.backends.macOS import Keyring
         report = {"ok": WEB_INDEX.is_file(), "platform": sys.platform, "resource": WEB_INDEX.name,
                   "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
-                  "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only"}
+                  "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
+                  "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:
             raise SystemExit(1)

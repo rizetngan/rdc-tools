@@ -7,7 +7,8 @@ from rdc_gpt_import import parse_connection_list, HEADER
 
 MAX_MESSAGE = 32_000
 TTL = 600
-GPT_URL = "https://chatgpt.com/plugins"
+GPT_LIST_URL = "https://chatgpt.com/settings/plugins-settings"
+GPT_URL = GPT_LIST_URL + "/plugin_asdk_app_6a057d268ebc81919918d37eec718425"
 
 
 def bridge_dir():
@@ -77,6 +78,7 @@ class BridgeSession:
     def __init__(self, root=None):
         self.root = Path(root) if root else bridge_dir()
         self.nonce = None
+        self.flow = None
         self.expires = 0
         self.request_id = None
         self.lock = threading.RLock()
@@ -89,10 +91,19 @@ class BridgeSession:
             self.cancel()
             root = _safe_dir(self.root)
             self.nonce = secrets.token_urlsafe(32)
+            self.flow = secrets.token_urlsafe(18)
             self.request_id = request_id
             self.expires = time.time() + TTL
-            _write_atomic(root / "active.json", {"nonce":self.nonce,"expires":self.expires})
+            _write_atomic(root / "active.json", {"nonce":self.nonce,"expires":self.expires,"flow":self.flow})
             return {"ok":True,"expires_in":TTL}
+
+    def url(self, request_id, target="detail"):
+        with self.lock:
+            if request_id != self.request_id or not self.flow or time.time() >= self.expires:
+                raise ValueError("连接请求已过期。")
+            if target not in ("detail","list"):
+                raise ValueError("无效跳转目标。")
+            return (GPT_URL if target == "detail" else GPT_LIST_URL) + "#rdc-tools-import=" + self.flow
 
     def poll(self, request_id=None):
         with self.lock:
@@ -103,7 +114,7 @@ class BridgeSession:
                 return {"ok":False,"error":"连接请求已超时，请重新打开。"}
             result = self.root / ("result-" + self.nonce + ".json")
             if not result.exists():
-                return {"ok":True,"pending":True}
+                return {"ok":True,"pending":True,"helper_seen":(self.root/("seen-"+self.nonce)).is_file()}
             try:
                 data = _read(result)
                 if data.get("nonce") != self.nonce:
@@ -130,7 +141,9 @@ class BridgeSession:
                     pass
                 (self.root/("result-"+self.nonce+".json")).unlink(missing_ok=True)
                 (self.root/("claim-"+self.nonce)).unlink(missing_ok=True)
+                (self.root/("seen-"+self.nonce)).unlink(missing_ok=True)
             self.nonce = None
+            self.flow = None
             self.expires = 0
             self.request_id = None
 
@@ -145,6 +158,15 @@ def receive(message, origin, root=None):
     except (OSError,ValueError):
         return {"ok":False,"error":"请先在 RDC Tools 点击连接 GPT。"}
     if message == {"kind":"probe"}:
+        return {"ok":True,"nonce":data["nonce"]}
+    if set(message)=={"kind","flow"} and message.get("kind")=="probe":
+        f=message.get("flow")
+        if not isinstance(f,str) or not isinstance(data.get("flow"),str) or not secrets.compare_digest(f,data["flow"]):
+            return {"ok":False,"error":"不是本次导入页面，请从 RDC Tools 重新打开。"}
+        try:
+            _write_atomic(root/("seen-"+data["nonce"]),{"seen":True})
+        except OSError:
+            return {"ok":False,"error":"无法确认浏览器助手。"}
         return {"ok":True,"nonce":data["nonce"]}
     if set(message)!={"kind","nonce","emails"} or message.get("kind")!="submit" or not isinstance(message.get("nonce"),str) or not secrets.compare_digest(message["nonce"],data["nonce"]):
         return {"ok":False,"error":"连接请求不匹配，请重新打开。"}

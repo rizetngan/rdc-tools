@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "RDC Tools · GPT 连接导入",
-  "version": "0.2.0",
-  "description": "用户主动读取 GPT 的 RDC 连接账号后，通过本地授权桥接回传到 RDC Tools。",
+  "version": "0.3.0",
+  "description": "从 RDC Tools 主动开启的 GPT 官方插件设置页定位并确认导入 RDC 账号。",
   "permissions": [
     "activeTab",
     "scripting",
@@ -12,5 +12,24 @@
     "default_popup": "popup.html",
     "default_title": "导入 RDC 连接"
   },
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1QKsowPYXkcjsG1zBOJKXTRhQOHe0Wynlj4WfEeoBcJ7lKyGPty64XU+tir7NVfpU9FVjnBn6cFizSoX+w60Bc8n1g39hWCggDJukEpBrvW2a0YkPKXSgnj67Cbovls1AY4H111bJ/7fhmQ7iZ5kWNDQbTB+Da9A97QSf+yiG6K/cYzqs6W/bLPn+QBzdpwyUGT5GMtapz9mWFTdAmHPDesj6d5b+aiNMxFqXYtYTXdt3P98EOQZMEFpFKjRV+XkPhDt+LeMFWeVV9vPB3GqK/m8/AYIWxyP6gjtiGbqphrV1A/X5OURaNZvEU+MTxqNK16KK4DvixW9pkKxYUKhwIDAQAB"
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1QKsowPYXkcjsG1zBOJKXTRhQOHe0Wynlj4WfEeoBcJ7lKyGPty64XU+tir7NVfpU9FVjnBn6cFizSoX+w60Bc8n1g39hWCggDJukEpBrvW2a0YkPKXSgnj67Cbovls1AY4H111bJ/7fhmQ7iZ5kWNDQbTB+Da9A97QSf+yiG6K/cYzqs6W/bLPn+QBzdpwyUGT5GMtapz9mWFTdAmHPDesj6d5b+aiNMxFqXYtYTXdt3P98EOQZMEFpFKjRV+XkPhDt+LeMFWeVV9vPB3GqK/m8/AYIWxyP6gjtiGbqphrV1A/X5OURaNZvEU+MTxqNK16KK4DvixW9pkKxYUKhwIDAQAB",
+  "background": {
+    "service_worker": "bridge-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/settings/plugins-settings*",
+        "https://chatgpt.com/settings/apps*",
+        "https://chatgpt.com/settings/plugins*"
+      ],
+      "js": [
+        "capture.js",
+        "locator.js",
+        "page-import.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
 }

@@ -6,15 +6,17 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> **2.0.0 RC9 candidate.** Windows x64, Intel Mac and Apple Silicon native builds, browser UI regression and isolated native messaging passed. Live authenticated GPT import, account switching and real device inventory still require acceptance.
+> **2.0.0 RC10 candidate.** Native Windows x64, Intel Mac and Apple Silicon builds and isolated Chromium workflow regression passed. Direct RDC detail navigation, list-discovery fallback, guided helper setup and confirmed page import. Real authenticated GPT accounts/workspaces and Mac acceptance remain outstanding.
 
 ## Interface preview
 
-RC9 rendered UI, using anonymous demo data.
+RC10 rendered UI, using anonymous demo data.
 
-![Control console](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-01-Overview-light-1180.png)
+![Control console](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-01-Overview-light-1180.png)
 
-[Device center](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-11-Devices-dark-1180.png) · [Accounts and quota](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-02-Accounts-light-1180.png) · [Connection relationships](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-12-Relations-light-1180.png)
+[Device center](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-11-Devices-dark-1180.png) · [Accounts and quota](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-02-Accounts-light-1180.png) · [Connection relationships](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-12-Relations-light-1180.png)
+
+[Import start](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-14-GPT-import-start-light.png) · [Return preview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-15-GPT-import-return-light.png)
 
 ## Features
 
@@ -33,7 +35,7 @@ RC9 rendered UI, using anonymous demo data.
 
 ## Install
 
-[RC9 candidate downloads](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.9) provide Windows x64 Setup EXE or portable ZIP, and Apple Silicon / Intel macOS DMG or App ZIP. Verify SHA-256; unsigned/unnotarized packages remain candidates. Installation does not run remote agents, terminate sessions or overwrite user data.
+[RC10 candidate downloads](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.10) provide Windows x64 Setup EXE or portable ZIP, and Apple Silicon / Intel macOS DMG or App ZIP. Verify SHA-256; unsigned/unnotarized packages remain candidates. Installation does not run remote agents, terminate sessions or overwrite user data.
 
 The official CLI requires Node.js 22.12+; an explicit proxy requires [Node.js 22.21+ or 24.5+](https://nodejs.org/download/release/v22.21.0/docs/api/cli.html#--use-env-proxy). See [installation instructions](packaging/INSTALL.md).
 
@@ -80,3 +82,7 @@ Open the official browser page, explicitly review and send visible RDC account e
 
 ## RC9 candidate (under validation): device-first management workspace
 Separate local RDC access account, scoped GPT connection records, and physical/device authorization inventory. Four primary pages preserve existing authorization, runtime and quota guards. See [design and behavior](docs/RC9-DEVICE-CENTER.md).
+
+## RC10 GPT navigation & import
+
+[Browser helper 0.3.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-GPT-Importer-0.3.0.zip) · [Setup and flow](browser-import/README.md) · [Validation boundaries](docs/RC10-GPT-NAVIGATION.md). Load the bundled helper once, verify your current GPT account/workspace, open the official RDC detail or locate the unique visible RDC link in plugin settings, confirm the visible list and return to the app. Tests use isolated synthetic account fixtures rather than real authenticated accounts.
