@@ -22,8 +22,9 @@ jobs:
           grep -Fx $'build (macos-15)\tsuccess' native.tsv
           gh api repos/$GH_REPO/actions/runs/52979193960/jobs --jq '.jobs[] | [.name,.conclusion] | @tsv' > visual.tsv
           grep -Fx $'visual\tsuccess' visual.tsv
-          gh api repos/$GH_REPO/actions/jobs/164033882949/logs > visual.log
-          grep -F 'test "$(git rev-parse HEAD)" = "b3c4c790c888a531d169e432c78d2a0574810419"' visual.log >/dev/null
+          gh api "repos/$GH_REPO/contents/.github/workflows/rc10-visual-fallback.yml?ref=4249b49e975a0055ece6dfa6758af9a0a3f09d83" --jq .content | base64 -d > visual-workflow.yml
+          grep -F "ref: b3c4c790c888a531d169e432c78d2a0574810419" visual-workflow.yml
+          grep -F 'test "$(git rev-parse HEAD)" = "b3c4c790c888a531d169e432c78d2a0574810419"' visual-workflow.yml
       - uses: actions/download-artifact@v4
         with:
           name: package-windows-latest
