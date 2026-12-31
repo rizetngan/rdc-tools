@@ -12,12 +12,10 @@ class InstanceLock:
     def acquire(self):
         self.root.mkdir(parents=True,exist_ok=True)
         h=(self.root/"panel.lock").open("a+b")
-        h.seek(0)
-        if not h.read(1):
-            h.write(b"0")
-            h.flush()
-        h.seek(0)
         try:
+            # Windows byte-range locks forbid reading a locked byte; lock even an empty file.
+            # msvcrt.locking supports ranges extending beyond EOF. Never read or write the lock byte.
+            h.seek(0)
             if os.name=="nt":
                 import msvcrt
                 msvcrt.locking(h.fileno(),msvcrt.LK_NBLCK,1)

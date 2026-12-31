@@ -13,6 +13,8 @@ class InstanceTests(unittest.TestCase):
                 b.request_show()
                 self.assertTrue(a.poll_show())
                 self.assertFalse(a.poll_show())
-            finally:a.release()
+            finally:
+                b.release()
+                a.release()
             self.assertTrue(b.acquire())
             b.release()

@@ -22,3 +22,7 @@
 ## Boundaries
 
 The source archive is a candidate only. It is not a Windows installer or a macOS DMG. The native build workflow contains a packaged entrypoint smoke step and runs tests, but execution on both platforms must be observed before distribution. Native signing/notarization is not configured. macOS tray uses pystray detached main loop per official pystray guidance; native test still required. Existing legacy watchdog installation is intentionally not auto-modified. The official device-auth protocol for adding/revoking devices still needs actual authorized end-to-end acceptance; no live credential has been used in automated tests.
+
+## First native CI observation
+
+Windows exposed a real byte-lock contention error; the lock is now acquired without reading the locked byte. The macOS ARM runner label was updated to the currently supported macos-15. Revalidation is pending.
