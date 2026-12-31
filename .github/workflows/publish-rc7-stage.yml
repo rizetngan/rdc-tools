@@ -1,0 +1,48 @@
+name: Publish verified RC7 Windows and browser importer
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc7-stage]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52963349136
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-windows-latest
+          path: windows
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52963349136
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: ui-preview-demo
+          path: previews
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52963349136
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: browser-importer
+          path: importer
+      - name: Verify and publish candidate assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52963349136 --json headSha --jq .headSha)" = 81fe56ecedc799de5b70de2a2e78e8269240eea5
+          for job in 163981502575 163981502478; do
+            test "$(gh api repos/$GH_REPO/actions/jobs/$job --jq .conclusion)" = success
+          done
+          mkdir assets
+          for d in windows importer; do
+            (cd "$d" && for checksum in *.sha256; do sha256sum -c "$checksum"; done)
+            cp -n "$d"/* assets/
+          done
+          cp previews/RDC-RC7-*.png assets/
+          test -f assets/RDC-Tools-2.0.0-rc.7-windows-x64-setup.exe
+          test -f assets/RDC-GPT-Importer-0.1.0.zip
+          gh release create v2.0.0-rc.7 assets/* --target 81fe56ecedc799de5b70de2a2e78e8269240eea5 --prerelease --title "RDC Tools 2.0.0 RC7 · GPT 连接导入" --notes "Windows候选包、可选浏览器导入器及匿名演示界面。新增GPT已连接邮箱批量导入、明确确认与历史来源，支持本地已登记匹配、新邮箱仅登记。浏览器扩展仅用户点击读取当前GPT RDC插件详情的可见账号列表，最小权限，无后台读取、凭证或自动切换。Windows构建、UI三尺寸回归、匿名浏览器fixture测试通过；真实Chrome/Edge页面操作待用户实际验收，Mac候选包待构建。未改动用户正在使用的旧版。"
