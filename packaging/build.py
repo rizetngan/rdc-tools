@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import time
 import sys
 import zipfile
 
@@ -153,8 +154,20 @@ def build(version: str):
         subprocess.run(["ditto", str(bundle), str(stage / bundle.name)], check=True)
         (stage / "Applications").symlink_to("/Applications")
         dmg = OUTPUT / f"RDC-Tools-{version}-macos-{arch}.dmg"
-        subprocess.run(["hdiutil", "create", "-volname", NAME, "-srcfolder", str(stage),
-                        "-ov", "-format", "UDZO", str(dmg)], check=True)
+        command = ["hdiutil", "create", "-volname", NAME, "-srcfolder", str(stage),
+                   "-ov", "-format", "UDZO", str(dmg)]
+        # A hosted macOS runner may transiently hold the disk-image resource.
+        # Retry only that observed transient error; every other error still fails packaging.
+        for attempt in range(3):
+            result = subprocess.run(command, capture_output=True, text=True)
+            print(result.stdout, end="")
+            print(result.stderr, end="", file=sys.stderr)
+            if result.returncode == 0:
+                break
+            if "resource busy" not in (result.stdout + result.stderr).lower() or attempt == 2:
+                result.check_returncode()
+            dmg.unlink(missing_ok=True)
+            time.sleep(5 * (attempt + 1))
         sha256_file(dmg)
     sha256_file(artifact)
     print(artifact)

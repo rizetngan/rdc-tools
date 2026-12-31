@@ -9,6 +9,7 @@ assert.doesNotMatch(html, /<details[^>]*id="advancedCurrent"/);
 const localControls=html.slice(html.indexOf('id="advancedCurrent"'), html.indexOf('id="openLocalSwitch"'));
 for(const id of ['ovDeviceId','badgeProxy','ovRuntime','ovUpdated','btnStart','btnStop','btnRestart'])assert.match(localControls,new RegExp('id="'+id+'"'));
 assert.doesNotMatch(localControls,/<summary\b|\shidden(?:[\s>]|=)/);
+assert.match(html,/closest\('button\[data-inv\][^']*button\[data-use-email\]/,'local account selector must reach delegated handler');
 const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const els={};
 function get(id){return els[id]??={id,hidden:false,disabled:false,checked:true,value:'0',open:false,textContent:'',innerHTML:'',style:{},className:'',dataset:{},classList:{toggle(){}},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},focus(){},addEventListener(){},scrollTop:0,scrollHeight:100,clientHeight:100};}

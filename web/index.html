@@ -733,7 +733,7 @@ $('keepalive').onchange=async()=>{const enabled=$('keepalive').checked;const r=a
 $('editProxy').onclick=()=>{proxyEditing=!proxyEditing;$('proxy').readOnly=!proxyEditing;$('saveProxy').hidden=!proxyEditing;$('editProxy').textContent=proxyEditing?'取消':'编辑';if(proxyEditing)$('proxy').focus();else $('proxy').value=rt.proxy||''};
 $('saveProxy').onclick=async()=>{const value=$('proxy').value.trim();const r=await mutate('正在保存代理配置',()=>api().set_proxy(value),'已保存代理配置；需要时手动重启使其生效。');if(r){proxyEditing=false;$('proxy').readOnly=true;$('saveProxy').hidden=true;$('editProxy').textContent='编辑'}};
 document.body.addEventListener('click',async e=>{
- const b=e.target.closest('button[data-inv],button[data-workspace],button[data-op],button[data-switch-target]');if(!b||b.disabled||busy||authPending)return;
+ const b=e.target.closest('button[data-inv],button[data-workspace],button[data-op],button[data-switch-target],button[data-use-email]');if(!b||b.disabled||busy||authPending)return;
  if(b.dataset.inv){selectInventory(b.dataset.inv);return}
  if(b.dataset.workspace){selectWorkspace(b.dataset.workspace);return}
  if(b.dataset.useEmail){const em=b.dataset.useEmail;closeOp();useLocal(em);return}
