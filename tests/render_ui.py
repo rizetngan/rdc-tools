@@ -13,11 +13,12 @@ const a="demo@example.com", b="mac-demo@example.com", c="new-demo@example.com";
 const i="11111111-1111-4111-8111-111111111111",j="22222222-2222-4222-8222-222222222222";
 const devices=[{email:a,device_id:i,name:"Windows 工作电脑（演示）",is_active:true,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"},{email:b,device_id:j,name:"MacBook（演示）",is_active:false,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"}];
 const q=(email,remaining,stale=false)=>({official_ok:true,account_email:email,remaining_percent:remaining,plan:"",resets_at:"每月1日 08:00 (UTC+8)",fetched_at:"演示数据",stale,demo:true,reason:"演示额度，不是真实账户用量。"});
-let theme="system";
+let theme="system";window.frameThemes=[];
 window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;
 window.pywebview={api:{
  get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.10"}),
  set_theme:async(mode)=>{theme=mode;return {ok:true}},
+ sync_window_theme:async(mode)=>{window.frameThemes.push(mode);return {ok:true,supported:true,applied:true}},
  set_keepalive:async()=>{window.guideMutations++;return {ok:true}},
  get_overview:async()=>({runtime:{running:true,state:window.fixtureExternal?"external":"ready",external:window.fixtureExternal,managed:!window.fixtureExternal,email:a,device_id:i,proxy_ok:true,updated_at:"演示数据",data_dir:"独立测试数据"},device:{name:devices[0].name,device_id:i},quota:window.guideQuotaMode==="stale"?{...q(a,68,true),demo:false}:window.guideQuotaMode==="auth"?{account_email:a,auth_required:true}:q(a,68),usage:{by_day:{x:3,y:9}}}),
  get_devices:async()=>({devices}),
@@ -112,7 +113,11 @@ with sync_playwright() as p:
    if view=='Settings':
     page.locator('#themeDark').click()
     assert page.locator('html').get_attribute('data-theme')=='dark'
+    page.wait_for_function("window.frameThemes.at(-1)==='dark'")
+    page.locator('#themeLight').click()
+    page.wait_for_function("window.frameThemes.at(-1)==='light'")
     page.locator('#themeSystem').click()
+    page.wait_for_function("window.frameThemes.at(-1)===(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')")
    assert not errors, errors
   assert page.locator('#workspaceSelect option[value=""]').text_content()=='全部记录（未选 GPT）'
   assert page.locator('#workspaceSelect').get_attribute('title')=='全部记录（未选 GPT）'
@@ -123,11 +128,11 @@ with sync_playwright() as p:
   assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.10'
   assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.10'
   assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
-  assert page.locator('#guideState-account').inner_text()=='独立客户端账号'
-  assert page.locator('#guideState-device').inner_text()=='独立 RDC 客户端'
-  assert page.locator('#guideState-keepalive').inner_text()=='独立 RDC 客户端'
+  assert page.locator('#guideState-account').inner_text()=='已识别当前 RDC 账号'
+  assert page.locator('#guideState-device').inner_text()=='本机已授权'
+  assert page.locator('#guideState-keepalive').inner_text()=='本工具无法管理此连接'
   assert page.locator('#guideState-quota').inner_text()=='演示数据'
-  assert page.locator('#guideState-proxy').inner_text()=='直连 · 可选'
+  assert page.locator('#guideState-proxy').inner_text()=='直连，无需代理'
   assert page.evaluate("document.querySelector('.guide-panel').scrollWidth <= document.querySelector('.guide-panel').clientWidth")
   page.locator('#guideClose').focus();page.keyboard.press('Shift+Tab')
   assert page.locator('#guideGo-update').evaluate("(e)=>document.activeElement===e")
@@ -143,7 +148,7 @@ with sync_playwright() as p:
    assert not page.locator('#guideModal').is_visible()
    assert page.locator('#page'+target).is_visible()
    assert page.locator('#'+focus).evaluate("(e)=>document.activeElement===e"), (key,focus)
-  for mode,state,focus in [('stale','历史数据','btnQuotaRefresh'),('auth','待授权','btnQuotaLogin')]:
+  for mode,state,focus in [('stale','上次查询的额度','btnQuotaRefresh'),('auth','尚未授权查询额度','btnQuotaLogin')]:
    page.evaluate("(mode)=>{window.guideQuotaMode=mode}",mode)
    page.evaluate("refreshOverview()")
    page.locator('#guideToggle').click()
@@ -156,9 +161,11 @@ with sync_playwright() as p:
   if color=='light' and w==1180:
    page.locator('#navOverview').click()
    assert page.locator('#openLocalSwitch').is_disabled()
-   assert "独立 RDC 客户端运行" in page.locator('#localSwitchHint').inner_text()
+   assert "不是由本工具启动" in page.locator('#localSwitchHint').inner_text()
    page.locator('#workspaceSelect').select_option('GPT 演示工作区')
    assert 'GPT 演示工作区' in page.locator('#gptSummary').inner_text()
+   page.locator('#navAccounts').click()
+   assert 'GPT「GPT 演示工作区」上次读取时已连接' in page.locator('#connections').inner_text()
    page.locator('#navRelations').click()
    assert page.locator('#workspaceDetail').inner_text().find('本次导入')>=0
    assert '上次导入，本次未核对' in page.locator('#workspaceDetail').inner_text()
@@ -173,7 +180,7 @@ with sync_playwright() as p:
    assert page.locator('#deviceInventoryList .inventory-card').count()==1
    page.locator('#deviceScope').select_option('all')
    page.locator('#deviceSearch').fill('')
-   page.locator('#deviceInventoryList .inventory-card').filter(has_text='在线已核实').filter(has_text='MacBook').click()
+   page.locator('#deviceInventoryList .inventory-card').filter(has_text='官方显示在线').filter(has_text='MacBook').click()
    assert page.locator('#deviceInventoryDetail [data-op=command]').count()==1
    page.locator('#deviceInventoryDetail [data-op=command]').click()
    assert page.locator('#routePrompt').is_visible()
@@ -205,7 +212,7 @@ with sync_playwright() as p:
    page.screenshot(path=OUT/'RDC-RC10-08-GPT-connection-light.png',full_page=True)
    page.locator('#saveGpt').click()
    page.locator('#gptModal').wait_for(state='hidden')
-   assert page.locator('#connections').inner_text().count('手动核对 / 未指定 GPT')==1
+   assert page.locator('#connections').inner_text().count('已手动确认 GPT 关联')==1
    page.locator('#addAccount').click()
    page.locator('#registerEmail').fill('extra-demo@example.com')
    page.screenshot(path=OUT/'RDC-RC10-09-Register-account-light.png',full_page=True)
