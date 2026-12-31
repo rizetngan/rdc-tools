@@ -48,6 +48,27 @@ const run=s=>vm.runInContext(s,context);
  run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起/);
 
  assert(els.keepalive.checked&&els.keepalive.disabled);
+ // Guide is a read-only index. Unverified/optional/external states must not imply missing authorization.
+ run("openGuide()");assert(!els.guideModal.hidden);
+ assert.match(els['guideState-account'].textContent+els['guideState-account'].innerHTML,/外部账号/);
+ assert.match(els['guideState-keepalive'].innerHTML,/外部托管/);
+ assert.match(els['guideState-device'].innerHTML,/外部托管/);
+ run("jumpGuide('keepalive')");assert(els.guideModal.hidden&&!els.pageSettings.hidden&&els.keepalive.disabled);
+ run("overviewKnown=false;relationsKnown=false;configKnown=false");
+ assert.equal(run("guideModel().account.label"),'待核实');
+ assert.equal(run("guideModel().device.label"),'待核实');assert.equal(run("guideModel().connection.label"),'待核实');
+ assert.equal(run("guideModel().keepalive.label"),'待核实');assert.equal(run("guideModel().quota.label"),'待核实');
+ run("overviewKnown=true;relationsKnown=true;configKnown=true;rt={email:'a@example.test',device_id:'id1',state:'online',running:true,managed:true,proxy_ok:true};guideConfig={autostart_agent:false};devices[0].token_state='valid';quotaCurrent={official_ok:true,account_email:'a@example.test',remaining_percent:0}");
+ assert.equal(run("guideModel().device.label"),'已绑定 · 本地');
+ assert.equal(run("guideModel().quota.label"),'已核实');assert.equal(run("guideModel().proxy.label"),'直连 · 可选');
+ assert.equal(run("guideModel().keepalive.label"),'未开启 · 可选');
+ run("quotaCurrent.stale=true");assert.equal(run("guideModel().quota.label"),'历史数据');
+ run("quotaCurrent.auth_required=true");assert.equal(run("guideModel().quota.label"),'待授权');
+ run("quotaCurrent={official_ok:true,account_email:'b@example.test',remaining_percent:50}");assert.equal(run("guideModel().quota.label"),'未读取');
+ run("rt={state:'stopped',running:false};devices=[];accounts=[]");assert.equal(run("guideModel().account.label"),'待授权');assert.equal(run("guideModel().device.label"),'待绑定');
+ run("openGuide();jumpGuide('account')");assert(!els.pageAccounts.hidden&&els.guideModal.hidden);
+ await run("refreshAll()");
+
  run("renderQuota({official_ok:true,account_email:'b@example.test',remaining_percent:90},{})");
  assert.equal(els.qPct.textContent,'—');assert.match(els.qDetail.textContent,/未匹配/);
  run("runtimeRender({runtime:{running:true,state:'connecting',email:'a@example.test',managed:true}})");

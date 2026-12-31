@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [安装和升级](packaging/INSTALL.md) · [验收说明](docs/VALIDATION.md)
 
-> 2.0.0 RC2 候选版。RC1 三平台原生构建已通过；RC2 分栏布局及账号额度扩展需要重新完成原生构建和真实 OAuth 验收，因此暂非正式发行。
+> 2.0.0 RC3 候选版。RC1 三平台原生构建已通过；RC3 分栏布局、使用导航及账号额度扩展需要重新完成原生构建和真实 OAuth 验收，因此暂非正式发行。
 
 ## 功能
 
@@ -70,3 +70,7 @@ python rdc_gui.pyw --qa-preview --page Accounts --theme light
 - [Antigravity Manager 会话管理](https://github.com/lbjlaq/Antigravity-Manager/blob/main/src-tauri/src/modules/oauth.rs)：借鉴按客户端关联授权的会话管理，不复制身份轮换或接入私有接口。
 - [Antigravity Manager #4371](https://github.com/lbjlaq/Antigravity-Manager/pull/4371)：刷新互斥问题及提议（该 PR 已关闭，并非已合并结论）。
 - [Antigravity Manager #4366](https://github.com/lbjlaq/Antigravity-Manager/pull/4366)：真实额度优先于默认显示值的回归修复。
+
+### 使用导航
+
+右上角打开「使用导航」，可查看账号授权、设备绑定、远程连接、额度读取、自启保活、代理与版本更新。每一行显示当前可核实的状态并跳到已有设置；未开启可选项不是错误，外部客户端受保护。

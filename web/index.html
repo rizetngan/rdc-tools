@@ -23,12 +23,23 @@ body{font-size:14px}header{position:sticky;background:var(--bg);padding:17px max
 main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.card{border-radius:14px;padding:20px;box-shadow:var(--shadow)}.account-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.account-toolbar input{min-width:190px;flex:1;max-width:320px;background:var(--panel)}.account-toolbar select{min-width:112px}.account-list{display:grid;gap:10px}.account-row{border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:0;overflow:hidden}.account-row.is-current{border-color:#97b5ee}.account-main{display:grid;grid-template-columns:minmax(180px,1.25fr) minmax(150px,1fr) minmax(120px,.7fr) 172px;align-items:center;gap:14px;padding:16px 17px}.account-name{font-weight:650;overflow-wrap:anywhere;font-size:14px}.detail-grid>div{min-width:0}.idpair{flex-wrap:nowrap}.idpair .mono{flex:1;min-width:0;overflow-wrap:anywhere}.settings .checkbox input{flex:0 0 auto;min-width:0;width:14px;height:14px;padding:0}.account-main .quota-value{font-weight:750;font-size:17px;font-variant-numeric:tabular-nums}.account-main .meter{margin:5px 0;height:5px}.account-main .meter span{background:var(--green)}.account-main .meter.low span{background:var(--amber)}.account-main .meter.zero span{background:var(--red)}.account-status{display:grid;gap:5px;justify-items:start}.account-buttons{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}.account-buttons button{font-size:12px;min-height:32px;padding:5px 9px}.account-devices{border-top:1px solid var(--line);padding:10px 15px 14px;background:var(--soft);display:grid;gap:8px}.device-row{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}.device-row .actions{margin-left:auto}.account-list-caption{display:grid;grid-template-columns:minmax(180px,1.25fr) minmax(150px,1fr) minmax(120px,.7fr) 172px;gap:14px;padding:6px 18px;font-size:12px;font-weight:550;color:var(--muted)}.account-list-caption span:last-child{text-align:right}.diagnostic-page .logbox{height:320px}.diagnostic-page .settings{margin-top:0}.settings-list{display:grid;gap:12px}.setting-line{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}.setting-line:last-child{border-bottom:0}.setting-line .row{margin-left:auto}.theme-segments{display:flex;gap:3px;background:var(--soft);border-radius:10px;padding:3px}.theme-segments button{border:none;background:transparent;padding:5px 12px;font-size:12px;color:var(--muted)}.theme-segments button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0001}.account-empty-note{padding:12px;color:var(--muted);font-size:12px}.muted strong{font-weight:650;color:var(--ink)}
 @media(max-width:880px){header{padding:14px 18px}.headtext{min-width:100px}.headtext .sub{display:none}.nav button{padding:6px 12px}.header-actions{margin-left:0}main{padding:20px 16px}.account-main{grid-template-columns:minmax(150px,1fr) minmax(130px,1fr) auto}.account-status{grid-column:1/2;grid-row:2}.account-buttons{grid-column:3;grid-row:1/3}.account-list-caption{display:none}.nav{margin-left:auto;margin-right:auto}}
 @media(max-width:650px){.nav{order:3;width:100%;justify-content:space-between}.nav button{flex:1;padding:6px 7px}.header-actions{margin-left:auto}.summary-grid{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.summary-card{padding:12px 15px}.summary-card .summary-number{font-size:23px}.account-main{grid-template-columns:1fr 1fr}.account-buttons{grid-column:1/3;grid-row:auto;justify-content:flex-start}.account-status{grid-column:1/3;grid-row:auto;display:flex;flex-wrap:wrap}.page-head h2{font-size:22px}}
+
+.guide-trigger{color:var(--blue);font-weight:650;display:flex;gap:5px;align-items:center}
+.guide-panel{width:min(650px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;display:grid;gap:16px}
+.guide-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.guide-heading h2{font-size:22px;letter-spacing:-.5px}.guide-heading p{margin-top:4px}
+.guide-group-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.07em;margin:9px 0 5px}
+.guide-list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.guide-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(106px,auto) 88px;align-items:center;gap:12px;padding:13px 14px}
+.guide-row+.guide-row{border-top:1px solid var(--line)}.guide-row h3{font-size:13px}.guide-row p{margin-top:2px;overflow-wrap:anywhere}.guide-row .pill{justify-self:start;white-space:normal;line-height:1.35}.guide-row button{justify-self:stretch}
+.guide-footer{padding-top:10px;border-top:1px solid var(--line)}
+@media(max-width:520px){.guide-panel{padding:16px;gap:11px}.guide-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;padding:10px 12px}.guide-row .guide-info{grid-column:1/3}.guide-row button{justify-self:end}.header-actions{gap:4px}.guide-trigger{padding:4px 6px}}
 </style>
 </head>
 <body>
 <header><div class="brand" aria-hidden="true">R</div><div class="headtext"><h1>RDC Tools</h1><p class="sub">Desktop Commander</p></div>
 <nav class="nav" aria-label="主导航" role="tablist"><button id="navOverview" role="tab" aria-controls="pageOverview" aria-selected="true">总览</button><button id="navAccounts" role="tab" aria-controls="pageAccounts" aria-selected="false">账号与设备</button><button id="navDiagnostics" role="tab" aria-controls="pageDiagnostics" aria-selected="false">运行诊断</button><button id="navSettings" role="tab" aria-controls="pageSettings" aria-selected="false">设置</button></nav>
-<div class="header-actions"><button id="themeQuick" class="theme-quick" title="切换主题" aria-label="切换主题">◐</button><button id="refreshAll" class="small">↻ 刷新</button></div></header>
+<div class="header-actions"><button id="guideToggle" class="guide-trigger small" aria-haspopup="dialog" aria-expanded="false" aria-controls="guideModal"><span aria-hidden="true">☷</span> 使用导航</button><button id="themeQuick" class="theme-quick" title="切换主题" aria-label="切换主题">◐</button><button id="refreshAll" class="small">↻ 刷新</button></div></header>
 <main>
 <div id="message" class="banner" role="status" aria-live="polite" hidden></div>
 <div id="pageOverview" class="page" role="tabpanel" aria-labelledby="navOverview">
@@ -36,14 +47,14 @@ main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-column
 <div class="summary-grid"><div class="summary-card"><h3>账号档案</h3><div id="sumAccounts" class="summary-number">—</div><p>已识别的本地账号</p></div><div class="summary-card"><h3>设备记录</h3><div id="sumDevices" class="summary-number">—</div><p>已登记的设备关系</p></div><div class="summary-card"><h3>额度已读取</h3><div id="sumQuota" class="summary-number">—</div><p>仅统计最近核实的账号，不合并额度</p></div></div>
 <div class="grid">
 <section class="card" aria-labelledby="currentTitle">
-<div class="section-head"><h2 id="currentTitle">当前连接</h2><span id="badgeRun" class="pill"><i class="dot"></i>检查中</span></div>
+<div class="section-head"><h2 id="currentTitle" tabindex="-1">当前连接</h2><span id="badgeRun" class="pill"><i class="dot"></i>检查中</span></div>
 <div class="status-title wrap" id="ovAccount">读取中…</div><div id="ovDevice" class="muted wrap">正在读取设备信息</div>
 <div class="detail-grid"><div><span class="field-title">设备 ID</span><div class="idpair"><span class="mono" id="ovDeviceId">—</span><button class="small icon" id="copyCurrent">复制</button></div></div><div><span class="field-title">网络连接</span><span class="pill" id="badgeProxy"><i class="dot"></i>检测中</span></div><div><span class="field-title">运行模式</span><span id="ovRuntime" class="wrap">—</span></div><div><span class="field-title">状态更新</span><span id="ovUpdated">—</span></div></div>
 <div class="row divider"><button class="primary mutate" id="btnStart">启动</button><button class="mutate" id="btnStop">停止</button><button class="mutate" id="btnRestart">重启</button></div>
 <p class="muted" id="runHint" style="margin-top:8px">连接就绪状态与本地进程状态分别显示。</p>
 </section>
 <section class="card" aria-labelledby="quotaTitle">
-<div class="section-head"><h2 id="quotaTitle">当前账号额度</h2><button id="btnQuotaRefresh" class="small mutate">刷新额度</button></div>
+<div class="section-head"><h2 id="quotaTitle" tabindex="-1">当前账号额度</h2><button id="btnQuotaRefresh" class="small mutate">刷新额度</button></div>
 <div class="row between"><div class="big" id="qPct">—</div><span class="pill" id="qState">未读取</span></div><div class="meter" role="progressbar" aria-label="官方额度" id="qMeter" aria-valuemin="0" aria-valuemax="100"><span id="qBar" style="width:0%"></span></div>
 <div class="stack"><div class="row between"><span class="muted">读取账号</span><span id="qAccount" class="wrap">—</span></div><div class="row between"><span class="muted">套餐 / 重置</span><span id="qPlan" class="wrap">—</span></div><div class="row between"><span class="muted">更新时间</span><span id="qFetched" class="wrap">—</span></div><p class="helper statusline" id="qDetail">仅显示当前账号可核实的官方数据。</p></div>
 <div class="row divider"><button id="btnQuotaLogin" class="mutate">授权读取</button><button id="btnOpenBilling">打开官方账单</button></div>
@@ -55,7 +66,7 @@ main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-column
 <div class="page-head"><div><p class="eyebrow">Accounts & devices</p><h2>账号与设备</h2><p>每个账号独立读取额度，展开设备即可管理连接关系。</p></div><button id="addAuth" class="primary mutate">＋ 新增授权</button></div>
 <div class="account-toolbar"><input id="accountSearch" placeholder="搜索邮箱或设备名称" aria-label="搜索账号"><select id="accountFilter" aria-label="账号状态筛选"><option value="all">全部状态</option><option value="current">当前账号</option><option value="verified">额度已核实</option><option value="attention">待授权 / 过期</option><option value="unbound">未关联设备</option></select><select id="accountSort" aria-label="排序"><option value="current">当前账号优先</option><option value="email">按账号名称</option></select><button id="refreshAccounts" class="small">↻ 刷新列表</button></div>
 <div class="account-list-caption"><span>账号 / 设备</span><span>官方额度</span><span>授权状态</span><span>操作</span></div>
-<div id="connections" class="account-list" aria-live="polite"><div class="empty">正在读取本地档案…</div></div>
+<div id="connections" tabindex="-1" class="account-list" aria-live="polite"><div class="empty">正在读取本地档案…</div></div>
 <p id="accountCount" class="helper"></p>
 </div>
 <div id="pageDiagnostics" class="page diagnostic-page" role="tabpanel" aria-labelledby="navDiagnostics" hidden>
@@ -68,14 +79,15 @@ main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-column
 <div class="page-head"><div><p class="eyebrow">Settings</p><h2>设置</h2><p>配置运行环境、外观和更新，不打断当前连接。</p></div></div>
 <section class="card settings-list"><h2>连接与运行</h2>
 <div class="setting-line"><div><h3>代理地址</h3><p class="helper">修改不会自动重启连接。</p></div><div class="row"><input type="text" id="proxy" placeholder="留空表示直连" autocomplete="off" readonly aria-label="代理地址"><button id="editProxy">编辑</button><button id="saveProxy" class="mutate" hidden>保存</button></div></div>
-<div class="setting-line"><div><h3>登录自启与保活</h3><p class="helper" id="keepaliveStatus">正在读取保活配置…</p></div><label class="checkbox"><input id="keepalive" type="checkbox" disabled>开启保活</label></div>
+<div class="setting-line"><div><h3 id="keepaliveTitle" tabindex="-1">登录自启与保活</h3><p class="helper" id="keepaliveStatus">正在读取保活配置…</p></div><label class="checkbox"><input id="keepalive" type="checkbox" disabled>开启保活</label></div>
 <div class="setting-line"><div><h3>配置目录</h3><p id="ovDataDir" class="mono">—</p></div><span id="ovProxy" class="helper">—</span></div>
 </section>
-<section class="card settings-list"><h2>外观与版本</h2><div class="setting-line"><div><h3>显示主题</h3><p class="helper">可跟随 Windows / macOS 外观。</p></div><div class="theme-segments"><button id="themeSystem" aria-pressed="true">系统</button><button id="themeLight" aria-pressed="false">浅色</button><button id="themeDark" aria-pressed="false">深色</button></div></div><div class="setting-line"><div><h3>RDC Tools 2.0.0 RC2</h3><p class="helper">仅打开官方项目发布页，不自动安装或停止服务。</p></div><button id="checkUpdate" class="small">查看更新 ↗</button></div></section>
+<section class="card settings-list"><h2>外观与版本</h2><div class="setting-line"><div><h3>显示主题</h3><p class="helper">可跟随 Windows / macOS 外观。</p></div><div class="theme-segments"><button id="themeSystem" aria-pressed="true">系统</button><button id="themeLight" aria-pressed="false">浅色</button><button id="themeDark" aria-pressed="false">深色</button></div></div><div class="setting-line"><div><h3>RDC Tools 2.0.0 RC3</h3><p class="helper">仅打开官方项目发布页，不自动安装或停止服务。</p></div><button id="checkUpdate" class="small">查看更新 ↗</button></div></section>
 <section class="card"><h2>设备授权</h2><div class="setting-line"><div><h3>解除当前设备授权</h3><p class="helper">会吊销设备凭据，不等于停止连接。</p></div><button id="btnLogout" class="small danger mutate">解除授权</button></div></section>
 </div>
 
 </main>
+<div id="guideModal" class="overlay" hidden><div class="modal guide-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><div class="guide-heading"><div><p class="eyebrow">Quick start</p><h2 id="guideTitle">使用导航</h2><p class="helper">查看当前配置，快速前往对应操作。</p></div><button id="guideClose" class="small" aria-label="关闭使用导航">关闭</button></div><div><p class="guide-group-title">常用操作</p><div class="guide-list"><div class="guide-row"><div class="guide-info"><h3>账号授权</h3><p class="helper">添加或管理连接账号</p></div><span class="pill" id="guideState-account">待核实</span><button type="button" class="small" id="guideGo-account">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>设备绑定</h3><p class="helper">查阅当前账号的设备凭据</p></div><span class="pill" id="guideState-device">待核实</span><button type="button" class="small" id="guideGo-device">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>远程连接</h3><p class="helper">核实官方在线与本地状态</p></div><span class="pill" id="guideState-connection">待核实</span><button type="button" class="small" id="guideGo-connection">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>额度读取</h3><p class="helper">获取当前账号官方额度</p></div><span class="pill" id="guideState-quota">待核实</span><button type="button" class="small" id="guideGo-quota">查看 →</button></div></div><p class="guide-group-title">按需配置</p><div class="guide-list"><div class="guide-row"><div class="guide-info"><h3 id="keepaliveTitle" tabindex="-1">登录自启与保活</h3><p class="helper">按需保持后台连接</p></div><span class="pill" id="guideState-keepalive">待核实</span><button type="button" class="small" id="guideGo-keepalive">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>代理设置</h3><p class="helper">直连可用时无需配置代理</p></div><span class="pill" id="guideState-proxy">待核实</span><button type="button" class="small" id="guideGo-proxy">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>版本更新</h3><p class="helper">查看 GitHub 正式发布</p></div><span class="pill" id="guideState-update">待核实</span><button type="button" class="small" id="guideGo-update">查看 →</button></div></div></div><p class="helper guide-footer">可选项未开启不代表异常；导航不会自动更改设置或切换连接。</p></div></div>
 <div id="authModal" class="overlay" hidden>
 <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
 <div class="row between"><h2 id="authTitle">新增接管关系</h2><button id="closeAuth" class="small">关闭</button></div>
@@ -93,13 +105,70 @@ const str=(v,f='—')=>v===null||v===undefined||v===''?f:String(v);
 const txt=(id,v)=>{$(id).textContent=str(v);};
 const pill=(id,text,cls='')=>{let e=$(id);e.className='pill '+cls;e.innerHTML='<i class="dot"></i>'+esc(text)};
 let busy=false,authPending=false,overviewLoading=false,relationsLoading=false,logLoading=false,quotaLoading=false,quotaManualPending=false,rt={},accounts=[],devices=[],authUrl='',authDeadline=0,authPoll=null,authPolling=false,authEpoch=0,proxyEditing=false,lastRefresh='',activePage='Overview',themeMode='system',quotaManualAccount='',expandedAccounts=new Set();
+
+// Derive guide statuses from confirmed reads; labels never imply authorization solely from a saved email.
+function guideModel(){
+ const email=keyOf(rt.email),ext=overviewKnown&&(rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running),
+       account=relationsKnown&&accounts.find(a=>email&&keyOf(a.email)===email),
+       bound=relationsKnown?devices.filter(d=>email&&keyOf(d.email)===email&&d.status==='authorized'):[],
+       usable=bound.some(d=>['valid','expiring'].includes(d.token_state)),
+       expired=bound.length>0&&bound.every(d=>d.token_state==='expired'),
+       active=bound.find(d=>rt.device_id&&d.device_id===rt.device_id),
+       q=quotaCurrent,valid=overviewKnown&&isMatchingQuota(q,rt.email)&&quotaPercent(q,rt.email)!==null;
+ const item=(label,kind,action)=>({label,kind,action});
+ const unknown=item('待核实','','查看 →');
+ const result={account:unknown,device:unknown,connection:unknown,quota:unknown,keepalive:unknown,proxy:unknown,update:item('当前 RC3','','查看更新 →')};
+ if(overviewKnown&&relationsKnown){
+   result.account=ext&&email?item('外部账号','','查看 →'):!email?item(accounts.length?'待选择账号':'待授权','warn',accounts.length?'去选择 →':'去授权 →'):usable?item('凭据已记录','ok','查看 →'):expired?item('凭据已过期','warn','去授权 →'):account?item('账号已登记','','查看 →'):item('当前账号已识别','','查看 →');
+   result.device=ext?item('外部托管','','查看 →'):!email?item(accounts.length?'待选择账号':'待绑定','warn',accounts.length?'去选择 →':'去绑定 →'):active&&['valid','expiring'].includes(active.token_state)?item('已绑定 · 本地','ok','查看 →'):active&&active.token_state==='expired'?item('凭据已过期','warn','去绑定 →'):usable?item('已有授权设备','ok','查看 →'):expired?item('凭据已过期','warn','去绑定 →'):bound.length?item('凭据待核实','','查看 →'):item('未绑定','warn','去绑定 →');
+ }
+ if(overviewKnown){
+   const [label,kind]=statusLabel(rt);
+   result.connection=ext?item('外部托管','','查看 →'):item(label,kind,rt.running?'查看 →':'去连接 →');
+   result.quota=!email?item('待选择账号','','查看 →'):valid&&q.demo?item('演示数据','','查看 →'):q.auth_required&&keyOf(q.account_email||q.email||q.account)===email?item('待授权','warn','去授权 →'):valid&&q.stale?item('历史数据','warn','去刷新 →'):valid?item('已核实','ok','查看 →'):item('未读取','','去查看 →');
+   result.proxy=rt.proxy?item('已配置','ok','查看 →'):rt.proxy_ok===false?item('网络待核实','','查看 →'):item('直连 · 可选','','查看 →');
+ }
+ if(ext)result.keepalive=item('外部托管','','查看 →');
+ else if(configKnown&&typeof guideConfig.autostart_agent==='boolean')result.keepalive=guideConfig.autostart_agent?item(guideConfig.desired_running===false?'已开启 · 已暂停':'已开启','ok','查看 →'):item('未开启 · 可选','','去开启 →');
+ return result;
+}
+function renderGuide(){
+ if($('guideModal').hidden)return;
+ const model=guideModel();
+ for(const k of GUIDE_KEYS){const v=model[k];pill('guideState-'+k,v.label,v.kind);txt('guideGo-'+k,v.action);}
+}
+function openGuide(){if(!$('authModal').hidden)return;$('guideModal').hidden=false;$('guideToggle').setAttribute('aria-expanded','true');renderGuide();$('guideClose').focus()}
+function closeGuide(restore=true){$('guideModal').hidden=true;$('guideToggle').setAttribute('aria-expanded','false');if(restore)$('guideToggle').focus()}
+function focusGuideTarget(id,page){
+ let target=$(id);if(!target||target.disabled)target=$('nav'+page);
+ target.focus();if(target.scrollIntoView)target.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function jumpGuide(key){
+ if(!GUIDE_KEYS.includes(key))return;
+ const model=guideModel()[key];
+ closeGuide(false);
+ if(key==='account'||key==='device'){
+   // Do not change the active account. Clear filters to reveal the current row.
+   $('accountSearch').value='';$('accountFilter').value='all';
+   if(key==='device'&&rt.email)expandedAccounts.add(keyOf(rt.email));
+   showPage('Accounts');buildRows();
+   if(model.action==='去授权 →'||model.action==='去绑定 →')focusGuideTarget('addAuth','Accounts');
+   else focusGuideTarget('connections','Accounts');
+ }else if(key==='connection'){showPage('Overview');focusGuideTarget(rt.running?'currentTitle':'btnStart','Overview')}
+ else if(key==='quota'){
+   if(!rt.email){showPage('Accounts');focusGuideTarget('accountSearch','Accounts')}
+   else{showPage('Overview');focusGuideTarget(model.action==='去刷新 →'?'btnQuotaRefresh':model.action==='查看 →'?'quotaTitle':'btnQuotaLogin','Overview')}
+ }else{showPage('Settings');focusGuideTarget({keepalive:$('keepalive').disabled?'keepaliveTitle':'keepalive',proxy:'editProxy',update:'checkUpdate'}[key],'Settings')}
+}
+
 function message(text,type=''){const e=$('message');e.hidden=!text;e.textContent=text||'';e.className='banner '+type}
 function check(r){if(!r||r.ok===false||r.error)throw Error(r?.error||r?.message||'操作未完成，请查看诊断。');return r}
-function renderControls(){const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running, locked=busy||authPending; document.querySelectorAll('button.mutate').forEach(b=>b.disabled=locked);document.querySelectorAll('button[data-act=activate]').forEach(b=>b.disabled=locked||external);$('btnLogout').disabled=locked||external;document.querySelectorAll('button[data-act=revoke]').forEach(b=>b.disabled=locked||(external&&b.dataset.id===(rt.device_id||$('ovDeviceId').textContent)));$('btnStart').disabled=locked||!!rt.running||external;$('btnStop').disabled=locked||!rt.running||external;$('btnRestart').disabled=locked||!rt.running||external;$('keepalive').disabled=locked||!keepaliveSupported||external;$('closeAuth').disabled=busy;$('cancelAuth').disabled=busy;$('copyCurrent').disabled=!$('ovDeviceId').textContent||$('ovDeviceId').textContent==='—'; if(external)txt('runHint','此进程由外部客户端管理，本面板不会停止或重启它。');else txt('runHint',rt.detail|| (rt.running?'运行中不代表服务已上线；请查看当前连接状态。':'当前没有本面板管理的运行进程。'));}
+function renderControls(){const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running, locked=busy||authPending; document.querySelectorAll('button.mutate').forEach(b=>b.disabled=locked);document.querySelectorAll('button[data-act=activate]').forEach(b=>b.disabled=locked||external);$('btnLogout').disabled=locked||external;document.querySelectorAll('button[data-act=revoke]').forEach(b=>b.disabled=locked||(external&&b.dataset.id===(rt.device_id||$('ovDeviceId').textContent)));$('btnStart').disabled=locked||!!rt.running||external;$('btnStop').disabled=locked||!rt.running||external;$('btnRestart').disabled=locked||!rt.running||external;$('keepalive').disabled=locked||!keepaliveSupported||external;$('closeAuth').disabled=busy;$('cancelAuth').disabled=busy;$('copyCurrent').disabled=!$('ovDeviceId').textContent||$('ovDeviceId').textContent==='—'; if(external)txt('runHint','此进程由外部客户端管理，本面板不会停止或重启它。');else txt('runHint',rt.detail|| (rt.running?'运行中不代表服务已上线；请查看当前连接状态。':'当前没有本面板管理的运行进程。'));renderGuide();}
 async function mutate(label,fn,success,opts={}){if(busy||authPending)return null;busy=true;renderControls();message(label+'…','busy');try{const r=check(await fn());if(opts.refresh!==false)await refreshAll();message(typeof success==='function'?success(r):success||'操作已完成。','success');return r}catch(e){message(label+'失败：'+e.message,'error');return null}finally{busy=false;renderControls()}}
 function statusLabel(rt){const state=String(rt.state||rt.status||'').toLowerCase();if(state==='external')return ['外部客户端 · 不受本面板控制','warn'];if(['online','connected','healthy'].includes(state))return ['官方在线已核实','ok'];if(state==='ready')return ['本地就绪 · 官方待确认','warn'];if(['error','failed','offline','disconnected'].includes(state))return [rt.running?'连接异常':'未连接','bad'];if(['connecting','starting','switching','reconnecting','stopping','restarting'].includes(state))return [{starting:'启动中',switching:'切换中',reconnecting:'重连中',stopping:'停止中',restarting:'重启中'}[state]||'连接中','warn'];if(['stopped','paused','disabled'].includes(state)||!rt.running)return ['已停止',''];if(rt.online===true)return ['已连接','ok'];if(rt.ready)return ['进程就绪 · 待确认在线','warn'];return ['运行中 · 未就绪','warn']}
-function runtimeRender(data){rt=data.runtime||{};let d=data.device||{};let [s,c]=statusLabel(rt);pill('badgeRun',s,c);pill('badgeProxy',rt.proxy_ok===true?'网络可达':rt.proxy_ok===false?'网络未确认':'待检测',rt.proxy_ok===true?'ok':'warn');txt('ovAccount',rt.email||d.email||'未授权账号');txt('ovDevice',d.name||rt.device_name||'未选择设备');txt('ovDeviceId',d.device_id||rt.device_id);txt('ovRuntime',(rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running)?'外部官方客户端':rt.running?'本面板运行进程':'未运行');txt('ovUpdated',rt.last_seen||rt.updated_at||'尚未确认');txt('ovDataDir',rt.data_dir);txt('ovProxy',rt.proxy||'直连');txt('diagState',s);txt('diagHint',rt.detail||'查看当前连接状态');txt('diagNetwork',rt.proxy_ok===true?'网络可达':rt.proxy_ok===false?'网络未确认':'待检测');if(!proxyEditing)$('proxy').value=rt.proxy||'';renderQuota(data.quota||{},data.usage||{});renderControls();}
-let quotaCurrent={},keepaliveSupported=false;
+function runtimeRender(data){overviewKnown=true;rt=data.runtime||{};let d=data.device||{};let [s,c]=statusLabel(rt);pill('badgeRun',s,c);pill('badgeProxy',rt.proxy_ok===true?'网络可达':rt.proxy_ok===false?'网络未确认':'待检测',rt.proxy_ok===true?'ok':'warn');txt('ovAccount',rt.email||d.email||'未授权账号');txt('ovDevice',d.name||rt.device_name||'未选择设备');txt('ovDeviceId',d.device_id||rt.device_id);txt('ovRuntime',(rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running)?'外部官方客户端':rt.running?'本面板运行进程':'未运行');txt('ovUpdated',rt.last_seen||rt.updated_at||'尚未确认');txt('ovDataDir',rt.data_dir);txt('ovProxy',rt.proxy||'直连');txt('diagState',s);txt('diagHint',rt.detail||'查看当前连接状态');txt('diagNetwork',rt.proxy_ok===true?'网络可达':rt.proxy_ok===false?'网络未确认':'待检测');if(!proxyEditing)$('proxy').value=rt.proxy||'';renderQuota(data.quota||{},data.usage||{});renderControls();}
+let quotaCurrent={},keepaliveSupported=false,overviewKnown=false,relationsKnown=false,configKnown=false,guideConfig={};
+const GUIDE_KEYS=["account","device","connection","quota","keepalive","proxy","update"];
 const keyOf=v=>String(v||'').trim().toLowerCase();
 function isMatchingQuota(q,email){return !!(q&&q.official_ok&&keyOf(q.account_email||q.email||q.account)&&keyOf(q.account_email||q.email||q.account)===keyOf(email))}
 function quotaPercent(q,email){const v=q?.remaining_percent??q?.remaining_pct;return isMatchingQuota(q,email)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100?v:null}
@@ -114,7 +183,7 @@ function quotaFor(email){const row=accounts.find(a=>keyOf(a.email)===keyOf(email
 function renderSummary(){txt('sumAccounts',accounts.length);txt('sumDevices',devices.length);txt('sumQuota',accounts.filter(a=>isMatchingQuota(a.quota,a.email)&&!a.quota.stale&&!a.quota.demo).length+' / '+accounts.length)}
 
 function renderQuota(q,local){quotaCurrent=q||{};const current=rt.email||'',owner=q.account_email||q.email||q.account||'',match=!!current&&typeof owner==='string'&&owner.toLowerCase()===current.toLowerCase(),valid=!!q.official_ok&&match,remaining=q.remaining_percent??q.remaining_pct??null,used=q.used_percent??q.usage_pct??q.pct??null,pct=remaining!==null?Number(remaining):used!==null?Number(used):NaN;let visible=valid&&Number.isFinite(pct);txt('qPct',visible?Math.max(0,Math.min(100,pct)).toFixed(pct%1?1:0)+'% '+(remaining!==null?'剩余':'已使用'):'—');pill('qState',valid?(q.demo?'演示数据':q.stale?'历史数据':'已核实'):(q.official_ok&&!match?'账号未核实':'未读取'),valid&&!q.stale&&!q.demo?'ok':'warn');$('qBar').style.width=visible?Math.max(0,Math.min(100,pct))+'%':'0%';if(visible)$('qMeter').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));else $('qMeter').removeAttribute('aria-valuenow');txt('qAccount',valid?owner:current||'—');txt('qPlan',valid?[q.plan,resetLabel(q)].filter(v=>v&&v!=='—').join(' / '):'—');txt('qFetched',valid?q.fetched_at||q.updated_at:'—');txt('qDetail',q.official_ok&&!match?'已隐藏未匹配当前账号的额度。':q.reason||q.error||q.status_message||(q.stale?'上次核实结果，刷新失败时不冒充新数据。':'仅显示当前账号可核实的官方数据。'));const days=Object.values(local.by_day||{}).map(Number).filter(Number.isFinite);const count=local.seven_day_count??local.recent_count??(days.length?days.reduce((a,b)=>a+b,0):null);txt('qLocal',count);txt('qLocalDetail','本地日志统计，不等于官方额度或完整月度数据。')}
-async function refreshOverview(){if(overviewLoading)return;overviewLoading=true;try{const d=await api().get_overview();if(!d||d.error)throw Error(d?.error||'无响应');runtimeRender(d)}catch(e){if(!busy)message('连接状态读取失败：'+e.message,'error')}finally{overviewLoading=false}}
+async function refreshOverview(){if(overviewLoading)return;overviewLoading=true;try{const d=await api().get_overview();if(!d||d.error)throw Error(d?.error||'无响应');runtimeRender(d)}catch(e){overviewKnown=false;renderGuide();if(!busy)message('连接状态读取失败：'+e.message,'error')}finally{overviewLoading=false}}
 function deviceRow(v){
  const id=v.device_id||'',active=!!v.is_active,authorized=v.status==='authorized',token=v.token_text||'';
  const primary=authorized?(active?'<span class="pill active">当前设备</span>':'<button class="small primary mutate" data-act="activate" data-id="'+esc(id)+'">切换连接</button>'):'<button class="small primary mutate" data-act="auth-device" data-id="'+esc(id)+'">授权设备</button>';
@@ -150,9 +219,9 @@ function buildRows(){
  $('connections').innerHTML=rows.join('')||'<div class="empty">没有符合条件的账号。可调整筛选或新增授权。</div>';
  txt('accountCount','显示 '+groups.length+' / '+total+' 个账号或未关联档案');renderSummary();renderControls();
 }
-async function refreshRelations(){if(relationsLoading)return;relationsLoading=true;try{const a=await api().get_accounts(),d=await api().get_devices();if(!a||!d||a.error||d.error)throw Error(a?.error||d?.error||'档案读取失败');accounts=a.accounts||[];devices=d.devices||[];buildRows()}catch(e){if(!busy)message('接管关系读取失败：'+e.message,'error')}finally{relationsLoading=false}}
+async function refreshRelations(){if(relationsLoading)return;relationsLoading=true;try{const a=await api().get_accounts(),d=await api().get_devices();if(!a||!d||a.error||d.error)throw Error(a?.error||d?.error||'档案读取失败');accounts=a.accounts||[];devices=d.devices||[];relationsKnown=true;buildRows()}catch(e){relationsKnown=false;renderGuide();if(!busy)message('接管关系读取失败：'+e.message,'error')}finally{relationsLoading=false}}
 async function refreshLogs(force=false){if(logLoading||(!$('diagnostics').open&&!force)||(!$('logFollow').checked&&!force))return;logLoading=true;let day=Number($('logDay').value||0),box=$('logBox');try{const d=await api().get_logs(200,day);if(!d||d.error)throw Error(d?.error||'无日志');if(day!==Number($('logDay').value||0))return;txt('logFileName',d.file);const content=(d.lines||[]).join(''),pos=box.scrollTop;if(content!==box.textContent)box.textContent=content;box.scrollTop=$('logFollow').checked?box.scrollHeight:pos}catch(e){if(force)box.textContent='读取失败：'+e.message}finally{logLoading=false}}
-async function refreshConfig(){try{if(typeof api().get_config!=='function'||typeof api().set_keepalive!=='function')throw Error('当前后端未提供');const r=await api().get_config();if(!r||r.error)throw Error(r?.error||'读取失败');keepaliveSupported=true;applyTheme(r.config?.theme||'system');if(r.config?.preview_page&&!window.__rdcPreviewPageSet){window.__rdcPreviewPageSet=true;showPage(r.config.preview_page);}$('keepalive').checked=!!r.config?.autostart_agent;txt('keepaliveStatus',r.config?.desired_running===false?'手动停止状态将持续保留。':'保活配置已读取。')}catch(e){keepaliveSupported=false;txt('keepaliveStatus','暂不可修改保活：'+e.message)}renderControls()}
+async function refreshConfig(){try{if(typeof api().get_config!=='function'||typeof api().set_keepalive!=='function')throw Error('当前后端未提供');const r=await api().get_config();if(!r||r.error)throw Error(r?.error||'读取失败');keepaliveSupported=true;configKnown=true;guideConfig=r.config||{};applyTheme(r.config?.theme||'system');if(r.config?.preview_page&&!window.__rdcPreviewPageSet){window.__rdcPreviewPageSet=true;showPage(r.config.preview_page);}$('keepalive').checked=!!r.config?.autostart_agent;txt('keepaliveStatus',r.config?.desired_running===false?'手动停止状态将持续保留。':'保活配置已读取。')}catch(e){keepaliveSupported=false;configKnown=false;guideConfig={};txt('keepaliveStatus','暂不可修改保活：'+e.message)}renderControls()}
 async function refreshAll(){await refreshOverview();await refreshRelations();await refreshConfig();if(activePage==='Diagnostics'&&$('diagnostics').open)await refreshLogs(true);lastRefresh=Date.now()}
 async function copyText(s){if(!s||s==='—')return;try{if(navigator.clipboard)await navigator.clipboard.writeText(s);else throw Error('clipboard');message('已复制完整设备 ID。','success')}catch(e){const t=document.createElement('textarea');t.value=s;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{if(document.execCommand('copy'))message('已复制完整设备 ID。','success');else message('复制失败，请选中文字手动复制。','error')}catch(e){message('复制失败，请选中文字手动复制。','error')}finally{t.remove()}}}
 function setStep(n){[1,2,3].forEach(i=>$('step'+i).classList.toggle('active',i===n))}
@@ -187,6 +256,8 @@ function showPage(name){
  if(name==='Diagnostics')refreshLogs(true);
 }
 function bind(){
+$('guideToggle').onclick=openGuide;$('guideClose').onclick=()=>closeGuide();
+GUIDE_KEYS.forEach(k=>$('guideGo-'+k).onclick=()=>jumpGuide(k));
 ['Overview','Accounts','Diagnostics','Settings'].forEach(n=>$('nav'+n).onclick=()=>showPage(n));
 $('goAccounts').onclick=()=>showPage('Accounts');$('refreshAccounts').onclick=()=>refreshRelations();
 $('accountSearch').oninput=buildRows;$('accountFilter').onchange=buildRows;$('accountSort').onchange=buildRows;
@@ -213,7 +284,14 @@ if(act==='quota-login')quotaRefresh(true,email);
 else if(act==='quota-refresh')quotaRefresh(false,email);
 else if(act==='quota-forget'){if(confirm('仅移除 '+email+' 在本工具中的额度读取授权？不会解除远程设备连接。'))mutate('移除额度授权',()=>api().forget_quota(email),'已移除额度授权。')}
 else if(act==='activate'){if(confirm('切换到 '+(v.email||v.name||id)+'？当前受管理连接可能中断。'))mutate('正在切换连接并验证状态',()=>api().activate_device(id),r=>r.ready?'切换成功，已确认目标设备在线。':'切换流程已完成，请核对当前账号、设备及在线状态。')}else if(act==='revoke'){if(confirm('解除设备 '+(v.name||id)+' 的官方授权？服务端将吊销设备凭据。'))mutate('正在解除设备授权',()=>api().revoke_device(id),'已解除该设备授权。')}else if(act==='del-device'){if(confirm('删除设备 '+id+' 的本地档案？'))mutate('正在删除设备档案',()=>api().delete_device(id),'本地设备档案已删除。')}else if(act==='del-account'){if(confirm('删除账号 '+email+' 的本地档案？'))mutate('正在删除账号档案',()=>api().delete_account(email),'本地账号档案已删除。')}else if(act==='auth-device')showAuth(id,'');else if(act==='auth-account')showAuth('',email)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('authModal').hidden&&!busy)cancelAuth()});
+document.addEventListener('keydown',e=>{
+ if(!$('guideModal').hidden){
+  if(e.key==='Escape'){e.preventDefault();closeGuide();return}
+  if(e.key==='Tab'){const first=$('guideClose'),last=$('guideGo-update');if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+  return
+ }
+ if(e.key==='Escape'&&!$('authModal').hidden&&!busy)cancelAuth()
+});
 }
 window.__rdcOnAuthUpdate=()=>{if(authPending&&!authPolling){clearTimeout(authPoll);pollAuth(authEpoch)}};
 window.__rdcOnQuotaUpdate=async(email)=>{

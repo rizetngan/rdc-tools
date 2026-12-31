@@ -6,7 +6,7 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> 2.0.0 RC2 candidate. RC1 native builds passed on Windows and both Mac architectures; RC2 navigation and additional account quota features require fresh native builds, real OAuth and end-to-end validation.
+> 2.0.0 RC3 candidate. RC1 native builds passed on Windows and both Mac architectures; RC3 navigation, quick-start guide and additional account quota features require fresh native builds, real OAuth and end-to-end validation.
 
 ## Features
 
@@ -45,3 +45,7 @@ python rdc_gui.pyw
 `python rdc_gui.pyw --qa-preview --page Accounts --theme light` opens an isolated mock native preview. An optional account email enables a real official OAuth quota test only; the preview never reads device credentials or runs device operations.
 
 [Desktop Commander Remote](https://desktopcommander.app/help/devices/connect-computer) · [Custom MCP clients](https://desktopcommander.app/help/getting-started/connect-to-muse) · [MCP SDK](https://github.com/modelcontextprotocol/python-sdk)
+
+### Quick-start guide
+
+Open the guide at the top right for account authorization, device binding, remote connection, quota, startup and keepalive, proxy, and updates. Each row shows the verified status and navigates to existing controls without changing settings. Optional settings and external clients are not treated as failures.

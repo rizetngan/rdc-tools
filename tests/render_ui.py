@@ -1,4 +1,4 @@
-"""Render RC2's actual front-end against an anonymous fixture, not a mock design.
+"""Render RC3's actual front-end against an anonymous fixture, not a mock design.
 This browser test is supplemental to native WebView and real OAuth acceptance.
 """
 from pathlib import Path
@@ -52,11 +52,11 @@ with sync_playwright() as p:
     assert page.locator('.device-row:visible').count()==1
     assert page.locator('button[data-act=revoke]:visible').first.is_disabled()
     if color=='light' and w==1180:
-     page.screenshot(path=OUT/'RDC-RC2-06-Devices-expanded-light.png',full_page=True,animations='disabled')
+     page.screenshot(path=OUT/'RDC-RC3-06-Devices-expanded-light.png',full_page=True,animations='disabled')
 
     page.locator('button[data-act=toggle-devices]').first.click()
    if color=='light' and w==1180 or color=='dark' and w==1180 or w==880 and view=='Accounts':
-    page.screenshot(path=OUT/f'RDC-RC2-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
+    page.screenshot(path=OUT/f'RDC-RC3-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
    if view=='Accounts' and color=='light' and w==1180:
     page.locator('#accountSearch').fill('MacBook')
     assert page.locator('.account-row').count()==1
@@ -66,13 +66,38 @@ with sync_playwright() as p:
     page.locator('#accountFilter').select_option('all')
     page.locator('#addAuth').click()
     page.locator('#authModal').wait_for(state='visible')
-    page.screenshot(path=OUT/'RDC-RC2-05-Authorization-light.png',full_page=True)
+    page.screenshot(path=OUT/'RDC-RC3-05-Authorization-light.png',full_page=True)
     page.locator('#closeAuth').click()
    if view=='Settings':
     page.locator('#themeDark').click()
     assert page.locator('html').get_attribute('data-theme')=='dark'
     page.locator('#themeSystem').click()
    assert not errors, errors
+  # Open real guide and verify status, focus, exact navigation, no state-changing action.
+  page.locator('#guideToggle').click()
+  assert page.locator('#guideModal').is_visible()
+  assert page.locator('.guide-row').count()==7
+  assert page.locator('#guideState-account').inner_text()=='外部账号'
+  assert page.locator('#guideState-device').inner_text()=='外部托管'
+  assert page.locator('#guideState-keepalive').inner_text()=='外部托管'
+  assert page.locator('#guideState-quota').inner_text()=='演示数据'
+  assert page.locator('#guideState-proxy').inner_text()=='直连 · 可选'
+  assert page.evaluate("document.querySelector('.guide-panel').scrollWidth <= document.querySelector('.guide-panel').clientWidth")
+  page.locator('#guideClose').focus();page.keyboard.press('Shift+Tab')
+  assert page.locator('#guideGo-update').evaluate("(e)=>document.activeElement===e")
+  page.keyboard.press('Tab')
+  assert page.locator('#guideClose').evaluate("(e)=>document.activeElement===e")
+  page.screenshot(path=OUT/f'RDC-RC3-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
+  page.keyboard.press('Escape')
+  assert not page.locator('#guideModal').is_visible()
+  assert page.locator('#guideToggle').evaluate("(e)=>document.activeElement===e")
+  for key,target in [('account','Accounts'),('device','Accounts'),('connection','Overview'),('quota','Overview'),('keepalive','Settings'),('proxy','Settings'),('update','Settings')]:
+   page.locator('#guideToggle').click()
+   page.locator('#guideGo-'+key).click()
+   assert not page.locator('#guideModal').is_visible()
+   assert page.locator('#page'+target).is_visible()
+  assert page.locator('#keepalive').is_disabled()
+  assert not errors, errors
   print('PASS',color,size,'4 navigation panels, no horizontal overflow, account grouping, independent quota states, device guard, theme, no page errors',flush=True)
   page.close()
  browser.close()
