@@ -111,8 +111,11 @@ with sync_playwright() as p:
     page.locator('button[data-act=toggle-devices]').first.click()
     assert page.locator('.device-row:visible').count()==1
     assert page.locator('button[data-act=revoke]:visible').first.is_disabled()
-    assert page.locator('button[data-act=switch-account]:visible').count()==1
-    assert page.locator('button[data-act=switch-account]:visible').first.is_disabled()
+    switch_buttons=page.locator('button[data-act=switch-account]:visible')
+    assert switch_buttons.count()==2
+    assert sorted(switch_buttons.evaluate_all("(els)=>els.map(e=>e.dataset.email)"))==['mac-demo@example.com','new-demo@example.com']
+    assert all(switch_buttons.nth(i).is_disabled() for i in range(2))
+    assert page.locator('.account-row.is-current button[data-act=switch-account]').count()==0
     if color=='light' and w==1180:
      page.screenshot(path=OUT/'RDC-RC10-06-Devices-expanded-light.png',full_page=True,animations='disabled')
 
@@ -233,8 +236,10 @@ with sync_playwright() as p:
    page.screenshot(path=OUT/'RDC-RC10-13-Device-group-light.png',full_page=True)
    page.locator('#navAccounts').click()
    page.locator('#workspaceSelect').select_option('')
-   page.locator('button[data-act=toggle-devices]').first.click()
-   page.locator('button[data-act=manual-gpt]:visible').first.click()
+   current_row=page.locator('.account-row.is-current')
+   if not current_row.locator('button[data-act=manual-gpt]').is_visible():
+    current_row.locator('button[data-act=toggle-devices]').click()
+   current_row.locator('button[data-act=manual-gpt]').click()
    assert page.locator('#gptModal').is_visible()
    page.locator('#gptState').select_option('verified_manual')
    assert page.locator('#gptConfirmRow').is_visible()
@@ -295,6 +300,7 @@ with sync_playwright() as p:
    assert page.evaluate('window.switches.length')==0
    page.locator('#refreshAllQuota').click()
    page.wait_for_function("document.querySelector('#batchStatus').textContent.includes('刷新完成')")
+   assert sorted(page.evaluate('window.refreshedScope'))==['demo@example.com','import-demo@example.com','other-demo@example.com']
    assert page.evaluate('window.switches.length')==0
    # External guard remains in force; managed test fixture permits explicit one-target switch only.
    page.evaluate('window.fixtureExternal=false')

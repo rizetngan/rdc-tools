@@ -109,7 +109,11 @@ def visible_snapshot(accounts,local,inventory,workspaces,archive,current_email="
     for a in accounts:
         if account_hidden(a.get("email","")) and not a.get("is_current"):continue
         def row_visible(d):return not route_hidden(a.get("email",""),d.get("device_id"),d.get("is_active"))
-        rows.append({**a,"devices":[d for d in a.get("devices",[]) if row_visible(d)],"bound":[d for d in a.get("bound",[]) if row_visible(d)]})
+        bound=[d for d in a.get("bound",[]) if row_visible(d)]
+        row={**a,"devices":[d for d in a.get("devices",[]) if row_visible(d)],"bound":bound}
+        hidden=len(a.get("bound",[]))-len(bound)
+        if hidden:row["removed_local_authorizations"]=hidden
+        rows.append(row)
     inv=[]
     for d in inventory:
         routes=[r for r in d.get("routes",[]) if not route_hidden(r.get("email",""),r.get("device_id"),r.get("is_current_local"))]
