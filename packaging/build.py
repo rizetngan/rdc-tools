@@ -69,12 +69,23 @@ def build(version: str):
         command += ["--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
     command.append(str(ROOT / "rdc_gui.pyw"))
     subprocess.run(command, check=True)
+    # Console host uses stdio native messaging; independent from the windowed GUI.
+    bridge_name = "RDC GPT Bridge"
+    bridge_dist = ROOT / "build" / "bridge-dist"
+    (ROOT / "build" / "bridge").mkdir(parents=True, exist_ok=True)
+    subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
+                    "--console", "--onefile", "--name", bridge_name, "--paths", str(ROOT),
+                    "--distpath", str(bridge_dist), "--workpath", str(ROOT / "build" / "bridge"),
+                    "--specpath", str(ROOT / "build" / "bridge"), str(ROOT / "rdc_gpt_bridge.py")], check=True)
+    bridge_binary = bridge_dist / (bridge_name + (".exe" if system == "Windows" else ""))
+    subprocess.run([str(bridge_binary), "--self-test"], check=True, timeout=60)
     OUTPUT.mkdir(exist_ok=True)
     arch = {"AMD64": "x64", "x86_64": "x64", "arm64": "arm64"}.get(platform.machine(), platform.machine())
     if system == "Windows":
         bundle = DIST / NAME
         if not (bundle / f"{NAME}.exe").is_file():
             raise RuntimeError("Windows executable missing")
+        shutil.copy2(bridge_binary, bundle / bridge_binary.name)
         smoke_test(bundle / f"{NAME}.exe", version)
         stage = ROOT / "build" / "windows-release"
         if stage.exists():
@@ -96,6 +107,9 @@ def build(version: str):
         bundle = DIST / f"{NAME}.app"
         if not (bundle / "Contents" / "MacOS" / NAME).is_file():
             raise RuntimeError("macOS executable missing")
+        shutil.copy2(bridge_binary, bundle / "Contents" / "MacOS" / bridge_binary.name)
+        # Restore an ad-hoc signature after adding the one-file helper. This is not notarization.
+        subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(bundle)], check=True)
         smoke_test(bundle / "Contents" / "MacOS" / NAME, version)
         artifact = OUTPUT / f"RDC-Tools-{version}-macos-{arch}.zip"
         # ditto preserves macOS executable permissions, frameworks, bundles and attributes.

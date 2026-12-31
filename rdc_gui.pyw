@@ -22,6 +22,7 @@ from rdc_instance import InstanceLock
 from rdc_startup import configure_login
 from rdc_connections import ConnectionRecords
 from rdc_gpt_import import apply_connection_list, preview_connection_list
+from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
 from rdc_focus import bring_back, should_return
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -147,6 +148,39 @@ class Api:
             return {"ok": False, "error": str(exc)}
         except OSError:
             return {"ok": False, "error": "无法保存本地 GPT 连接记录。"}
+
+    def begin_gpt_bridge(self, request_id):
+        if self._app.preview:
+            return {"ok": False, "error": "独立预览不注册浏览器桥接。"}
+        try:
+            host = Path(sys.executable).resolve().parent / ("RDC GPT Bridge.exe" if is_windows() else "RDC GPT Bridge")
+            if not isinstance(request_id, str) or not 1 <= len(request_id) <= 80:
+                raise ValueError("invalid bridge request")
+            register_native_host(host)
+            result = self._app.gpt_bridge.open(request_id)
+            if not webbrowser.open(GPT_URL):
+                self._app.gpt_bridge.cancel(request_id)
+                return {"ok": False, "error": "浏览器未打开，请检查系统默认浏览器。"}
+            return result
+        except (OSError, ValueError):
+            self._app.gpt_bridge.cancel(request_id)
+            return {"ok": False, "error": "无法启动浏览器桥接；请确认完整安装包及浏览器权限。也可继续手动导入。"}
+
+    def poll_gpt_bridge(self, request_id):
+        try:
+            result = self._app.gpt_bridge.poll(request_id)
+            if result.get("ok") and result.get("pending") is False and not self._app._quitting:
+                bring_back(self._app.window)
+            return result
+        except (OSError, ValueError):
+            return {"ok": False, "error": "读取回传失败，请重新连接 GPT。"}
+
+    def cancel_gpt_bridge(self, request_id):
+        try:
+            self._app.gpt_bridge.cancel(request_id)
+        except OSError:
+            pass
+        return {"ok": True}
 
     def preview_gpt_import(self, text):
         try:
@@ -283,6 +317,7 @@ class RDCApp:
     def __init__(self, core=None, instance=None):
         self.core = core if core is not None else RDCore()
         self.preview = core is not None
+        self.gpt_bridge = BridgeSession()
         self.instance = instance
         self._tray_ready = False
         self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
@@ -482,6 +517,10 @@ class RDCApp:
         if self._quitting:
             return
         self._quitting = True
+        try:
+            self.gpt_bridge.cancel()
+        except OSError:
+            pass
         try:
             if self.tray:
                 self.tray.stop()

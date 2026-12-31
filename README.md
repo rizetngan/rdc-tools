@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [安装和升级](packaging/INSTALL.md) · [验收说明](docs/VALIDATION.md)
 
-> **2.0.0 RC7 候选版**（Windows x64 / Apple Silicon / Intel Mac）。三平台构建、界面及浏览器匿名夹具回归通过。真实 Windows 安装、原官方额度授权复用及 18% 余额已验证；物理 Mac、真实 GPT 浏览器导入、第二账号切换与授权回跳仍待验收。
+> **2.0.0 RC8 候选版**（Windows x64 / Intel Mac）。Windows/Intel 构建、界面回归及隔离 Chromium 扩展到本地测试主机回传通过。首次需加载浏览器助手 0.2.0；真实 GPT 登录页回传待实机验证。Apple Silicon RC8 等待构建，暂用 RC7。
 
 ## 功能
 
@@ -39,9 +39,9 @@
 
 | 系统 | 安装方式 |
 |---|---|
-| Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-windows-x64.zip) |
-| macOS Apple Silicon | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-macos-arm64.zip) |
-| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-macos-x64.zip) |
+| Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-Tools-2.0.0-rc.8-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-Tools-2.0.0-rc.8-windows-x64.zip) |
+| macOS Apple Silicon（RC7；RC8 构建中） | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-macos-arm64.zip) |
+| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-Tools-2.0.0-rc.8-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-Tools-2.0.0-rc.8-macos-x64.zip) |
 
 请核对 SHA-256；候选包未完成签名/公证时应按候选包处理，不关闭系统安全机制。安装程序不会自动启动远程客户端、杀进程或修改现有账户文件。
 
@@ -101,3 +101,10 @@ python rdc_gui.pyw --qa-preview --page Accounts --theme light
 
 
 [RC7 导入界面预览](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-RC7-10-GPT-import-light.png) · [RC6 历史候选版](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.6)
+
+
+## RC8 候选：连接 GPT 后自动回传
+改为软件启动官方浏览器页面，用户在浏览器助手确认可见的 RDC 账号，专用本地 Native Messaging 桥接回传，不复制粘贴。首次需加载浏览器助手 0.2.0，仍保留手动导入。官方 GPT OAuth 不开放读取其他插件绑定权限；此功能不读取 GPT 凭证。详见 [浏览器助手](browser-import/README.md)。
+
+
+[RC8候选下载及校验和](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.8) · [浏览器助手 0.2.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-GPT-Importer-0.2.0.zip)

@@ -1,4 +1,4 @@
-"""Render RC7's actual front-end against an anonymous fixture, not a mock design.
+"""Render RC8's actual front-end against an anonymous fixture, not a mock design.
 This browser test is supplemental to native WebView and real OAuth acceptance.
 """
 from pathlib import Path
@@ -14,13 +14,16 @@ const i="11111111-1111-4111-8111-111111111111",j="22222222-2222-4222-8222-222222
 const devices=[{email:a,device_id:i,name:"Windows 工作电脑（演示）",is_active:true,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"},{email:b,device_id:j,name:"MacBook（演示）",is_active:false,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"}];
 const q=(email,remaining,stale=false)=>({official_ok:true,account_email:email,remaining_percent:remaining,plan:"",resets_at:"每月1日 08:00 (UTC+8)",fetched_at:"演示数据",stale,demo:true,reason:"演示额度，不是真实账户用量。"});
 let theme="system";
-window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];
+window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;
 window.pywebview={api:{
- get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.7"}),
+ get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.8"}),
  set_theme:async(mode)=>{theme=mode;return {ok:true}},
  set_keepalive:async()=>{window.guideMutations++;return {ok:true}},
  get_overview:async()=>({runtime:{running:true,state:window.fixtureExternal?"external":"ready",external:window.fixtureExternal,managed:!window.fixtureExternal,email:a,device_id:i,proxy_ok:true,updated_at:"演示数据",data_dir:"独立测试数据"},device:{name:devices[0].name,device_id:i},quota:window.guideQuotaMode==="stale"?{...q(a,68,true),demo:false}:window.guideQuotaMode==="auth"?{account_email:a,auth_required:true}:q(a,68),usage:{by_day:{x:3,y:9}}}),
  get_devices:async()=>({devices}),
+ begin_gpt_bridge:async(id)=>{window.bridgeActive=id;window.bridgePolls=0;return {ok:true,expires_in:600}},
+ poll_gpt_bridge:async(id)=>{if(window.bridgeActive!==id)return {ok:false,error:"inactive"};window.bridgePolls++;if(window.bridgePolls<2)return {ok:true,pending:true};window.bridgeActive=false;return {ok:true,pending:false,count:2,text:"RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com"}},
+ cancel_gpt_bridge:async(id)=>{if(window.bridgeActive===id)window.bridgeActive=false;return {ok:true}},
  preview_gpt_import:async(text)=>({ok:true,rows:text.split("\n").filter(x=>x.includes("@")).map(email=>({email,registered:[a,b,c,...window.registered].includes(email),previous_state:window.records[email]?.state||"unknown"}))}),
  import_gpt_connections:async(text,label,confirmed)=>{if(!confirmed)return {ok:false,error:"请确认"};let n=0;const rows=text.split("\n").filter(x=>x.includes("@"));for(const email of rows){if(![a,b,c,...window.registered].includes(email)){window.registered.push(email);n++}window.records[email]={...window.records[email],state:"verified_manual",checked_at:"2026-12-31T11:00:00Z",imports:[{label,checked_at:"2026-12-31T11:00:00Z"}]}}return {ok:true,count:rows.length,registered:n}},
 
@@ -63,11 +66,11 @@ with sync_playwright() as p:
     assert page.locator('button[data-act=switch-account]:visible').count()==1
     assert page.locator('button[data-act=switch-account]:visible').first.is_disabled()
     if color=='light' and w==1180:
-     page.screenshot(path=OUT/'RDC-RC7-06-Devices-expanded-light.png',full_page=True,animations='disabled')
+     page.screenshot(path=OUT/'RDC-RC8-06-Devices-expanded-light.png',full_page=True,animations='disabled')
 
     page.locator('button[data-act=toggle-devices]').first.click()
    if color=='light' and w==1180 or color=='dark' and w==1180 or w==880 and view=='Accounts':
-    page.screenshot(path=OUT/f'RDC-RC7-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
+    page.screenshot(path=OUT/f'RDC-RC8-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
    if view=='Accounts' and color=='light' and w==1180:
     page.locator('#accountSearch').fill('MacBook')
     assert page.locator('.account-row').count()==1
@@ -77,7 +80,7 @@ with sync_playwright() as p:
     page.locator('#accountFilter').select_option('all')
     page.locator('#addAuth').click()
     page.locator('#authModal').wait_for(state='visible')
-    page.screenshot(path=OUT/'RDC-RC7-05-Authorization-light.png',full_page=True)
+    page.screenshot(path=OUT/'RDC-RC8-05-Authorization-light.png',full_page=True)
     page.locator('#closeAuth').click()
    if view=='Settings':
     page.locator('#themeDark').click()
@@ -88,8 +91,8 @@ with sync_playwright() as p:
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
   assert page.locator('.guide-row').count()==7
-  assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.7'
-  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.7'
+  assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.8'
+  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.8'
   assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
   assert page.locator('#guideState-account').inner_text()=='外部账号'
   assert page.locator('#guideState-device').inner_text()=='外部托管'
@@ -101,7 +104,7 @@ with sync_playwright() as p:
   assert page.locator('#guideGo-update').evaluate("(e)=>document.activeElement===e")
   page.keyboard.press('Tab')
   assert page.locator('#guideClose').evaluate("(e)=>document.activeElement===e")
-  page.screenshot(path=OUT/f'RDC-RC7-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
+  page.screenshot(path=OUT/f'RDC-RC8-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
   page.keyboard.press('Escape')
   assert not page.locator('#guideModal').is_visible()
   assert page.locator('#guideToggle').evaluate("(e)=>document.activeElement===e")
@@ -132,13 +135,13 @@ with sync_playwright() as p:
    page.locator('#gptError').wait_for(state='visible')
    assert page.evaluate('Object.keys(window.records).length')==0
    page.locator('#gptConfirm').check()
-   page.screenshot(path=OUT/'RDC-RC7-08-GPT-connection-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC8-08-GPT-connection-light.png',full_page=True)
    page.locator('#saveGpt').click()
    page.locator('#gptModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().count('GPT 已手动核对')==1
    page.locator('#addAccount').click()
    page.locator('#registerEmail').fill('extra-demo@example.com')
-   page.screenshot(path=OUT/'RDC-RC7-09-Register-account-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC8-09-Register-account-light.png',full_page=True)
    page.locator('#saveRegister').click()
    page.locator('#registerModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().find('extra-demo@example.com')>=0
@@ -146,8 +149,11 @@ with sync_playwright() as p:
    page.locator('#importGpt').click()
    assert page.locator('#importModal').is_visible()
    page.locator('#importLabel').fill('GPT 个人工作区（演示）')
-   page.locator('#importText').fill('RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com')
-   page.locator('#previewImport').click()
+   page.locator('#beginGptBridge').click()
+   page.locator('#importPreview').wait_for(state='visible')
+   assert page.locator('#bridgeStatus').inner_text().find('收到 2 个账号')>=0
+   assert page.locator('#importText').input_value().find('import-demo@example.com')>=0
+   assert page.evaluate('Object.keys(window.records).length')==1
    page.locator('#importPreview').wait_for(state='visible')
    assert '1 个已登记' in page.locator('#importSummary').inner_text()
    assert '1 个新邮箱' in page.locator('#importSummary').inner_text()
@@ -160,7 +166,7 @@ with sync_playwright() as p:
    page.locator('#previewImport').click()
    page.locator('#importPreview').wait_for(state='visible')
    page.locator('#importConfirm').check()
-   page.screenshot(path=OUT/'RDC-RC7-10-GPT-import-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC8-10-GPT-import-light.png',full_page=True)
    page.locator('#saveImport').click()
    page.locator('#importModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().find('import-demo@example.com')>=0

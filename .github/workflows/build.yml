@@ -5,7 +5,7 @@ on:
       version:
         required: true
         description: Package version
-        default: '2.0.0-rc.7'
+        default: '2.0.0-rc.8'
   push:
     branches: [main, "qa/**", "release/**"]
   pull_request:
@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: "22"
       - name: Compile source
-        run: python -m py_compile rdc_core.py rdc_gui.pyw rdc_runtime.py rdc_quota.py rdc_preview.py rdc_startup.py rdc_instance.py rdc_webview.py rdc_dpapi.py rdc_connections.py rdc_gpt_import.py rdc_focus.py packaging/build.py
+        run: python -m py_compile rdc_core.py rdc_gui.pyw rdc_runtime.py rdc_quota.py rdc_preview.py rdc_startup.py rdc_instance.py rdc_webview.py rdc_dpapi.py rdc_connections.py rdc_gpt_import.py rdc_gpt_bridge.py rdc_bridge_identity.py rdc_focus.py packaging/build.py
       - name: UI mock-DOM tests
         run: node tests/test_ui.cjs
       - name: Tests
@@ -53,7 +53,7 @@ jobs:
           }
       - name: Build native archive
         env:
-          VERSION: ${{ inputs.version || '2.0.0-rc.7' }}
+          VERSION: ${{ inputs.version || '2.0.0-rc.8' }}
         run: python packaging/build.py --version "$VERSION"
         shell: bash
       - uses: actions/upload-artifact@v4
@@ -76,11 +76,12 @@ jobs:
         run: |
           python tests/render_ui.py
           RDC_BROWSER_FIXTURE=1 python -m unittest discover -s tests -p test_browser_import.py -v
+          RDC_NATIVE_BRIDGE_BROWSER=1 python -m unittest discover -s tests -p test_native_bridge_browser.py -v
       - name: Package optional browser importer
         run: |
           mkdir -p browser-dist
-          zip -r browser-dist/RDC-GPT-Importer-0.1.0.zip browser-import
-          (cd browser-dist && sha256sum RDC-GPT-Importer-0.1.0.zip > RDC-GPT-Importer-0.1.0.zip.sha256)
+          zip -r browser-dist/RDC-GPT-Importer-0.2.0.zip browser-import
+          (cd browser-dist && sha256sum RDC-GPT-Importer-0.2.0.zip > RDC-GPT-Importer-0.2.0.zip.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: browser-importer

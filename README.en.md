@@ -6,7 +6,7 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> **2.0.0 RC7 candidate (Windows x64, Apple Silicon and Intel Mac).** All native builds, rendered UI and anonymous browser fixture tests passed. Actual Windows install and reuse of prior official quota authorization (18% displayed) were verified. Physical Mac, live GPT-browser import, second-account switching and real authorization focus return still need acceptance.
+> **2.0.0 RC8 candidate (Windows x64 and Intel Mac).** Native builds, rendered UI and isolated Chromium native messaging roundtrip passed. Apple Silicon build pending; RC7 remains available. A one-time browser helper 0.2.0 setup is required; real authenticated ChatGPT-page capture and window return still need user acceptance.
 
 ## Interface preview
 
@@ -69,3 +69,10 @@ The optional Chromium extension reads the visible RDC account list on the user-o
 
 
 [RC7 candidate downloads](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.7) · [Browser importer](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-GPT-Importer-0.1.0.zip) · [RC6 candidate](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.6)
+
+
+## RC8 candidate: connect GPT and return metadata
+Open the official browser page, explicitly review and send visible RDC account email metadata through a one-use local native messaging bridge. First-time browser helper setup is required; manual import remains available. No GPT credentials or plugin bindings are accessed via OAuth.
+
+
+[RC8 candidate assets](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.8) · [Optional browser helper 0.2.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-GPT-Importer-0.2.0.zip)
