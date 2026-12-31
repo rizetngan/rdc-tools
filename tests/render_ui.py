@@ -40,10 +40,20 @@ with sync_playwright() as p:
    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),f'horizontal overflow {size} {view} {color}'
    if view=='Accounts':
     assert page.locator('.account-row').count()==3
+    if w>880:
+     for index in range(3):
+      header=page.locator('.account-list-caption>span').nth(index).bounding_box()
+      for row in page.locator('.account-main').all():
+       cell=row.locator(':scope > *').nth(index).bounding_box()
+       assert abs(header['x']-cell['x'])<2, (index,header,cell)
+
     assert page.locator('#connections').inner_text().count('% 剩余')==2
     page.locator('button[data-act=toggle-devices]').first.click()
     assert page.locator('.device-row:visible').count()==1
     assert page.locator('button[data-act=revoke]:visible').first.is_disabled()
+    if color=='light' and w==1180:
+     page.screenshot(path=OUT/'RDC-RC2-06-Devices-expanded-light.png',full_page=True,animations='disabled')
+
     page.locator('button[data-act=toggle-devices]').first.click()
    if color=='light' and w==1180 or color=='dark' and w==1180 or w==880 and view=='Accounts':
     page.screenshot(path=OUT/f'RDC-RC2-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
