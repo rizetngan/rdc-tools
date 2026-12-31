@@ -19,7 +19,7 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 PATH="/settings/plugins-settings/plugin_asdk_app_6a057d268ebc81919918d37eec718425"
 TITLE="RDC UIA fixture"
-HTML=f"""<!doctype html><meta charset=utf-8><title>{TITLE}</title>
+HTML=f"""<!doctype html><meta charset=utf-8><title>{TITLE}</title><style>span{{display:block}}</style>
 <nav>other@example.test</nav><main><h1>Remote Desktop Commander</h1>
 <h2>Connected accounts</h2><div role=list><div role=listitem><span>one@example.test</span><span>Primary</span></div>
 <div role=listitem><span>two@example.test</span></div></div>
@@ -81,7 +81,7 @@ def main():
     server=http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler)
     threading.Thread(target=server.serve_forever,daemon=True).start()
     results={}
-    with tempfile.TemporaryDirectory(prefix="rdc-uia-ci-") as path:
+    with tempfile.TemporaryDirectory(prefix="rdc-uia-ci-",ignore_cleanup_errors=True) as path:
         folder=Path(path);exe=compile_fixture(folder)
         for name in ("chrome","msedge","firefox"):
             flow=secrets.token_urlsafe(18);profile=folder/name;profile.mkdir()
@@ -101,8 +101,11 @@ def main():
                     r=subprocess.run([str(exe),flow],capture_output=True,timeout=20,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
                     out=json.loads(r.stdout.decode("utf-8-sig"))
                     if out.get("ok"): break
+                    print(name+" fixture diagnostics: "+r.stderr.decode("utf-8",errors="replace")[-12000:])
                     time.sleep(1.2)
-                assert out and out.get("ok") and out.get("browser")==name and out.get("emails")==["one@example.test","two@example.test"],out
+                if not (out and out.get("ok") and out.get("browser")==name and out.get("emails")==["one@example.test","two@example.test"]):
+                    print(name+" fixture diagnostics: "+r.stderr.decode("utf-8",errors="replace")[-12000:])
+                    raise AssertionError(out)
                 results[name]="PASS: exact marked fixture, bounded list"
             except Exception as e:
                 results[name]="FAIL: "+str(e)

@@ -27,7 +27,7 @@ internal static class ReadRdc {
     static readonly HashSet<string> Ends = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "连接另一个账户","连接另一个帐户","连接另一个账号","連結其他帳戶","連接另一個帳戶","Connect another account"
     };
-    static readonly Regex Email = new Regex(@"[A-Za-z0-9.!#$%&'*+?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+", RegexOptions.CultureInvariant);
+    static readonly Regex Email = new Regex(@"^[A-Za-z0-9.!#$%&'*+?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$", RegexOptions.CultureInvariant);
     static readonly Regex Marker = new Regex(@"^[A-Za-z0-9_-]{24}$");
     static void Print(object value) {
         Console.OutputEncoding = new System.Text.UTF8Encoding(false);
@@ -51,6 +51,24 @@ internal static class ReadRdc {
             uri.UserInfo.Length == 0 && uri.AbsolutePath.TrimEnd('/') == PathSuffix &&
             uri.Fragment == "#rdc-tools-import=" + flow;
     }
+    static bool AddressMatch(AutomationElement node, string flow) {
+        object raw;
+        if (node.TryGetCurrentPattern(ValuePattern.Pattern, out raw)) {
+            string value=((ValuePattern)raw).Current.Value;
+#if UIA_FIXTURE
+            Console.Error.WriteLine("address ValuePattern: "+value);
+#endif
+            if (Expected(value,flow)) return true;
+        }
+        if (node.TryGetCurrentPattern(TextPattern.Pattern,out raw)) {
+            string value=((TextPattern)raw).DocumentRange.GetText(4096);
+#if UIA_FIXTURE
+            Console.Error.WriteLine("address TextPattern: "+value);
+#endif
+            if (Expected(value,flow)) return true;
+        }
+        return false;
+    }
     sealed class OuterItem {
         public AutomationElement Node; public bool Toolbar;
         public OuterItem(AutomationElement node, bool toolbar) { Node = node; Toolbar = toolbar; }
@@ -70,20 +88,36 @@ internal static class ReadRdc {
             var current = node.Current; var kind = current.ControlType;
             if (kind == ControlType.Document) {
                 if (!current.IsOffscreen) docs.Add(node);
+#if UIA_FIXTURE
+                Console.Error.WriteLine("document: "+current.Name+" / "+current.AutomationId+" offscreen="+current.IsOffscreen);
+#endif
                 continue; // Never traverse unverified web document.
             }
             bool toolbar = item.Toolbar || kind == ControlType.ToolBar;
-            if (kind == ControlType.Edit && !current.IsPassword && !current.IsOffscreen) {
+            if ((kind == ControlType.Edit || kind == ControlType.ComboBox) && !current.IsPassword && !current.IsOffscreen) {
+#if UIA_FIXTURE
+                Console.Error.WriteLine("edit: "+current.Name+" / "+current.AutomationId+" / "+current.ClassName+" / "+kind.ProgrammaticName);
+                object probeValue;
+                if (node.TryGetCurrentPattern(ValuePattern.Pattern,out probeValue))
+                    Console.Error.WriteLine("fixture edit value: "+((ValuePattern)probeValue).Current.Value);
+#endif
                 // Only recognized browser address fields; never arbitrary Edit values.
                 if (AddressIds.Contains(current.AutomationId ?? "") || AddressNames.IsMatch(current.Name ?? "")) {
-                    object raw;
-                    if (node.TryGetCurrentPattern(ValuePattern.Pattern, out raw) && Expected(((ValuePattern)raw).Current.Value, flow))
-                        matches++;
+                    if (AddressMatch(node,flow)) matches++;
                 }
             }
             for (var child = walker.GetLastChild(node); child != null; child = walker.GetPreviousSibling(child)) {
                 stack.Push(new OuterItem(child, toolbar)); if (stack.Count > 800) return null;
             }
+        }
+        if (matches > 1) return null;
+        // Some Firefox versions expose the selected document's canonical URL
+        // as its ValuePattern rather than on the address Edit. This is URL
+        // metadata only, and the exact per-request URL must still match.
+        if (matches==0 && docs.Count==1) {
+            object docValue;
+            if (docs[0].TryGetCurrentPattern(ValuePattern.Pattern,out docValue) &&
+                Expected(((ValuePattern)docValue).Current.Value,flow)) matches=1;
         }
         if (matches != 1) return null;
         return new Target { Document = docs.Count == 1 ? docs[0] : null, Walker=walker };
@@ -105,10 +139,12 @@ internal static class ReadRdc {
                 if (!String.Equals(last,name,StringComparison.OrdinalIgnoreCase)) ends++;
                 if (starts != 1 || ends > 1) failed = true;
             } else if (starts == 1 && ends == 0 && emailAllowed) {
-                foreach (Match match in Email.Matches(name)) {
-                    string email = match.Value.ToLowerInvariant();
-                    if (email.Length <= 254 && !values.Contains(email)) values.Add(email);
-                    if (values.Count > 100) failed = true;
+                // A complete atomic label, never an email-looking substring
+                // of an aggregate accessible name (e.g. user@domainPrimary).
+                if (name.Length <= 254 && Email.IsMatch(name)) {
+                    string email=name.ToLowerInvariant();
+                    if (!values.Contains(email)) values.Add(email);
+                    if (values.Count > 100) failed=true;
                 }
             }
             last = name;
@@ -129,12 +165,18 @@ internal static class ReadRdc {
                 kind == ControlType.Menu || kind == ControlType.MenuBar || kind == ControlType.MenuItem ||
                 (kind == ControlType.Document && !node.Equals(target.Document))) continue;
             // Do not extract aggregate names of generic containers as emails.
-            bool emailAllowed = kind == ControlType.Text || kind == ControlType.Button ||
-                                kind == ControlType.Hyperlink || kind == ControlType.ListItem;
-            if ((current.IsControlElement || current.IsContentElement) &&
-                (emailAllowed || kind == ControlType.Group || kind == ControlType.Custom))
+            var lastChild=target.Walker.GetLastChild(node);
+            bool emailAllowed = lastChild==null && (kind == ControlType.Text || kind == ControlType.Button ||
+                                kind == ControlType.Hyperlink);
+            bool labelKind = kind == ControlType.Text || kind == ControlType.Button ||
+                             kind == ControlType.Hyperlink || kind == ControlType.ListItem ||
+                             kind == ControlType.Group || kind == ControlType.Custom;
+#if UIA_FIXTURE
+            if (labelKind) Console.Error.WriteLine("fixture label: "+kind.ProgrammaticName+" leaf="+(lastChild==null)+" "+current.Name);
+#endif
+            if ((current.IsControlElement || current.IsContentElement) && labelKind)
                 parser.Feed(current.Name, emailAllowed);
-            for (var child = target.Walker.GetLastChild(node); child != null; child = target.Walker.GetPreviousSibling(child)) {
+            for (var child = lastChild; child != null; child = target.Walker.GetPreviousSibling(child)) {
                 stack.Push(child); if (stack.Count > 6000) return null;
             }
         }
@@ -155,6 +197,11 @@ internal static class ReadRdc {
         Assert(!Expected(url.Replace("chatgpt.com","evil@chatgpt.com"),flow));
         string[] a=ParseFixture("private@example.test","Remote Desktop Commander","已连接的账户","R","one@example.test","Primary","one@example.test","two@example.test","连接另一个账户","other@example.test");
         Assert(a != null && a.SequenceEqual(new[]{"one@example.test","two@example.test"}));
+        var atomic=new ListParser();
+        atomic.Feed("Remote Desktop Commander",false);atomic.Feed("Connected accounts",false);
+        atomic.Feed("one@example.testPrimary",false);atomic.Feed("one@example.test",true);
+        atomic.Feed("two@example.test",true);atomic.Feed("Connect another account",false);
+        Assert(atomic.Finish().SequenceEqual(new[]{"one@example.test","two@example.test"}));
         Assert(ParseFixture("Remote Desktop Commander","Connected accounts","Connect another account")==null);
         Assert(ParseFixture("Remote Desktop Commander","Connected accounts","one@example.test")==null);
         Assert(ParseFixture("other plugin","Connected accounts","one@example.test","Connect another account")==null);
@@ -181,6 +228,12 @@ internal static class ReadRdc {
             if (target==null) { Fail("url"); return 0; }
             if (target.Document==null) { Fail("document"); return 0; }
             var first=ReadList(target);
+            if (first==null && target.Walker==TreeWalker.ControlViewWalker) {
+                var alternate=GetTarget(hwnd,flow,TreeWalker.RawViewWalker);
+                if (alternate!=null && alternate.Document!=null) {
+                    target=alternate; first=ReadList(target);
+                }
+            }
             if (first==null) { Fail("list"); return 0; }
             Thread.Sleep(180);
             var fresh=GetTarget(hwnd,flow,target.Walker);
