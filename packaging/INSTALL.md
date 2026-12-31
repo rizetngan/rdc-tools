@@ -30,6 +30,10 @@ A previously installed legacy auto-start task is not silently removed by the ins
 
 Windows RC5 encrypts complete account-specific grant records with current-user DPAPI before writing them under %LOCALAPPDATA%\RDC Tools\quota-vault. They cannot be opened by a different user or moved to another computer for reuse; never publish this directory. Existing app-owned Windows Credential Manager grants may be read for compatibility, and local authorization removal deletes both representations. macOS still uses the user Keychain. Neither package reads other apps' credentials.
 
+## Manual GPT connection record / GPT 连接记录
+
+RC6 stores non-secret, user-verified account labels and timestamps in the application data directory, separately from OAuth grants. A record does not read or modify ChatGPT's OAuth bindings. Use the copied verification prompt in GPT and choose the matching authorized connection when using the desktop agent. No automatic account rotation is performed.
+
 ## Upgrade / 更新
 
 Download the new package from GitHub Releases and verify the checksum. Close the RDC Tools GUI if it is using the old application files, leaving independent sessions untouched. Run the newer installer (Windows) or replace the application bundle (macOS). The data paths above remain unchanged. The installer does not silently self-update or execute remote commands.

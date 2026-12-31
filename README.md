@@ -6,11 +6,13 @@
 
 [English](README.en.md) · [安装和升级](packaging/INSTALL.md) · [验收说明](docs/VALIDATION.md)
 
-> **2.0.0 RC5 候选版**。Windows x64、macOS Apple Silicon / Intel 原生构建及浏览器回归通过；Windows 真机官方额度读取成功，关闭重启后无需再次授权。Windows 使用当前用户 DPAPI，macOS 仍使用 Keychain。物理 Mac 安装、签名/公证尚未验收。
+> **2.0.0 RC6 候选源码**。RC5 真机额度授权与重启复用已核实；RC6 将账号切换、额度和人工 GPT 连接记录放到首要位置。RC6 构建及真机验收待完成，下方链接暂为 RC5 候选包。
 
 ## 功能
 
-- 四个工作分栏：总览、账号与设备、运行诊断、设置；每个账号独立展示官方额度、刷新、授权状态，设备折叠在账号内，完整 ID 可复制。
+- 四个工作分栏：总览、账号与设备、运行诊断、设置；账号独立登记、官方额度及本地时间/重置倒计时，单账号/全部刷新、低额度提醒；账号行直接显示手动切换入口，设备折叠，完整 ID 可复制。
+- GPT 连接记录：对目标 RDC 账号复制只读核验指令，在 GPT 端确认后人工登记状态及备注。不是 ChatGPT 实际实时绑定，也不读取其他应用凭证或自动改 OAuth。
+- 显式官方授权成功后恢复本工具窗口；系统阻止激活时保留通知，不关闭浏览器，后台刷新不会抢焦点。
 - 独立维护通道保护：只控制本工具启动并记录身份的进程，不停止外部官方 CLI；发现旧版守护进程时提示用户处理。
 - 安全切换：防重复操作、验证本次启动、失败尝试恢复原身份和原运行状态。
 - 持久手动停止：设置允许保活也不会把用户明确停止的运行状态自动恢复；用户主动启动后才允许托管保活。用户明确开启“登录自启与保活”时登记当前用户的面板登录启动项，不另建竞争的远程守护。
@@ -46,10 +48,11 @@
 ## 使用流程
 
 1. 打开 RDC Tools，确认当前状态；外部官方 CLI 在线时本工具仅展示，不会接管或关闭。
-2. 使用“新增授权”，核对官方网页显示的设备码与目标账号。授权进入档案，不自动切换现有身份。
+2. 使用“新增账号”仅登记 RDC 邮箱，点击“授权额度”在官方浏览器授权。若需要远程设备，点击“绑定设备”，核对官方网页的设备码与目标账号。不自动切换现有身份。
 3. 在没有独立客户端/旧守护进程干扰时，选择接管关系并切换。显示本地就绪或官方在线，禁止把两者混为一谈。
 4. 在账号与设备页对目标账号选择“授权额度”，通过系统浏览器显式授权本工具的独立官方 MCP 客户端。浏览器账号必须与目标账号一致；之后刷新无需主动再次弹窗，若服务撤销授权则需要重新授权。
-5. 在运行诊断页查看日志，在设置页配置代理、保活与主题。停止与解除授权是不同操作；解除授权会影响官方设备。
+5. 复制“GPT 核验指令”，在已授权的 GPT 连接中核对目标 RDC 账号及设备，再手动记录。切换连接只改变由本工具管理的本地设备；GPT 仍需选择对应已授权连接。官方额度独立，不合并也不自动轮换绕过服务限制。
+6. 在运行诊断页查看日志，在设置页配置代理、保活与主题。停止与解除授权是不同操作；解除授权会影响官方设备。
 
 默认数据目录与安装包分离。既有版本先保留完整数据备份，必要时通过明确设置 `RDC_TOOLS_DATA_DIR` 选择旧数据目录（不要同时运行两个管理器）。详细边界见[安装说明](packaging/INSTALL.md)。
 
@@ -72,6 +75,10 @@ python rdc_gui.pyw --qa-preview --page Accounts --theme light
 本项目不包含用户账号、设备 UUID、令牌、备份、日志或浏览器会话。设备档案属于本机私人数据，请勿上传仓库。
 
 ## 原理参考
+
+- [Antigravity 额度卡片](https://github.com/lbjlaq/Antigravity-Manager/blob/main/src/components/accounts/GroupQuotaCard.tsx)：借鉴百分比、重置倒计时和状态分层。
+- [ChatGPT 连接和管理应用账号](https://help.openai.com/zh-hans-cn/articles/20001494-connecting-and-managing-app-accounts-in-chatgpt)：按已授权的连接进行人工核验。
+- [Desktop Commander 账号归属](https://desktopcommander.app/help/account-billing/multiple-ai-accounts)：本机代理、远程账号与 AI 客户端授权是独立关系。
 
 - [Desktop Commander 官方远程连接](https://desktopcommander.app/help/devices/connect-computer)
 - [官方 MCP 自定义客户端说明](https://desktopcommander.app/help/getting-started/connect-to-muse)

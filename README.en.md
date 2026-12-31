@@ -6,7 +6,7 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> **2.0.0 RC5 candidate.** All three native builds and browser regression passed. Real Windows OAuth usage was verified, then refreshed after restarting without another authorization prompt. Windows uses current-user DPAPI; Mac Keychain remains unchanged. Physical Mac installation and signing/notarization are not yet validated.
+> **2.0.0 RC6 candidate source.** RC5 passed a live Windows OAuth grant and no-prompt restart. RC6 introduces account-first quota cards, explicit manual connection selection and manual GPT connection records; native and UI acceptance are pending. The links below remain RC5 until RC6 is built.
 
 ## Interface preview
 
@@ -17,6 +17,11 @@ RC5 rendered UI with anonymized demo data, not real account quotas.
 [Overview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-01-Overview-light-1180.png) · [Accounts](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-02-Accounts-light-1180.png) · [Diagnostics](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-03-Diagnostics-light-1180.png) · [Settings](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-04-Settings-light-1180.png)
 
 ## Features
+
+- Register an account email separately from device authorization. Account rows show independently verified quota, local check time and reset countdown. Refresh all accounts serially without browser prompts; low-quota status is a reminder, not account rotation.
+- Record a manually verified GPT connection and copy a read-only verification prompt. The application does not access GPT cookies or change ChatGPT OAuth connections.
+- Explicit account selection uses existing guarded device switching; success confirms local readiness, not the AI client's chosen account.
+- Return to the existing app window after explicit successful authorization where the OS permits it; passive refresh never steals focus.
 
 - Four task-focused tabs: Overview, Accounts & Devices, Diagnostics, Settings. Independent account quota, per-account refresh, authorization status and expandable device relationships with copyable IDs.
 - Own-process control only: external official CLI instances and legacy watchdogs are not stopped or taken over.

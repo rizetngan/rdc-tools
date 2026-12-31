@@ -9,13 +9,14 @@ function get(id){return els[id]??={id,hidden:false,disabled:false,checked:true,v
 const switchBtn=get('switchBtn');switchBtn.dataset.id='id2';
 const revokeCurrent=get('revokeCurrent');revokeCurrent.dataset.id='id1';
 const revokeOther=get('revokeOther');revokeOther.dataset.id='id2';
-const mutations=['btnStart','btnStop','btnRestart','addAuth','btnQuotaRefresh','keepalive','btnLogout','switchBtn','revokeCurrent','revokeOther'].map(get);
-const doc={getElementById:get,querySelectorAll:s=>s==='button[data-act=activate]'?[switchBtn]:s==='button[data-act=revoke]'?[revokeCurrent,revokeOther]:mutations,addEventListener(){},body:{addEventListener(){}}};
+const switchAccountBtn=get('switchAccountBtn');
+const mutations=['switchAccountBtn','btnStart','btnStop','btnRestart','addAuth','btnQuotaRefresh','keepalive','btnLogout','switchBtn','revokeCurrent','revokeOther'].map(get);
+const doc={getElementById:get,querySelectorAll:s=>s==='button[data-act=activate]'?[switchBtn]:s==='button[data-act=switch-account]'?[switchAccountBtn]:s==='button[data-act=revoke]'?[revokeCurrent,revokeOther]:s.startsWith('button[data-act=quota-login]')?[get('btnQuotaRefresh'),get('btnQuotaLogin')]:s==='button.mutate'?mutations:[],addEventListener(){},body:{addEventListener(){}}};
 let quota={official_ok:true,account_email:'a@example.test',remaining_percent:0};
 let secondary={official_ok:true,account_email:'b@example.test',remaining_percent:42,stale:true};
 let requestedEmail=null;
 const api={
- get_config:async()=>({config:{autostart_agent:true,desired_running:false},version:'2.0.0-rc.5'}),
+ get_config:async()=>({config:{autostart_agent:true,desired_running:false},version:'2.0.0-rc.6'}),
  set_keepalive:async()=>({ok:true}),
  get_overview:async()=>({runtime:{running:true,state:'external',external:true,email:'a@example.test',device_id:'id1'},device:{name:'Test host',device_id:'id1'},quota,usage:{by_day:{x:3,y:9}}}),
  get_accounts:async()=>({accounts:[{email:'a@example.test',devices:[],bound:[],quota},{email:'b@example.test',devices:[],bound:[],quota:secondary}]}),
@@ -24,6 +25,7 @@ const api={
  refresh_quota:async(email)=>{requestedEmail=email;return {ok:true,mode:'pending',account_email:email}},
  open_quota_login:async()=>({ok:true,mode:'login'}),
 };
+['registerModal','gptModal','authModal','guideModal'].forEach(id=>get(id).hidden=true);
 get('accountSearch').value='';
 get('accountFilter').value='all';
 get('accountSort').value='current';
@@ -34,14 +36,14 @@ const run=s=>vm.runInContext(s,context);
  await run('refreshAll()');
  assert.match(els.badgeRun.innerHTML,/外部客户端/);
  assert(els.btnStart.disabled&&els.btnStop.disabled&&els.btnRestart.disabled);
- assert(els.switchBtn.disabled&&els.revokeCurrent.disabled&&els.btnLogout.disabled);
+ assert(els.switchAccountBtn.disabled&&els.switchBtn.disabled&&els.revokeCurrent.disabled&&els.btnLogout.disabled);
  assert(!els.revokeOther.disabled);
- assert.match(els.qPct.textContent,/0% 剩余/);assert.equal(els.qLocal.textContent,'12');
+ assert.match(els.qPct.textContent,/0% 剩余/);assert.match(els.qAlert.textContent,/已耗尽/);assert(!els.qAlert.hidden);assert.equal(els.qLocal.textContent,'12');
  assert.match(els.connections.innerHTML,/id1/);assert.match(els.connections.innerHTML,/id2/);
  assert.match(els.connections.innerHTML,/当前设备/);
  assert.match(els.connections.innerHTML,/42% 剩余/);
  assert.match(els.connections.innerHTML,/历史数据/);
- assert.match(els.connections.innerHTML,/b@example.test/);
+ assert.match(els.connections.innerHTML,/b@example.test/);assert.match(els.connections.innerHTML,/GPT 未记录/);
  run("showPage('Accounts')");assert(!els.pageAccounts.hidden&&els.pageOverview.hidden);
  run("showPage('Settings')");assert(!els.pageSettings.hidden&&els.pageAccounts.hidden);
  get('accountSearch').value='host2';run('buildRows()');assert.match(els.connections.innerHTML,/a@example.test/);assert(!els.connections.innerHTML.includes('b@example.test'));
@@ -55,7 +57,7 @@ const run=s=>vm.runInContext(s,context);
  assert.match(els['guideState-account'].textContent+els['guideState-account'].innerHTML,/外部账号/);
  assert.match(els['guideState-keepalive'].innerHTML,/外部托管/);
  assert.match(els['guideState-device'].innerHTML,/外部托管/);
- assert.match(els['guideState-update'].innerHTML,/2\.0\.0-rc\.5/);assert.equal(els.settingsVersion.textContent,'RDC Tools · 2.0.0-rc.5');
+ assert.match(els['guideState-update'].innerHTML,/2\.0\.0-rc\.6/);assert.equal(els.settingsVersion.textContent,'RDC Tools · 2.0.0-rc.6');
  run("jumpGuide('keepalive')");assert(els.guideModal.hidden&&!els.pageSettings.hidden&&els.keepalive.disabled);
  run("overviewKnown=false;relationsKnown=false;configKnown=false");
  assert.equal(run("guideModel().account.label"),'待核实');
@@ -107,5 +109,9 @@ const run=s=>vm.runInContext(s,context);
  assert.match(els.connections.innerHTML,/31% 剩余/);
  assert.match(els.qPct.textContent,/17% 剩余/);
  run("message('Different operation','success')");await run('window.__rdcOnQuotaUpdate()');assert.equal(els.message.textContent,'Different operation');
+ assert.equal(run(`countdown({official_ok:true,source:'official',fetched_at:'2026-12-31T22:00:00Z'},Date.parse('2027-01-01T01:00:00Z'))`),'重置时间已到 · 待刷新');
+ assert.equal(run(`quotaTone({stale:true},100)`),'stale');
+ assert.equal(run(`quotaTone({},0)`),'zero');
+ assert.equal(run(`quotaTone({},19)`),'low');
  console.log('PASS: external process protections, local-ready vs official-online, quota zero and account identity, manual quota callback, recent usage, unified device list, keepalive, mutation serialization, persistent errors, authorization wizard, paused logs.');
 })().catch(e=>{console.error(e);process.exitCode=1});

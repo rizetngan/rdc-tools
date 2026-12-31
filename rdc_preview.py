@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import tempfile
 from rdc_quota import QuotaManager
+from rdc_connections import normalize_email
 
 DEMO_ID = "11111111-1111-4111-8111-111111111111"
 
@@ -24,7 +25,7 @@ class PreviewCore:
     def __init__(self, account=None):
         self.account=account or "demo@example.com"
         self.data_dir=Path(tempfile.mkdtemp(prefix="rdc-preview-"))
-        self.config={"proxy":"","autostart_agent":False,"desired_running":False}
+        self.config={"proxy":"","autostart_agent":False,"desired_running":False,"quota_warning_threshold":20}
         self.quota=QuotaManager() if account else DemoQuota()
         self.devices={DEMO_ID:{"status":"authorized","email":self.account}}
         self.accounts={self.account:{"devices":[DEMO_ID]}}
@@ -34,6 +35,13 @@ class PreviewCore:
             self.devices[other]={"status":"authorized","email":"mac-demo@example.com"}
             self.accounts["mac-demo@example.com"]={"devices":[other]}
             self.accounts["new-demo@example.com"]={"devices":[]}
+    def register_account(self,email):
+        try:
+            email=normalize_email(email)
+            self.accounts.setdefault(email, {"devices":[]})
+            return {"ok":True,"email":email}
+        except ValueError as exc:
+            return {"ok":False,"error":str(exc)}
     def current_email(self): return self.account
     def fetch_official_quota(self): return self.quota.snapshot(self.account)
     def overview(self):
@@ -57,4 +65,4 @@ class PreviewCore:
     def local_usage(self): return {"by_day":{"2026-01-01":12,"2026-01-02":4}}
     def save_config(self): pass
     def _blocked(self,*args,**kwargs):return {"ok":False,"error":"独立测试预览不执行设备或账号操作"}
-    start=stop=restart=activate_device=revoke_device=logout_current=delete_account=delete_device=start_auth=_blocked
+    start=stop=restart=activate_account=activate_device=revoke_device=logout_current=delete_account=delete_device=start_auth=_blocked

@@ -34,6 +34,19 @@ main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-column
 .guide-row+.guide-row{border-top:1px solid var(--line)}.guide-row h3{font-size:13px}.guide-row p{margin-top:2px;overflow-wrap:anywhere}.guide-row .pill{justify-self:start;white-space:normal;line-height:1.35}.guide-row button{justify-self:stretch}
 .guide-footer{padding-top:10px;border-top:1px solid var(--line)}
 @media(max-width:520px){.guide-panel{padding:16px;gap:11px}.guide-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;padding:10px 12px}.guide-row .guide-info{grid-column:1/3}.guide-row button{justify-self:end}.header-actions{gap:4px}.guide-trigger{padding:4px 6px}}
+
+/* Account-first interface: quota, reset, connection status and explicit actions. */
+.account-main,.account-list-caption{grid-template-columns:minmax(185px,1.15fr) minmax(170px,1.2fr) minmax(124px,.75fr) minmax(188px,1fr)}
+.account-main>div{min-width:0}.account-buttons{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.account-buttons .primary{font-weight:650}.account-status{display:flex;align-items:flex-start;gap:5px;flex-direction:column}.account-status .pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.quota-block{background:var(--soft);border-radius:10px;padding:10px 12px;min-width:0}.quota-block .meter{height:9px;margin:7px 0;background:var(--panel)}.meter.good>span{background:var(--green)}.meter.low>span{background:var(--amber)}.meter.zero>span{background:var(--red)}.meter.stale>span{opacity:.55}
+.quota-head{display:flex;align-items:baseline;justify-content:space-between;gap:9px;flex-wrap:wrap}.quota-value{font-variant-numeric:tabular-nums;font-size:18px;line-height:1.15;font-weight:750;letter-spacing:-.3px}.quota-value.low{color:var(--amber)}.quota-value.zero{color:var(--red)}
+.quota-meta{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:4px}.quota-meta span{overflow-wrap:anywhere;min-width:0}.quota-meta strong{font-weight:650}
+.gpt-record{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.gpt-record button{min-height:27px;padding:3px 7px}.checking-info{border:1px solid var(--line);padding:10px 12px;border-radius:9px;font-size:12px;color:var(--muted);background:var(--soft)}.quota-alert{margin-top:9px;padding:9px 11px;border-radius:8px;background:var(--amberSoft);color:var(--amber);font-size:12px}.quota-alert.zero{background:var(--redSoft);color:var(--red)}
+.page-head .actions{justify-content:flex-end}.page-head .actions button{flex-shrink:0}.batch-status{font-size:12px;color:var(--muted);min-width:0;overflow-wrap:anywhere}.dialog-body{display:grid;gap:12px}.dialog-body label{display:grid;gap:5px}.dialog-body .row label{display:flex;align-items:center;gap:7px}.dialog-body input[type=checkbox]{width:16px;height:16px;min-height:0}.modal-footer{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.modal-title{display:flex;justify-content:space-between;align-items:center}.modal .checking-info{margin:0}
+@media(max-width:1000px){.account-main,.account-list-caption{grid-template-columns:minmax(150px,1fr) minmax(145px,1fr) minmax(105px,.7fr) minmax(165px,.9fr);gap:10px}}
+@media(max-width:880px){.account-main{grid-template-columns:minmax(140px,1fr) minmax(150px,1fr) minmax(150px,.85fr);gap:10px}.account-status{grid-column:1/2;grid-row:2}.account-buttons{grid-column:3;grid-row:1/3}.account-list-caption{display:none}}
+@media(max-width:650px){.account-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.account-buttons{grid-column:1/3;grid-row:auto;justify-content:flex-start}.account-status{grid-column:1/3;grid-row:auto;flex-direction:row;align-items:center}.quota-block{padding:8px}.page-head .actions{justify-content:flex-start}.account-toolbar input{min-width:140px}}
 </style>
 </head>
 <body>
@@ -43,7 +56,7 @@ main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-column
 <main>
 <div id="message" class="banner" role="status" aria-live="polite" hidden></div>
 <div id="pageOverview" class="page" role="tabpanel" aria-labelledby="navOverview">
-<div class="page-head"><div><p class="eyebrow">Overview</p><h2>连接总览</h2><p>管理当前连接，快速查看设备和官方额度状态。</p></div><button id="goAccounts" class="small">查看账号与设备 →</button></div>
+<div class="page-head"><div><p class="eyebrow">Overview</p><h2>账号总览</h2><p>当前账号、官方额度和设备连接一目了然。</p></div><button id="goAccounts" class="primary">管理与切换账号 →</button></div>
 <div class="summary-grid"><div class="summary-card"><h3>账号档案</h3><div id="sumAccounts" class="summary-number">—</div><p>已识别的本地账号</p></div><div class="summary-card"><h3>设备记录</h3><div id="sumDevices" class="summary-number">—</div><p>已登记的设备关系</p></div><div class="summary-card"><h3>额度已读取</h3><div id="sumQuota" class="summary-number">—</div><p>仅统计最近核实的账号，不合并额度</p></div></div>
 <div class="grid">
 <section class="card" aria-labelledby="currentTitle">
@@ -55,17 +68,17 @@ main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-column
 </section>
 <section class="card" aria-labelledby="quotaTitle">
 <div class="section-head"><h2 id="quotaTitle" tabindex="-1">当前账号额度</h2><button id="btnQuotaRefresh" class="small mutate">刷新额度</button></div>
-<div class="row between"><div class="big" id="qPct">—</div><span class="pill" id="qState">未读取</span></div><div class="meter" role="progressbar" aria-label="官方额度" id="qMeter" aria-valuemin="0" aria-valuemax="100"><span id="qBar" style="width:0%"></span></div>
+<div class="quota-block"><div class="row between"><div class="big" id="qPct">—</div><span class="pill" id="qState">未读取</span></div><div class="meter" role="progressbar" aria-label="官方额度" id="qMeter" aria-valuemin="0" aria-valuemax="100"><span id="qBar" style="width:0%"></span></div><div class="quota-meta"><strong id="qCountdown">—</strong><span id="qTimeShort">—</span></div></div><p id="qAlert" class="quota-alert" hidden></p>
 <div class="stack"><div class="row between"><span class="muted">读取账号</span><span id="qAccount" class="wrap">—</span></div><div class="row between"><span class="muted">套餐 / 重置</span><span id="qPlan" class="wrap">—</span></div><div class="row between"><span class="muted">更新时间</span><span id="qFetched" class="wrap">—</span></div><p class="helper statusline" id="qDetail">仅显示当前账号可核实的官方数据。</p></div>
-<div class="row divider"><button id="btnQuotaLogin" class="mutate">授权读取</button><button id="btnOpenBilling">打开官方账单</button></div>
+<div class="row divider"><button id="btnQuotaLogin" class="mutate">授权额度</button><button id="btnOpenBilling">打开官方账单</button></div>
 
 </section>
 </div>
 </div>
 <div id="pageAccounts" class="page" role="tabpanel" aria-labelledby="navAccounts" hidden>
-<div class="page-head"><div><p class="eyebrow">Accounts & devices</p><h2>账号与设备</h2><p>每个账号独立读取额度，展开设备即可管理连接关系。</p></div><button id="addAuth" class="primary mutate">＋ 新增授权</button></div>
-<div class="account-toolbar"><input id="accountSearch" placeholder="搜索邮箱或设备名称" aria-label="搜索账号"><select id="accountFilter" aria-label="账号状态筛选"><option value="all">全部状态</option><option value="current">当前账号</option><option value="verified">额度已核实</option><option value="attention">待授权 / 过期</option><option value="unbound">未关联设备</option></select><select id="accountSort" aria-label="排序"><option value="current">当前账号优先</option><option value="email">按账号名称</option></select><button id="refreshAccounts" class="small">↻ 刷新列表</button></div>
-<div class="account-list-caption"><span>账号 / 设备</span><span>官方额度</span><span>授权状态</span><span>操作</span></div>
+<div class="page-head"><div><p class="eyebrow">Accounts & devices</p><h2>账号与设备</h2><p>先登记账号、授权额度，再核对 GPT 连接；设备关系独立管理。</p></div><div class="actions"><button id="addAuth" class="small mutate">绑定设备</button><button id="addAccount" class="primary mutate">＋ 新增账号</button></div></div>
+<div class="account-toolbar"><input id="accountSearch" placeholder="搜索邮箱或设备名称" aria-label="搜索账号"><select id="accountFilter" aria-label="账号状态筛选"><option value="all">全部状态</option><option value="current">当前账号</option><option value="verified">额度已核实</option><option value="attention">待授权 / 过期</option><option value="low">额度偏低</option><option value="gpt">GPT 已手动核对</option><option value="unbound">未关联设备</option></select><select id="accountSort" aria-label="排序"><option value="current">当前账号优先</option><option value="email">按账号名称</option><option value="quota">按官方剩余额度</option><option value="reset">按重置时间</option></select><button id="refreshAccounts" class="small">↻ 刷新列表</button><button id="refreshAllQuota" class="small">刷新全部额度</button><span id="batchStatus" class="batch-status" aria-live="polite"></span></div>
+<p id="accountNote" class="checking-info" hidden></p><div class="account-list-caption"><span>账号 / 设备</span><span>官方额度</span><span>连接状态 / GPT</span><span>操作</span></div>
 <div id="connections" tabindex="-1" class="account-list" aria-live="polite"><div class="empty">正在读取本地档案…</div></div>
 <p id="accountCount" class="helper"></p>
 </div>
@@ -80,7 +93,7 @@ main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-column
 <section class="card settings-list"><h2>连接与运行</h2>
 <div class="setting-line"><div><h3>代理地址</h3><p class="helper">修改不会自动重启连接。</p></div><div class="row"><input type="text" id="proxy" placeholder="留空表示直连" autocomplete="off" readonly aria-label="代理地址"><button id="editProxy">编辑</button><button id="saveProxy" class="mutate" hidden>保存</button></div></div>
 <div class="setting-line"><div><h3 id="settingsKeepaliveTitle" tabindex="-1">登录自启与保活</h3><p class="helper" id="keepaliveStatus">正在读取保活配置…</p></div><label class="checkbox"><input id="keepalive" type="checkbox" disabled>开启保活</label></div>
-<div class="setting-line"><div><h3>配置目录</h3><p id="ovDataDir" class="mono">—</p></div><span id="ovProxy" class="helper">—</span></div>
+<div class="setting-line"><div><h3>低额度提醒</h3><p class="helper">仅提示，不自动切换账户或绕过服务额度。</p></div><div class="row"><input id="quotaThreshold" type="number" min="1" max="100" value="20" aria-label="额度提醒阈值百分比" style="width:80px"> % <button id="saveThreshold" class="small mutate">保存</button></div></div><div class="setting-line"><div><h3>配置目录</h3><p id="ovDataDir" class="mono">—</p></div><span id="ovProxy" class="helper">—</span></div>
 </section>
 <section class="card settings-list"><h2>外观与版本</h2><div class="setting-line"><div><h3>显示主题</h3><p class="helper">可跟随 Windows / macOS 外观。</p></div><div class="theme-segments"><button id="themeSystem" aria-pressed="true">系统</button><button id="themeLight" aria-pressed="false">浅色</button><button id="themeDark" aria-pressed="false">深色</button></div></div><div class="setting-line"><div><h3 id="settingsVersion">RDC Tools · 版本待核实</h3><p class="helper">仅打开官方项目发布页，不自动安装或停止服务。</p></div><button id="checkUpdate" class="small">查看更新 ↗</button></div></section>
 <section class="card"><h2>设备授权</h2><div class="setting-line"><div><h3>解除当前设备授权</h3><p class="helper">会吊销设备凭据，不等于停止连接。</p></div><button id="btnLogout" class="small danger mutate">解除授权</button></div></section>
@@ -96,6 +109,8 @@ main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-column
 <div id="authPick" class="stack"><label>设备<select id="authDevice"><option value="">新设备（由服务分配）</option></select></label><label>账号<select id="authAccount"><option value="">使用浏览器当前登录账号</option></select></label><p class="helper">新增授权不会自动切换正在运行的连接。账号、设备是否可用取决于官方授权结果。</p><div class="modal-action"><button class="primary" id="beginAuth">继续授权</button></div></div>
 <div id="authProgress" class="stack" hidden><p class="helper">请在官方页面核对账号、设备和授权码。</p><div id="authCode" class="authcode">—</div><p id="authTimer" class="statusline" role="status" aria-live="polite">等待浏览器确认…</p><div class="modal-action"><button id="btnOpenAuthUrl" class="primary">打开官方授权页</button><button id="cancelAuth">取消</button></div></div>
 </div></div>
+<div id="registerModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="registerTitle"><div class="modal-title"><h2 id="registerTitle">登记 RDC 账号</h2><button id="closeRegister" class="small">关闭</button></div><div class="dialog-body"><label>RDC 账号邮箱<input id="registerEmail" type="email" maxlength="254" placeholder="name@example.com" autocomplete="off"></label><p class="checking-info">只登记邮箱。不会登录 GPT、启动或切换设备；登记后可单独完成官方额度授权。</p><p class="errorbox" id="registerError" hidden></p><div class="modal-footer"><button id="saveRegister" class="primary">登记账号</button></div></div></div></div>
+<div id="gptModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="gptTitle"><div class="modal-title"><h2 id="gptTitle">GPT 连接记录</h2><button id="closeGpt" class="small">关闭</button></div><div class="dialog-body"><p id="gptEmail" class="status-title wrap"></p><p class="checking-info">RDC 无法读取 GPT 的真实账号绑定。本记录必须由你在 ChatGPT 中通过对应已授权的插件连接明确核对，不能当作实时 OAuth 状态。</p><button id="copyVerifyGpt">复制 GPT 核验指令</button><label>连接说明（可选）<input id="gptLabel" maxlength="64" placeholder="例如：工作账号"></label><label>核验状态<select id="gptState"><option value="unknown">未记录</option><option value="verified_manual">已在 GPT 手动核对</option><option value="not_connected">待绑定 / 未连接</option></select></label><label class="checkbox" id="gptConfirmRow" hidden><input id="gptConfirm" type="checkbox"> 我已在 GPT 端核对服务端账号与目标一致</label><p class="helper" id="gptChecked">—</p><p class="errorbox" id="gptError" hidden></p><div class="modal-footer"><button id="copySelectGpt">复制账号选择指令</button><button id="saveGpt" class="primary">保存记录</button></div></div></div></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -104,7 +119,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const str=(v,f='—')=>v===null||v===undefined||v===''?f:String(v);
 const txt=(id,v)=>{$(id).textContent=str(v);};
 const pill=(id,text,cls='')=>{let e=$(id);e.className='pill '+cls;e.innerHTML='<i class="dot"></i>'+esc(text)};
-let busy=false,authPending=false,overviewLoading=false,relationsLoading=false,logLoading=false,quotaLoading=false,quotaManualPending=false,rt={},accounts=[],devices=[],authUrl='',authDeadline=0,authPoll=null,authPolling=false,authEpoch=0,proxyEditing=false,lastRefresh='',activePage='Overview',themeMode='system',quotaManualAccount='',expandedAccounts=new Set();
+let busy=false,authPending=false,overviewLoading=false,relationsLoading=false,logLoading=false,quotaLoading=false,quotaManualPending=false,rt={},accounts=[],devices=[],authUrl='',authDeadline=0,authPoll=null,authPolling=false,authEpoch=0,proxyEditing=false,lastRefresh='',activePage='Overview',themeMode='system',quotaManualAccount='',expandedAccounts=new Set(),quotaBatchPending=false,recordTarget='',dialogFocus=null,relationRequest=null;
 
 // Derive guide statuses from confirmed reads; labels never imply authorization solely from a saved email.
 function guideModel(){
@@ -137,7 +152,7 @@ function renderGuide(){
  const model=guideModel();
  for(const k of GUIDE_KEYS){const v=model[k];pill('guideState-'+k,v.label,v.kind);txt('guideGo-'+k,v.action);}
 }
-function openGuide(){if(!$('authModal').hidden)return;$('guideModal').hidden=false;$('guideToggle').setAttribute('aria-expanded','true');renderGuide();$('guideClose').focus()}
+function openGuide(){if(!$('authModal').hidden||!$('registerModal').hidden||!$('gptModal').hidden)return;$('guideModal').hidden=false;$('guideToggle').setAttribute('aria-expanded','true');renderGuide();$('guideClose').focus()}
 function closeGuide(restore=true){$('guideModal').hidden=true;$('guideToggle').setAttribute('aria-expanded','false');if(restore)$('guideToggle').focus()}
 function focusGuideTarget(id,page){
  let target=$(id);if(!target||target.disabled)target=$('nav'+page);
@@ -163,7 +178,7 @@ function jumpGuide(key){
 
 function message(text,type=''){const e=$('message');e.hidden=!text;e.textContent=text||'';e.className='banner '+type}
 function check(r){if(!r||r.ok===false||r.error)throw Error(r?.error||r?.message||'操作未完成，请查看诊断。');return r}
-function renderControls(){const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running, locked=busy||authPending; document.querySelectorAll('button.mutate').forEach(b=>b.disabled=locked);document.querySelectorAll('button[data-act=activate]').forEach(b=>b.disabled=locked||external);$('btnLogout').disabled=locked||external;document.querySelectorAll('button[data-act=revoke]').forEach(b=>b.disabled=locked||(external&&b.dataset.id===(rt.device_id||$('ovDeviceId').textContent)));$('btnStart').disabled=locked||!!rt.running||external;$('btnStop').disabled=locked||!rt.running||external;$('btnRestart').disabled=locked||!rt.running||external;$('keepalive').disabled=locked||!keepaliveSupported||external;$('closeAuth').disabled=busy;$('cancelAuth').disabled=busy;$('copyCurrent').disabled=!$('ovDeviceId').textContent||$('ovDeviceId').textContent==='—'; if(external)txt('runHint','此进程由外部客户端管理，本面板不会停止或重启它。');else txt('runHint',rt.detail|| (rt.running?'运行中不代表服务已上线；请查看当前连接状态。':'当前没有本面板管理的运行进程。'));renderGuide();}
+function renderControls(){const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running, locked=busy||authPending; document.querySelectorAll('button.mutate').forEach(b=>b.disabled=locked);document.querySelectorAll('button[data-act=switch-account]').forEach(b=>b.disabled=locked||external);document.querySelectorAll('button[data-act=quota-login],button[data-act=quota-refresh],button[data-act=quota-forget]').forEach(b=>b.disabled=locked||quotaManualPending||quotaBatchPending);$('refreshAllQuota').disabled=locked||quotaManualPending||quotaBatchPending;$('btnQuotaRefresh').disabled=locked||quotaManualPending||quotaBatchPending;$('btnQuotaLogin').disabled=locked||quotaManualPending||quotaBatchPending;document.querySelectorAll('button[data-act=activate]').forEach(b=>b.disabled=locked||external);$('btnLogout').disabled=locked||external;document.querySelectorAll('button[data-act=revoke]').forEach(b=>b.disabled=locked||(external&&b.dataset.id===(rt.device_id||$('ovDeviceId').textContent)));$('btnStart').disabled=locked||!!rt.running||external;$('btnStop').disabled=locked||!rt.running||external;$('btnRestart').disabled=locked||!rt.running||external;$('keepalive').disabled=locked||!keepaliveSupported||external;$('closeAuth').disabled=busy;$('cancelAuth').disabled=busy;$('copyCurrent').disabled=!$('ovDeviceId').textContent||$('ovDeviceId').textContent==='—'; const note=$('accountNote');note.hidden=!external;note.textContent='当前为独立外部连接，受保护。可管理账号及额度；切换设备需先使用本工具托管的连接。';if(external)txt('runHint','此进程由外部客户端管理，本面板不会停止或重启它。');else txt('runHint',rt.detail|| (rt.running?'运行中不代表服务已上线；请查看当前连接状态。':'当前没有本面板管理的运行进程。'));renderGuide();}
 async function mutate(label,fn,success,opts={}){if(busy||authPending)return null;busy=true;renderControls();message(label+'…','busy');try{const r=check(await fn());if(opts.refresh!==false)await refreshAll();message(typeof success==='function'?success(r):success||'操作已完成。','success');return r}catch(e){message(label+'失败：'+e.message,'error');return null}finally{busy=false;renderControls()}}
 function statusLabel(rt){const state=String(rt.state||rt.status||'').toLowerCase();if(state==='external')return ['外部客户端 · 不受本面板控制','warn'];if(['online','connected','healthy'].includes(state))return ['官方在线已核实','ok'];if(state==='ready')return ['本地就绪 · 官方待确认','warn'];if(['error','failed','offline','disconnected'].includes(state))return [rt.running?'连接异常':'未连接','bad'];if(['connecting','starting','switching','reconnecting','stopping','restarting'].includes(state))return [{starting:'启动中',switching:'切换中',reconnecting:'重连中',stopping:'停止中',restarting:'重启中'}[state]||'连接中','warn'];if(['stopped','paused','disabled'].includes(state)||!rt.running)return ['已停止',''];if(rt.online===true)return ['已连接','ok'];if(rt.ready)return ['进程就绪 · 待确认在线','warn'];return ['运行中 · 未就绪','warn']}
 function runtimeRender(data){overviewKnown=true;rt=data.runtime||{};let d=data.device||{};let [s,c]=statusLabel(rt);pill('badgeRun',s,c);pill('badgeProxy',rt.proxy_ok===true?'网络可达':rt.proxy_ok===false?'网络未确认':'待检测',rt.proxy_ok===true?'ok':'warn');txt('ovAccount',rt.email||d.email||'未授权账号');txt('ovDevice',d.name||rt.device_name||'未选择设备');txt('ovDeviceId',d.device_id||rt.device_id);txt('ovRuntime',(rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running)?'外部官方客户端':rt.running?'本面板运行进程':'未运行');txt('ovUpdated',rt.last_seen||rt.updated_at||'尚未确认');txt('ovDataDir',rt.data_dir);txt('ovProxy',rt.proxy||'直连');txt('diagState',s);txt('diagHint',rt.detail||'查看当前连接状态');txt('diagNetwork',rt.proxy_ok===true?'网络可达':rt.proxy_ok===false?'网络未确认':'待检测');if(!proxyEditing)$('proxy').value=rt.proxy||'';renderQuota(data.quota||{},data.usage||{});renderControls();}
@@ -172,17 +187,31 @@ const GUIDE_KEYS=["account","device","connection","quota","keepalive","proxy","u
 const keyOf=v=>String(v||'').trim().toLowerCase();
 function isMatchingQuota(q,email){return !!(q&&q.official_ok&&keyOf(q.account_email||q.email||q.account)&&keyOf(q.account_email||q.email||q.account)===keyOf(email))}
 function quotaPercent(q,email){const v=q?.remaining_percent??q?.remaining_pct;return isMatchingQuota(q,email)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100?v:null}
-function resetLabel(q){
- if(q?.resets_at)return String(q.resets_at);
- if(!q?.official_ok||!q.source)return '—';
- // Official monthly-limit documentation: reset first of month at 00:00 UTC.
- const now=new Date(),result=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,1));
- return result.toISOString().slice(0,10)+' 08:00 (UTC+8) · 月度规则';
+function warningThreshold(){const n=Number(guideConfig.quota_warning_threshold);return Number.isInteger(n)&&n>=1&&n<=100?n:20}
+function timeShort(value){if(!value)return '未读取';const t=Date.parse(value);if(!Number.isFinite(t))return String(value);return new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t))+' 本地'}
+function resetTime(q){
+ if(q?.resets_at){const t=Date.parse(q.resets_at);return Number.isFinite(t)?t:null}
+ if(!q?.official_ok||!q.source)return null;
+ const t=Date.parse(q.fetched_at||q.updated_at||'');if(!Number.isFinite(t))return null;
+ const verified=new Date(t);return Date.UTC(verified.getUTCFullYear(),verified.getUTCMonth()+1,1);
 }
+function resetLabel(q){if(q?.resets_at)return String(q.resets_at);const t=resetTime(q);return t===null?'—':timeShort(new Date(t).toISOString())+' · 月度规则'}
+function countdown(q,now=Date.now()){
+ const t=resetTime(q);
+ if(t===null)return q?.resets_at?String(q.resets_at):'重置时间待核实';
+ const m=Math.ceil((t-now)/60000);
+ if(m<=0)return '重置时间已到 · 待刷新';
+ const d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+ return '距重置 '+(d?d+'天 ':'')+(h?h+'小时 ':'')+(d?'':m%60+'分钟');
+}
+function quotaTone(q,pct){if(q.stale)return 'stale';return pct===0?'zero':pct<warningThreshold()?'low':'good'}
+function gptState(row){return row?.gpt_connection?.state||'unknown'}
+function gptLabel(row){return gptState(row)==='verified_manual'?'GPT 已手动核对':gptState(row)==='not_connected'?'GPT 待绑定':'GPT 未记录'}
+function tickCountdowns(){if(document.hidden)return;if(isMatchingQuota(quotaCurrent,rt.email))txt('qCountdown',countdown(quotaCurrent));document.querySelectorAll('.quota-countdown').forEach(el=>{const q=quotaFor(el.dataset.email);if(isMatchingQuota(q,el.dataset.email))el.textContent=countdown(q)})}
 function quotaFor(email){const row=accounts.find(a=>keyOf(a.email)===keyOf(email));return keyOf(rt.email)===keyOf(email)&&isMatchingQuota(quotaCurrent,email)?quotaCurrent:row?.quota||{};}
 function renderSummary(){txt('sumAccounts',accounts.length);txt('sumDevices',devices.length);txt('sumQuota',accounts.filter(a=>isMatchingQuota(a.quota,a.email)&&!a.quota.stale&&!a.quota.demo).length+' / '+accounts.length)}
 
-function renderQuota(q,local){quotaCurrent=q||{};const current=rt.email||'',owner=q.account_email||q.email||q.account||'',match=!!current&&typeof owner==='string'&&owner.toLowerCase()===current.toLowerCase(),valid=!!q.official_ok&&match,remaining=q.remaining_percent??q.remaining_pct??null,used=q.used_percent??q.usage_pct??q.pct??null,pct=remaining!==null?Number(remaining):used!==null?Number(used):NaN;let visible=valid&&Number.isFinite(pct);txt('qPct',visible?Math.max(0,Math.min(100,pct)).toFixed(pct%1?1:0)+'% '+(remaining!==null?'剩余':'已使用'):'—');pill('qState',valid?(q.demo?'演示数据':q.stale?'历史数据':'已核实'):(q.official_ok&&!match?'账号未核实':'未读取'),valid&&!q.stale&&!q.demo?'ok':'warn');$('qBar').style.width=visible?Math.max(0,Math.min(100,pct))+'%':'0%';if(visible)$('qMeter').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));else $('qMeter').removeAttribute('aria-valuenow');txt('qAccount',valid?owner:current||'—');txt('qPlan',valid?[q.plan,resetLabel(q)].filter(v=>v&&v!=='—').join(' / '):'—');txt('qFetched',valid?q.fetched_at||q.updated_at:'—');txt('qDetail',q.official_ok&&!match?'已隐藏未匹配当前账号的额度。':q.reason||q.error||q.status_message||(q.stale?'上次核实结果，刷新失败时不冒充新数据。':'仅显示当前账号可核实的官方数据。'));const days=Object.values(local.by_day||{}).map(Number).filter(Number.isFinite);const count=local.seven_day_count??local.recent_count??(days.length?days.reduce((a,b)=>a+b,0):null);txt('qLocal',count);txt('qLocalDetail','本地日志统计，不等于官方额度或完整月度数据。')}
+function renderQuota(q,local){quotaCurrent=q||{};const current=rt.email||'',owner=q.account_email||q.email||q.account||'',match=!!current&&typeof owner==='string'&&owner.toLowerCase()===current.toLowerCase(),valid=!!q.official_ok&&match,remaining=q.remaining_percent??q.remaining_pct??null,used=q.used_percent??q.usage_pct??q.pct??null,pct=remaining!==null?remaining:used!==null?used:NaN;let visible=valid&&typeof pct==='number'&&Number.isFinite(pct)&&pct>=0&&pct<=100;txt('qPct',visible?Math.max(0,Math.min(100,pct)).toFixed(pct%1?1:0)+'% '+(remaining!==null?'剩余':'已使用'):'—');pill('qState',valid?(q.demo?'演示数据':q.stale?'历史数据':'已核实'):(q.official_ok&&!match?'账号未核实':'未读取'),valid&&!q.stale&&!q.demo?'ok':'warn');$('qBar').style.width=visible?Math.max(0,Math.min(100,pct))+'%':'0%';if(visible)$('qMeter').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));else $('qMeter').removeAttribute('aria-valuenow');txt('qAccount',valid?owner:current||'—');txt('qPlan',valid?[q.plan,resetLabel(q)].filter(v=>v&&v!=='—').join(' / '):'—');txt('qFetched',valid?timeShort(q.fetched_at||q.updated_at):'—');txt('qCountdown',valid?countdown(q):'重置时间待核实');txt('qTimeShort',valid?timeShort(q.fetched_at||q.updated_at):'未读取');$('qMeter').className='meter '+(visible?quotaTone(q,pct):'');const alert=$('qAlert');const low=visible&&!q.demo&&!q.stale&&remaining!==null&&pct<warningThreshold();alert.hidden=!low;alert.className='quota-alert '+(pct===0?'zero':'');alert.textContent=pct===0?'本月额度已耗尽 · 等待重置或管理订阅。':'当前额度低于 '+warningThreshold()+'%。可查看已授权的账号及连接状态。';txt('qDetail',q.official_ok&&!match?'已隐藏未匹配当前账号的额度。':q.reason||q.error||q.status_message||(q.stale?'上次核实结果，刷新失败时不冒充新数据。':'仅显示当前账号可核实的官方数据。'));const days=Object.values(local.by_day||{}).map(Number).filter(Number.isFinite);const count=local.seven_day_count??local.recent_count??(days.length?days.reduce((a,b)=>a+b,0):null);txt('qLocal',count);txt('qLocalDetail','本地日志统计，不等于官方额度或完整月度数据。')}
 async function refreshOverview(){if(overviewLoading)return;overviewLoading=true;try{const d=await api().get_overview();if(!d||d.error)throw Error(d?.error||'无响应');runtimeRender(d)}catch(e){overviewKnown=false;renderGuide();if(!busy)message('连接状态读取失败：'+e.message,'error')}finally{overviewLoading=false}}
 function deviceRow(v){
  const id=v.device_id||'',active=!!v.is_active,authorized=v.status==='authorized',token=v.token_text||'';
@@ -204,35 +233,53 @@ function buildRows(){
    if(filter==='verified')return valid&&!q.stale;
    if(filter==='attention')return !valid||!!q.stale||!!q.auth_required;
    if(filter==='unbound')return !a.devices.some(d=>d.status==='authorized');
+   if(filter==='low')return valid&&!q.stale&&quotaPercent(q,a.email)<warningThreshold();
+   if(filter==='gpt')return gptState(a)==='verified_manual';
    return true;
- }).sort((a,b)=> (sort==='email'?0:Number(keyOf(b.email)===keyOf(rt.email))-Number(keyOf(a.email)===keyOf(rt.email)))||keyOf(a.email).localeCompare(keyOf(b.email)));
+ }).sort((a,b)=>{
+  const qa=quotaFor(a.email),qb=quotaFor(b.email),pa=qa.stale?null:quotaPercent(qa,a.email),pb=qb.stale?null:quotaPercent(qb,b.email);
+  if(sort==='quota'&&(pa!==null||pb!==null)){const d=(pb??-1)-(pa??-1);if(d)return d;}
+  if(sort==='reset'){const ta=resetTime(qa),tb=resetTime(qb);if(ta!==tb)return (ta??Infinity)-(tb??Infinity)}
+  return (sort==='current'?Number(keyOf(b.email)===keyOf(rt.email))-Number(keyOf(a.email)===keyOf(rt.email)):0)||keyOf(a.email).localeCompare(keyOf(b.email));
+ });
  const rows=groups.map(a=>{
    const email=a.email||'',id=keyOf(email),current=!!email&&id===keyOf(rt.email),q=quotaFor(email),pct=quotaPercent(q,email),valid=pct!==null,opened=expandedAccounts.has(id),bound=a.devices.filter(d=>d.status==='authorized');
    const state=valid?(q.demo?(q.stale?'历史演示':'演示额度'):q.stale?'历史数据':'已核实'):(q.auth_required?'待授权':'未读取');
    const quotaClass=valid?(q.demo||q.stale?'warn':'ok'):'warn';
-   const meter=valid?'<div class="meter '+(pct===0?'zero':pct<20?'low':'')+'"><span style="width:'+pct+'%"></span></div>':'<div class="meter"></div>';
+   const tone=valid?quotaTone(q,pct):'',meter=valid?'<div class="meter '+tone+'" role="progressbar" aria-label="官方剩余额度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>':'<div class="meter"></div>';
    const qbutton=email?(q.auth_required?'<button class="small mutate" data-act="quota-login" data-email="'+esc(email)+'">'+(valid?'重新授权':'授权额度')+'</button>':!valid?'<button class="small mutate" data-act="quota-login" data-email="'+esc(email)+'">授权额度</button><button class="small mutate" data-act="quota-refresh" data-email="'+esc(email)+'">↻</button>':'<button class="small mutate" data-act="quota-refresh" data-email="'+esc(email)+'">↻ 刷新</button>'):'';
    const revoke=valid||q.auth_required?'<button class="small mutate" data-act="quota-forget" data-email="'+esc(email)+'">移除额度授权</button>':'';
-   const extra=(!bound.length&&email&&!a.external_current)?'<div class="row"><button class="small primary mutate" data-act="auth-account" data-email="'+esc(email)+'">授权新设备</button><button class="small danger mutate" data-act="del-account" data-email="'+esc(email)+'">删除本地账号</button></div>':'';
-   return '<article class="account-row '+(current?'is-current':'')+'"><div class="account-main"><div><div class="row"><span class="account-name">'+esc(email||'未关联账号')+'</span>'+(current?'<span class="pill active">当前账号</span>':'')+'</div><p class="muted">'+esc(a.external_current?'外部官方客户端':a.devices.length+' 台设备 · '+bound.length+' 台已授权')+'</p></div><div><div class="quota-value">'+(valid?pct.toFixed(pct%1?1:0)+'% 剩余':'—')+'</div>'+meter+'<p class="helper wrap">'+esc(valid?(q.fetched_at||'已核实'):(q.reason||'需要官方额度读取授权'))+'</p></div><div class="account-status"><span class="pill '+quotaClass+'">'+state+'</span><span class="helper">'+esc(valid?resetLabel(q):'暂无额度信息')+'</span></div><div class="account-buttons">'+qbutton+'<button class="small" data-act="toggle-devices" data-email="'+esc(email)+'" aria-expanded="'+opened+'">'+(opened?'收起 ▴':'设备 ▾')+'</button></div></div><div class="account-devices" '+(opened?'':'hidden')+'>'+(a.devices.map(deviceRow).join('')||'<p class="account-empty-note">没有已记录的设备'+(a.external_current?'，外部连接受保护。':'。')+'</p>')+'<div class="row">'+extra+(email?revoke:'')+'</div></div></article>';
+   const extra=(!bound.length&&email&&!a.external_current)?'<div class="row">'+(current?'<button class="small primary mutate" data-act="auth-account" data-email="'+esc(email)+'">授权新设备</button>':'')+'<button class="small danger mutate" data-act="del-account" data-email="'+esc(email)+'">删除本地账号</button></div>':'';
+   const eligible=bound.filter(d=>['valid','expiring'].includes(d.token_state));
+   const gpt=a.gpt_connection||{},gptCls=gpt.state==='verified_manual'?'ok':gpt.state==='not_connected'?'warn':'';
+   const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running;
+   const switchBtn=email&&!current?(eligible.length?'<button class="primary small mutate" data-act="switch-account" data-email="'+esc(email)+'" '+(external?'disabled title="外部维护连接受保护"':'')+'>切换连接</button>':!bound.length?'<button class="small mutate" data-act="auth-account" data-email="'+esc(email)+'">绑定设备</button>':'<button class="small" disabled title="没有凭据有效的授权设备">连接待核对</button>'):'';
+   const action=valid?((tone==='zero'?'已耗尽':tone==='low'?'低额度':state)):'—';
+   return '<article class="account-row '+(current?'is-current':'')+'"><div class="account-main"><div><div class="row"><span class="account-name">'+esc(email||'未关联账号')+'</span>'+(current?'<span class="pill active">当前账号</span>':'')+'</div><p class="muted">'+esc(a.external_current?'外部官方客户端':a.devices.length+' 台设备 · '+bound.length+' 台已授权')+'</p></div><div class="quota-block"><div class="quota-head"><div class="quota-value '+tone+'">'+(valid?pct.toFixed(pct%1?1:0)+'% 剩余':'—')+'</div><span class="pill '+quotaClass+'">'+esc(valid?(q.demo?state:q.stale?state:action==='已核实'?'已核实':action+' · 已核实'):state)+'</span></div>'+meter+'<div class="quota-meta"><strong class="quota-countdown" data-email="'+esc(email)+'" title="'+esc(resetLabel(q))+'">'+esc(valid?countdown(q):'重置时间待核实')+'</strong><span>'+esc(valid?timeShort(q.fetched_at):q.reason||'需要额度授权')+'</span></div></div><div class="account-status"><span class="pill '+(bound.some(d=>d.is_online)?'ok':bound.length?'':'warn')+'">'+esc(current&&external?'外部托管':bound.some(d=>d.is_online)?'设备在线已核实':eligible.length?'设备已登记':bound.length?'凭据待核实':'未绑定设备')+'</span><div class="gpt-record"><button class="small" data-act="gpt-record" data-email="'+esc(email)+'" '+(!email?'disabled':'')+'><span class="pill '+gptCls+'">'+esc(gptLabel(a))+'</span></button></div>'+(gpt.label?'<span class="helper wrap">'+esc(gpt.label)+'</span>':'')+'</div><div class="account-buttons">'+switchBtn+qbutton+'<button class="small" data-act="toggle-devices" data-email="'+esc(email)+'" aria-expanded="'+opened+'">'+(opened?'收起 ▴':'设备 ▾')+'</button></div></div><div class="account-devices" '+(opened?'':'hidden')+'>'+(a.devices.map(deviceRow).join('')||'<p class="account-empty-note">没有已记录的设备'+(a.external_current?'，外部连接受保护。':'。')+'</p>')+'<div class="row">'+extra+(email?revoke:'')+'</div></div></article>';
  });
  $('connections').innerHTML=rows.join('')||'<div class="empty">没有符合条件的账号。可调整筛选或新增授权。</div>';
  txt('accountCount','显示 '+groups.length+' / '+total+' 个账号或未关联档案');renderSummary();renderControls();
 }
-async function refreshRelations(){if(relationsLoading)return;relationsLoading=true;try{const a=await api().get_accounts(),d=await api().get_devices();if(!a||!d||a.error||d.error)throw Error(a?.error||d?.error||'档案读取失败');accounts=a.accounts||[];devices=d.devices||[];relationsKnown=true;buildRows()}catch(e){relationsKnown=false;renderGuide();if(!busy)message('接管关系读取失败：'+e.message,'error')}finally{relationsLoading=false}}
+async function refreshRelations(force=false){
+ if(relationRequest){await relationRequest;if(!force)return;if(relationRequest)return refreshRelations(true)}
+ relationsLoading=true;
+ const job=(async()=>{try{const a=await api().get_accounts(),d=await api().get_devices();if(!a||!d||a.error||d.error)throw Error(a?.error||d?.error||'档案读取失败');accounts=a.accounts||[];devices=d.devices||[];relationsKnown=true;buildRows()}catch(e){relationsKnown=false;renderGuide();if(!busy)message('接管关系读取失败：'+e.message,'error')}})();
+ relationRequest=job;
+ try{await job}finally{if(relationRequest===job){relationRequest=null;relationsLoading=false}}
+}
 async function refreshLogs(force=false){if(logLoading||(!$('diagnostics').open&&!force)||(!$('logFollow').checked&&!force))return;logLoading=true;let day=Number($('logDay').value||0),box=$('logBox');try{const d=await api().get_logs(200,day);if(!d||d.error)throw Error(d?.error||'无日志');if(day!==Number($('logDay').value||0))return;txt('logFileName',d.file);const content=(d.lines||[]).join(''),pos=box.scrollTop;if(content!==box.textContent)box.textContent=content;box.scrollTop=$('logFollow').checked?box.scrollHeight:pos}catch(e){if(force)box.textContent='读取失败：'+e.message}finally{logLoading=false}}
-async function refreshConfig(){try{if(typeof api().get_config!=='function'||typeof api().set_keepalive!=='function')throw Error('当前后端未提供');const r=await api().get_config();if(!r||r.error)throw Error(r?.error||'读取失败');keepaliveSupported=true;configKnown=true;guideConfig=r.config||{};appVersion=typeof r.version==='string'?r.version:'';txt('settingsVersion','RDC Tools · '+(appVersion||'版本待核实'));applyTheme(r.config?.theme||'system');if(r.config?.preview_page&&!window.__rdcPreviewPageSet){window.__rdcPreviewPageSet=true;showPage(r.config.preview_page);}$('keepalive').checked=!!r.config?.autostart_agent;txt('keepaliveStatus',r.config?.desired_running===false?'手动停止状态将持续保留。':'保活配置已读取。')}catch(e){keepaliveSupported=false;configKnown=false;guideConfig={};txt('keepaliveStatus','暂不可修改保活：'+e.message)}renderControls()}
+async function refreshConfig(){try{if(typeof api().get_config!=='function'||typeof api().set_keepalive!=='function')throw Error('当前后端未提供');const r=await api().get_config();if(!r||r.error)throw Error(r?.error||'读取失败');keepaliveSupported=true;configKnown=true;guideConfig=r.config||{};if(document.activeElement!==$('quotaThreshold'))$('quotaThreshold').value=String(warningThreshold());appVersion=typeof r.version==='string'?r.version:'';txt('settingsVersion','RDC Tools · '+(appVersion||'版本待核实'));applyTheme(r.config?.theme||'system');if(r.config?.preview_page&&!window.__rdcPreviewPageSet){window.__rdcPreviewPageSet=true;showPage(r.config.preview_page);}$('keepalive').checked=!!r.config?.autostart_agent;txt('keepaliveStatus',r.config?.desired_running===false?'手动停止状态将持续保留。':'保活配置已读取。')}catch(e){keepaliveSupported=false;configKnown=false;guideConfig={};txt('keepaliveStatus','暂不可修改保活：'+e.message)}renderControls()}
 async function refreshAll(){await refreshOverview();await refreshRelations();await refreshConfig();if(activePage==='Diagnostics'&&$('diagnostics').open)await refreshLogs(true);lastRefresh=Date.now()}
-async function copyText(s){if(!s||s==='—')return;try{if(navigator.clipboard)await navigator.clipboard.writeText(s);else throw Error('clipboard');message('已复制完整设备 ID。','success')}catch(e){const t=document.createElement('textarea');t.value=s;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{if(document.execCommand('copy'))message('已复制完整设备 ID。','success');else message('复制失败，请选中文字手动复制。','error')}catch(e){message('复制失败，请选中文字手动复制。','error')}finally{t.remove()}}}
+async function copyText(s,label='已复制完整设备 ID。'){if(!s||s==='—')return;try{if(navigator.clipboard)await navigator.clipboard.writeText(s);else throw Error('clipboard');message(label,'success')}catch(e){const t=document.createElement('textarea');t.value=s;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{if(document.execCommand('copy'))message(label,'success');else message('复制失败，请选中文字手动复制。','error')}catch(e){message('复制失败，请选中文字手动复制。','error')}finally{t.remove()}}}
 function setStep(n){[1,2,3].forEach(i=>$('step'+i).classList.toggle('active',i===n))}
 function authError(s){$('authErr').hidden=!s;txt('authErr',s)}
-function showAuth(device='',email=''){if(busy||authPending)return;authError('');$('authDevice').innerHTML='<option value="">新设备（由服务分配）</option>'+devices.filter(v=>v.status!=='authorized').map(v=>'<option value="'+esc(v.device_id)+'">'+esc(v.name||'已有设备')+' · '+esc(v.device_id)+'</option>').join('');$('authAccount').innerHTML='<option value="">使用浏览器当前登录账号</option>'+accounts.filter(a=>!(a.bound||[]).length).map(a=>'<option value="'+esc(a.email)+'">'+esc(a.email)+'</option>').join('');$('authDevice').value=device;$('authAccount').value=email;$('authPick').hidden=false;$('authProgress').hidden=true;setStep(1);$('authModal').hidden=false;$('authDevice').focus()}
+function showAuth(device='',email=''){if(busy||authPending||!$('gptModal').hidden||!$('registerModal').hidden)return;authError('');$('authDevice').innerHTML='<option value="">新设备（由服务分配）</option>'+devices.filter(v=>v.status!=='authorized').map(v=>'<option value="'+esc(v.device_id)+'">'+esc(v.name||'已有设备')+' · '+esc(v.device_id)+'</option>').join('');$('authAccount').innerHTML='<option value="">使用浏览器当前登录账号</option>'+accounts.filter(a=>!(a.bound||[]).length).map(a=>'<option value="'+esc(a.email)+'">'+esc(a.email)+'</option>').join('');$('authDevice').value=device;$('authAccount').value=email;$('authPick').hidden=false;$('authProgress').hidden=true;setStep(1);$('authModal').hidden=false;$('authDevice').focus()}
 function closeAuthModal(){clearTimeout(authPoll);authEpoch++;authPending=false;authPolling=false;authUrl='';$('authModal').hidden=true;renderControls();$('addAuth').focus()}
 async function beginAuth(){if(busy||authPending)return;busy=true;renderControls();$('beginAuth').disabled=true;authError('');try{const r=check(await api().begin_auth($('authDevice').value,$('authAccount').value));authUrl=r.verification_uri_complete||r.verification_uri||'';authDeadline=Date.now()+1000*(r.expires_in??600);authPending=true;authEpoch++;$('authPick').hidden=true;$('authProgress').hidden=false;txt('authCode',r.user_code||'请在官方浏览器确认');setStep(2);pollAuth(authEpoch)}catch(e){authError('无法开始授权：'+e.message)}finally{busy=false;$('beginAuth').disabled=false;renderControls()}}
 async function pollAuth(epoch){if(epoch!==authEpoch||!authPending||authPolling)return;authPolling=true;let again=true;try{const left=Math.max(0,Math.ceil((authDeadline-Date.now())/1000));txt('authTimer','等待官方确认 · '+Math.floor(left/60)+'分 '+left%60+'秒');const s=await api().get_auth_status();if(epoch!==authEpoch)return;if(s?.state==='success'){again=false;setStep(3);txt('authTimer','授权成功，保存档案…');await api().clear_auth_status();closeAuthModal();await refreshAll();message('授权成功，已保存接管关系。当前运行连接未自动切换。','success')}else if(s?.state==='error'||left<=0){again=false;if(left<=0&&s?.state!=='error'){try{await api().cancel_auth()}catch(e){authError('授权超时，取消请求失败：'+e.message)}}authPending=false;authError(s?.error||'授权超时，请重新发起。');$('authProgress').hidden=true;$('authPick').hidden=false;setStep(1);renderControls()}}catch(e){authError('授权状态暂不可用：'+e.message+'。将继续查询。')}finally{authPolling=false;if(again&&epoch===authEpoch&&authPending)authPoll=setTimeout(()=>pollAuth(epoch),2000)}}
 async function cancelAuth(){if(busy)return;if(!authPending){closeAuthModal();return}try{check(await api().cancel_auth());closeAuthModal();message('授权已取消。')}catch(e){authError('取消失败：'+e.message)}}
 async function quotaRefresh(login=false,email=null){
- if(quotaLoading||busy||authPending)return;
+ if(quotaLoading||quotaManualPending||quotaBatchPending||busy||authPending)return;
  quotaLoading=true;quotaManualPending=true;quotaManualAccount=email||rt.email;busy=true;renderControls();
  message(login?'正在打开官方授权…':'正在查询官方额度…','busy');
  try{
@@ -241,6 +288,48 @@ async function quotaRefresh(login=false,email=null){
    if(quotaManualPending)message(login?'请在系统浏览器完成目标账号官方授权，页面将自动更新。':'查询请求已提交，结果将在账号额度中更新。','busy')
  }catch(e){quotaManualPending=false;quotaManualAccount='';message('额度查询失败：'+e.message,'error')}
  finally{quotaLoading=false;busy=false;renderControls()}
+}
+function openRegister(){if(busy||authPending||!$('guideModal').hidden||!$('authModal').hidden||!$('gptModal').hidden)return;dialogFocus=document.activeElement;$('registerError').hidden=true;$('registerEmail').value='';$('registerModal').hidden=false;$('registerEmail').focus()}
+function closeRegister(){if(busy)return;$('registerModal').hidden=true;if(dialogFocus?.isConnected)dialogFocus.focus();else $('connections').focus();dialogFocus=null}
+async function saveRegister(){
+ if(busy)return;
+ const email=$('registerEmail').value.trim();$('registerError').hidden=true;busy=true;renderControls();
+ try{const r=check(await api().register_account(email));await refreshRelations(true);$('registerModal').hidden=true;showPage('Accounts');message('已登记 '+r.email+'，请在账号行完成额度授权。','success');$('accountSearch').value=r.email;buildRows();$('accountSearch').focus()}
+ catch(e){txt('registerError',e.message);$('registerError').hidden=false}
+ finally{busy=false;renderControls()}
+}
+function openGpt(email){
+ if(!email||busy||authPending||!$('guideModal').hidden||!$('authModal').hidden||!$('registerModal').hidden)return;
+ const a=accounts.find(row=>keyOf(row.email)===keyOf(email));if(!a)return;
+ dialogFocus=document.activeElement;recordTarget=a.email;
+ const r=a.gpt_connection||{};txt('gptEmail',recordTarget);$('gptState').value=r.state||'unknown';$('gptLabel').value=r.label||'';$('gptConfirm').checked=false;$('gptConfirmRow').hidden=$('gptState').value!=='verified_manual';txt('gptChecked',r.checked_at?'记录时间：'+timeShort(r.checked_at):'尚未登记核验时间');$('gptError').hidden=true;$('gptModal').hidden=false;$('gptState').focus();
+}
+function closeGpt(){if(busy)return;$('gptModal').hidden=true;recordTarget='';if(dialogFocus?.isConnected)dialogFocus.focus();else $('connections').focus();dialogFocus=null}
+function verifyPrompt(email){return '请通过我在 ChatGPT 中已授权的 Remote Desktop Commander 连接，使用只读方式核对服务端账号是否为 '+email+'，并核对目标设备是否在线。不要切换连接、改设置或输出任何凭证。'}
+function selectPrompt(email){return '本次任务若已授权，请明确选择 Remote Desktop Commander 账号 '+email+'，并先核对目标设备；未授权则提示我连接。不要更改其他账号或设置。'}
+async function saveGpt(){
+ if(busy||!recordTarget)return;
+ const email=recordTarget,state=$('gptState').value,label=$('gptLabel').value.trim();$('gptError').hidden=true;busy=true;renderControls();
+ try{check(await api().set_gpt_connection(email,state,label,$('gptConfirm').checked));await refreshRelations(true);$('gptModal').hidden=true;recordTarget='';message('本地 GPT 连接记录已保存，不代表实时绑定状态。','success');$('connections').focus()}
+ catch(e){txt('gptError',e.message);$('gptError').hidden=false}
+ finally{busy=false;renderControls()}
+}
+async function refreshAllQuotas(){
+ if(quotaManualPending||quotaBatchPending||busy||authPending)return;
+ quotaBatchPending=true;txt('batchStatus','准备刷新…');renderControls();
+ try{check(await api().refresh_all_quotas())}catch(e){quotaBatchPending=false;txt('batchStatus',e.message);renderControls()}
+}
+function switchAccount(email,deviceId=null){
+ const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running;
+ if(external){message('外部维护连接受保护，不能由本工具切换。','error');return}
+ const a=accounts.find(x=>keyOf(x.email)===keyOf(email));if(!a){message('目标账号未登记。','error');return}
+ let eligible=devices.filter(d=>keyOf(d.email)===keyOf(email)&&d.status==='authorized'&&['valid','expiring'].includes(d.token_state));
+ if(deviceId)eligible=eligible.filter(d=>d.device_id===deviceId);
+ if(eligible.length!==1){expandedAccounts.add(keyOf(email));buildRows();message('请选择该账号下凭据有效的具体设备。','warn');return}
+ const target=eligible[0];
+ if(confirm('切换到 '+email+' 的 '+(target.name||target.device_id)+'？受本工具管理的当前任务可能中断；切换后需在 GPT 选择已授权的对应连接。')){
+   mutate('正在切换本地连接并验证状态',()=>api().activate_account(email,target.device_id),'本地切换已就绪，请在 GPT 核对对应账号连接。');
+ }
 }
 function applyTheme(mode){
  themeMode=['system','light','dark'].includes(mode)?mode:'system';
@@ -259,7 +348,9 @@ function bind(){
 $('guideToggle').onclick=openGuide;$('guideClose').onclick=()=>closeGuide();
 GUIDE_KEYS.forEach(k=>$('guideGo-'+k).onclick=()=>jumpGuide(k));
 ['Overview','Accounts','Diagnostics','Settings'].forEach(n=>$('nav'+n).onclick=()=>showPage(n));
-$('goAccounts').onclick=()=>showPage('Accounts');$('refreshAccounts').onclick=()=>refreshRelations();
+$('goAccounts').onclick=()=>showPage('Accounts');$('refreshAccounts').onclick=()=>refreshRelations();$('refreshAllQuota').onclick=refreshAllQuotas;
+$('addAccount').onclick=openRegister;$('closeRegister').onclick=closeRegister;$('saveRegister').onclick=saveRegister;$('closeGpt').onclick=closeGpt;$('saveGpt').onclick=saveGpt;$('gptState').onchange=()=>{ $('gptConfirmRow').hidden=$('gptState').value!=='verified_manual';$('gptConfirm').checked=false };$('copyVerifyGpt').onclick=()=>copyText(verifyPrompt(recordTarget),'已复制 GPT 核验指令。');$('copySelectGpt').onclick=()=>copyText(selectPrompt(recordTarget),'已复制账号选择指令。');
+$('saveThreshold').onclick=()=>{const n=Number($('quotaThreshold').value);if(!Number.isInteger(n)||n<1||n>100){message('请输入 1–100 的整数。','error');return}mutate('正在保存提醒阈值',()=>api().set_quota_threshold(n),'低额度提醒已保存。')};
 $('accountSearch').oninput=buildRows;$('accountFilter').onchange=buildRows;$('accountSort').onchange=buildRows;
 ['System','Light','Dark'].forEach(n=>$('theme'+n).onclick=()=>selectTheme(n.toLowerCase()));
 $('themeQuick').onclick=()=>selectTheme(themeMode==='dark'?'light':'dark');
@@ -280,30 +371,33 @@ $('saveProxy').onclick=async()=>{const value=$('proxy').value.trim();const r=awa
 document.body.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.id,email=b.dataset.email;if(act==='copy'){copyText(id);return}
 if(act==='toggle-devices'){const k=keyOf(email);expandedAccounts.has(k)?expandedAccounts.delete(k):expandedAccounts.add(k);buildRows();return}
 if(b.disabled||busy||authPending)return;const v=devices.find(d=>d.device_id===id)||{};
-if(act==='quota-login')quotaRefresh(true,email);
+if(act==='gpt-record')openGpt(email);
+else if(act==='switch-account')switchAccount(email);
+else if(act==='quota-login')quotaRefresh(true,email);
 else if(act==='quota-refresh')quotaRefresh(false,email);
 else if(act==='quota-forget'){if(confirm('仅移除 '+email+' 在本工具中的额度读取授权？不会解除远程设备连接。'))mutate('移除额度授权',()=>api().forget_quota(email),'已移除额度授权。')}
-else if(act==='activate'){if(confirm('切换到 '+(v.email||v.name||id)+'？当前受管理连接可能中断。'))mutate('正在切换连接并验证状态',()=>api().activate_device(id),r=>r.ready?'切换成功，已确认目标设备在线。':'切换流程已完成，请核对当前账号、设备及在线状态。')}else if(act==='revoke'){if(confirm('解除设备 '+(v.name||id)+' 的官方授权？服务端将吊销设备凭据。'))mutate('正在解除设备授权',()=>api().revoke_device(id),'已解除该设备授权。')}else if(act==='del-device'){if(confirm('删除设备 '+id+' 的本地档案？'))mutate('正在删除设备档案',()=>api().delete_device(id),'本地设备档案已删除。')}else if(act==='del-account'){if(confirm('删除账号 '+email+' 的本地档案？'))mutate('正在删除账号档案',()=>api().delete_account(email),'本地账号档案已删除。')}else if(act==='auth-device')showAuth(id,'');else if(act==='auth-account')showAuth('',email)});
+else if(act==='activate'){if(confirm('切换到 '+(v.email||v.name||id)+'？当前受管理连接可能中断。'))mutate('正在切换连接并验证状态',()=>api().activate_device(id),r=>r.ready?'切换成功，已确认目标设备在线。':'切换流程已完成，请核对当前账号、设备及在线状态。')}else if(act==='revoke'){if(confirm('解除设备 '+(v.name||id)+' 的官方授权？服务端将吊销设备凭据。'))mutate('正在解除设备授权',()=>api().revoke_device(id),'已解除该设备授权。')}else if(act==='del-device'){if(confirm('删除设备 '+id+' 的本地档案？'))mutate('正在删除设备档案',()=>api().delete_device(id),'本地设备档案已删除。')}else if(act==='del-account'){if(confirm('删除账号 '+email+' 的本地档案与 GPT 连接记录？额度授权需另行移除。'))mutate('正在删除账号档案',()=>api().delete_account(email),r=>r.warning||'本地账号档案已删除。')}else if(act==='auth-device')showAuth(id,'');else if(act==='auth-account')showAuth('',email)});
 document.addEventListener('keydown',e=>{
  if(!$('guideModal').hidden){
   if(e.key==='Escape'){e.preventDefault();closeGuide();return}
   if(e.key==='Tab'){const first=$('guideClose'),last=$('guideGo-update');if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
   return
  }
- if(e.key==='Escape'&&!$('authModal').hidden&&!busy)cancelAuth()
+ if(!$('registerModal').hidden||!$('gptModal').hidden){if(e.key==='Escape'&&!busy){e.preventDefault();!$('registerModal').hidden?closeRegister():closeGpt();return}if(e.key==='Tab'){const root=!$('registerModal').hidden?$('registerModal'):$('gptModal');const items=[...root.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled)')].filter(x=>!x.closest('[hidden]'));if(items.length){if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items[items.length-1].focus()}else if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus()}}}return}if(e.key==='Escape'&&!$('authModal').hidden&&!busy)cancelAuth()
 });
 }
+window.__rdcOnQuotaBatchUpdate=async(progress)=>{quotaBatchPending=!progress.finished;txt('batchStatus',progress.finished?'刷新完成：'+progress.ok+' 已核实 · '+progress.skipped+' 待授权 · '+progress.failed+' 失败':progress.done+'/'+progress.total+' 刷新中');await refreshOverview();await refreshRelations();renderControls()};
 window.__rdcOnAuthUpdate=()=>{if(authPending&&!authPolling){clearTimeout(authPoll);pollAuth(authEpoch)}};
-window.__rdcOnQuotaUpdate=async(email)=>{
+window.__rdcOnQuotaUpdate=async(email,fresh)=>{
  await refreshOverview();
  await refreshRelations();
  if(!quotaManualPending||email&&keyOf(email)!==keyOf(quotaManualAccount))return;
- const target=quotaManualAccount;quotaManualPending=false;quotaManualAccount='';
+ const target=quotaManualAccount;quotaManualPending=false;quotaManualAccount='';renderControls();
  const q=keyOf(target)===keyOf(rt.email)?quotaCurrent:quotaFor(target);
- if(isMatchingQuota(q,target)&&!q.stale)message('目标账号官方额度已核实。','success');
+ if(fresh!==false&&isMatchingQuota(q,target)&&!q.stale)message('目标账号官方额度已核实。','success');
  else message(q.reason||'未核实目标账号的官方额度，请查看账号页。','error');
 };
-window.addEventListener('pywebviewready',async()=>{$('logDay').innerHTML=['今天','昨天','2 天前','3 天前','4 天前','5 天前','6 天前'].map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');bind();await refreshAll();setInterval(()=>{if(!document.hidden&&!busy)refreshOverview()},5000);setInterval(()=>{if(!document.hidden&&!busy&&activePage==='Diagnostics'&&$('diagnostics').open)refreshLogs()},3000);});
+window.addEventListener('pywebviewready',async()=>{$('logDay').innerHTML=['今天','昨天','2 天前','3 天前','4 天前','5 天前','6 天前'].map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');bind();await refreshAll();setInterval(()=>{if(!document.hidden&&!busy)refreshOverview()},5000);setInterval(tickCountdowns,30000);window.addEventListener('focus',()=>{if(!busy){refreshOverview();refreshRelations()}});setInterval(()=>{if(!document.hidden&&!busy&&activePage==='Diagnostics'&&$('diagnostics').open)refreshLogs()},3000);});
 </script>
 </body>
 </html>

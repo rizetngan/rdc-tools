@@ -23,6 +23,7 @@ import urllib.parse
 import urllib.request
 from rdc_runtime import ManagedRuntime
 from rdc_quota import QuotaManager
+from rdc_connections import normalize_email
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
@@ -156,6 +157,7 @@ class RDCore:
         self.config.setdefault("agent_version", "latest")
         self.config.setdefault("autostart_agent", False)
         self.config.setdefault("theme", "system")
+        self.config.setdefault("quota_warning_threshold", 20)
         self.config.setdefault("data_dir", str(self.data_dir))
         self.config.setdefault("import_legacy_done", False)
         self.save_config()
@@ -316,6 +318,7 @@ class RDCore:
         email = jwt["email"]
         user_id = jwt.get("user_id", "")
         with self._lock:
+            email = next((name for name in self.accounts if name.casefold() == email.casefold()), email)
             prof = self.data_dir / "profiles" / f"{device_id}.json"
             existing_dev = self.devices.get(device_id, {})
             if existing_dev.get("status") == "revoked" and source != "浏览器授权":
@@ -373,6 +376,47 @@ class RDCore:
         # credential into profiles during first startup. User-selected profile
         # import or a new device authorization creates managed records.
         return {"imported": imported}
+
+    @_serialized
+    def register_account(self, email: str) -> dict:
+        """Register non-secret metadata only; authorization is a separate explicit action."""
+        try:
+            email = normalize_email(email)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        with self._lock:
+            existing = next((k for k in self.accounts if k.casefold() == email), None)
+            if existing:
+                return {"ok": True, "email": existing, "already_registered": True}
+            self.accounts[email] = {"user_id": "", "devices": []}
+            self._save_indices()
+            return {"ok": True, "email": email}
+
+    @_serialized
+    def activate_account(self, email: str, device_id: str | None = None) -> dict:
+        """Manual account selection; the existing device switch still owns the lifecycle."""
+        if self.runtime.external():
+            return {"ok": False, "error": "外部客户端在线，当前维护连接不受本工具控制。"}
+        try:
+            target = normalize_email(email)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        with self._lock:
+            candidates = [d for d in self.scan_devices()
+                          if d.get("email", "").casefold() == target and d.get("status") == "authorized"
+                          and d.get("token_state") in ("valid", "expiring")]
+            if device_id is not None:
+                candidates = [d for d in candidates if d.get("device_id") == device_id]
+            if len(candidates) != 1:
+                return {"ok": False, "error": "请先选择一台凭据有效的已授权设备。",
+                        "select_device": len(candidates) > 1}
+            chosen = candidates[0]["device_id"]
+            profile = read_json(self.data_dir / "profiles" / f"{chosen}.json", None) or {}
+            profile_email = parse_jwt((profile.get("session") or {}).get("access_token", "")).get("email", "")
+            if profile.get("deviceId") != chosen or not isinstance(profile_email, str) or profile_email.casefold() != target:
+                return {"ok": False, "error": "设备凭据与目标账号不匹配，未切换。"}
+        # activate_device remains serialized with external-process guard, readiness and rollback.
+        return self.activate_device(chosen)
 
     def scan_accounts(self) -> list[dict]:
         """读取所有本地账号与占用关系，并刷新状态。"""
@@ -472,8 +516,7 @@ class RDCore:
             self.accounts[email]["devices"] = [
                 d for d in self.accounts[email].get("devices", []) if d != device_id
             ]
-            if not self.accounts[email]["devices"]:
-                self.accounts.pop(email, None)
+            # Retain the account independently of removed device relationships.
         self.devices.pop(device_id, None)
         prof = self.data_dir / "profiles" / f"{device_id}.json"
         if prof.exists():

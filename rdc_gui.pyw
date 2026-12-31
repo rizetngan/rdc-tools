@@ -20,6 +20,8 @@ from PIL import Image, ImageDraw
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
 from rdc_startup import configure_login
+from rdc_connections import ConnectionRecords
+from rdc_focus import bring_back, should_return
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 WEB_INDEX = BASE_DIR / "web" / "index.html"
@@ -125,6 +127,33 @@ class Api:
     def activate_device(self, device_id: str):
         return self._core.activate_device(device_id)
 
+    def activate_account(self, email: str, device_id=None):
+        return self._core.activate_account(email, device_id)
+
+    def register_account(self, email: str):
+        return self._core.register_account(email)
+
+    def set_gpt_connection(self, email: str, state: str, label="", confirmed=False):
+        if not email:
+            return {"ok": False, "error": "请选择账号。"}
+        email = self._app.allowed_quota_account(email)
+        if not email:
+            return {"ok": False, "error": "账号不在本地档案。"}
+        try:
+            record = self._app.connections.set(email, state, label, confirmed)
+            return {"ok": True, "record": record}
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        except OSError:
+            return {"ok": False, "error": "无法保存本地 GPT 连接记录。"}
+
+    def set_quota_threshold(self, threshold):
+        if isinstance(threshold, bool) or not isinstance(threshold, int) or not 1 <= threshold <= 100:
+            return {"ok": False, "error": "提醒阈值须为 1–100 的整数。"}
+        self._core.config["quota_warning_threshold"] = threshold
+        self._core.save_config()
+        return {"ok": True, "threshold": threshold}
+
     def revoke_device(self, device_id: str):
         return self._core.revoke_device(device_id)
 
@@ -132,7 +161,13 @@ class Api:
         return self._core.logout_current()
 
     def delete_account(self, email: str):
-        return self._core.delete_account(email)
+        result = self._core.delete_account(email)
+        if result.get("ok"):
+            try:
+                self._app.connections.forget(email)
+            except (ValueError, OSError):
+                return {**result, "warning": "账号档案已删除；本地 GPT 连接记录清理未确认。"}
+        return result
 
     def delete_device(self, device_id: str):
         return self._core.delete_device(device_id)
@@ -193,6 +228,9 @@ class Api:
     def refresh_quota(self, email=None):
         return self._app.launch_quota_refresh(interactive=False, email=email)
 
+    def refresh_all_quotas(self):
+        return self._app.launch_all_quotas()
+
     def forget_quota(self, email=None):
         email = self._app.allowed_quota_account(email)
         if not email:
@@ -229,6 +267,7 @@ class RDCApp:
         self.preview = core is not None
         self.instance = instance
         self._tray_ready = False
+        self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
         self.api = Api(self)
         self.window: webview.Window | None = None
         self.tray: pystray.Icon | None = None
@@ -255,6 +294,8 @@ class RDCApp:
                 return
             self.auth_state = {"state": "success" if result.get("ok") else "error", **result}
         self._notify_js("window.__rdcOnAuthUpdate && window.__rdcOnAuthUpdate()")
+        if result.get("ok") and not self._quitting:
+            bring_back(self.window)
 
     def _notify_js(self, js: str):
         try:
@@ -274,6 +315,7 @@ class RDCApp:
         for row in rows:
             email = row.get("email", "")
             row["quota"] = self.core.quota.snapshot(email)
+            row["gpt_connection"] = self.connections.snapshot(email)
             row["is_current"] = bool(current and email.casefold() == current.casefold())
         return rows
 
@@ -291,14 +333,65 @@ class RDCApp:
         if not self._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "正在刷新或授权，请稍候"}
         def work():
+            result = {}
             try:
-                self.core.quota.refresh(email, interactive=interactive)
-                self._notify_js("window.__rdcOnQuotaUpdate && window.__rdcOnQuotaUpdate(" +
-                                json.dumps(email, ensure_ascii=True) + ")")
+                result = self.core.quota.refresh(email, interactive=interactive)
+            except Exception:
+                pass
             finally:
                 self._quota_thread_lock.release()
+                fresh = bool(result.get("official_ok") and not result.get("stale")
+                             and not result.get("busy") and str(result.get("account_email") or result.get("account") or "").casefold() == email.casefold())
+                self._notify_js("window.__rdcOnQuotaUpdate && window.__rdcOnQuotaUpdate(" +
+                                json.dumps(email, ensure_ascii=True) + "," + json.dumps(fresh) + ")")
+                # Only a user's own explicitly authorized, matching official result may return focus.
+                if fresh and should_return(interactive, result) and not self._quitting:
+                    bring_back(self.window)
         threading.Thread(target=work, daemon=True, name="quota-refresh").start()
         return {"ok": True, "pending": True, "account_email": email}
+
+    def launch_all_quotas(self):
+        if not self._quota_thread_lock.acquire(blocking=False):
+            return {"ok": False, "error": "已有额度刷新或授权正在进行。"}
+        try:
+            targets = list(dict.fromkeys(row.get("email", "") for row in self.quota_accounts() if row.get("email")))
+        except Exception:
+            self._quota_thread_lock.release()
+            return {"ok": False, "error": "账号档案暂不可读。"}
+        if not targets:
+            self._quota_thread_lock.release()
+            return {"ok": False, "error": "没有已登记账号。"}
+        def work():
+            progress = {"total": len(targets), "done": 0, "ok": 0, "skipped": 0, "failed": 0, "finished": False}
+            def notify():
+                self._notify_js("window.__rdcOnQuotaBatchUpdate && window.__rdcOnQuotaBatchUpdate(" +
+                                json.dumps(progress, ensure_ascii=True) + ")")
+            try:
+                for email in targets:
+                    if self._quitting:
+                        break
+                    snapshot = self.core.quota.snapshot(email)
+                    if snapshot.get("auth_required"):
+                        progress["skipped"] += 1
+                    else:
+                        try:
+                            result = self.core.quota.refresh(email, interactive=False)
+                            if result.get("official_ok") and not result.get("stale"):
+                                progress["ok"] += 1
+                            elif result.get("auth_required"):
+                                progress["skipped"] += 1
+                            else:
+                                progress["failed"] += 1
+                        except Exception:
+                            progress["failed"] += 1
+                    progress["done"] += 1
+                    notify()
+            finally:
+                self._quota_thread_lock.release()
+                progress["finished"] = True
+                notify()
+        threading.Thread(target=work, daemon=True, name="quota-batch").start()
+        return {"ok": True, "pending": True, "total": len(targets)}
 
     def _quota_loop(self):
         while not self._quitting:
@@ -410,7 +503,7 @@ class RDCApp:
 
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test":
-        import rdc_runtime, rdc_quota, rdc_dpapi
+        import rdc_runtime, rdc_quota, rdc_dpapi, rdc_connections, rdc_focus
         from mcp import ClientSession
         from mcp.client.auth import OAuthClientProvider
         from mcp.client.streamable_http import streamable_http_client

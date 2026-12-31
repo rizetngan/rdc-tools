@@ -28,3 +28,6 @@ preview-output/
 
 quota-vault/
 *.dpapi
+
+gpt-connections.json
+gpt-connections.json*.tmp

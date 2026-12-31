@@ -58,6 +58,45 @@ class CoreTests(unittest.TestCase):
         self.assertFalse(self.core.activate_device(self.new)["ok"])
         self.assertEqual(self.runtime.stop_count,0)
         self.assertEqual(self.core.current_credential()["deviceId"],self.old)
+    def test_register_account_without_authorization(self):
+        result=self.core.register_account("New-Quota@example.com")
+        self.assertTrue(result["ok"])
+        self.assertEqual(self.core.accounts["new-quota@example.com"]["devices"], [])
+        self.assertFalse(self.core.activate_account("new-quota@example.com")["ok"])
+        self.assertEqual(self.runtime.stop_count,0)
+        self.assertEqual(self.core.current_credential()["deviceId"],self.old)
+
+    def test_account_device_mismatch_and_external_blocked(self):
+        self.assertFalse(self.core.activate_account("new@example.com", self.old)["ok"])
+        self.runtime.ext=True
+        self.assertFalse(self.core.activate_account("new@example.com", self.new)["ok"])
+        self.assertEqual(self.runtime.stop_count,0)
+
+    def test_account_switch_rejects_mismatching_profile_identity(self):
+        atomic_write_json(self.core.data_dir/"profiles"/f"{self.new}.json",fake_credential(self.new,"another@example.com"))
+        result=self.core.activate_account("new@example.com",self.new)
+        self.assertFalse(result["ok"])
+        self.assertEqual(self.runtime.stop_count,0)
+
+    def test_account_switch_uses_existing_rollback(self):
+        self.runtime.fail_device=self.new
+        result=self.core.activate_account("new@example.com")
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["rolled_back"])
+        self.assertEqual(self.core.current_credential()["deviceId"],self.old)
+        self.runtime.fail_device=None
+        self.assertTrue(self.core.activate_account("new@example.com")["ok"])
+        self.assertEqual(self.core.current_credential()["deviceId"],self.new)
+
+    def test_multiple_devices_require_explicit_selection(self):
+        another=str(uuid.uuid4())
+        self.core._upsert_credential(fake_credential(another,"new@example.com"),"浏览器授权")
+        result=self.core.activate_account("new@example.com")
+        self.assertFalse(result["ok"])
+        self.assertTrue(result["select_device"])
+        self.assertEqual(self.runtime.stop_count,0)
+        self.assertTrue(self.core.activate_account("new@example.com", self.new)["ok"])
+
     def test_failed_switch_rolls_back(self):
         self.runtime.fail_device=self.new
         r=self.core.activate_device(self.new)
