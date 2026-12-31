@@ -207,21 +207,32 @@ internal static class ReadRdc {
         // a few characters. Expand a strictly local range around both labels,
         // then locate both complete boundary strings in the returned text.
         // Never treat range endpoints as verified email boundaries.
-        var range=whole.Clone();
-        range.MoveEndpointByRange(TextPatternRangeEndpoint.Start,start,TextPatternRangeEndpoint.Start);
-        range.MoveEndpointByUnit(TextPatternRangeEndpoint.Start,TextUnit.Character,-24);
-        range.MoveEndpointByRange(TextPatternRangeEndpoint.End,end,TextPatternRangeEndpoint.End);
-        range.MoveEndpointByUnit(TextPatternRangeEndpoint.End,TextUnit.Character,24);
-        string local=range.GetText(30001);
-        if(String.IsNullOrEmpty(local)||local.Length>30000)return null;
-        string beginName=Starts.OrderByDescending(x=>x.Length).FirstOrDefault(x=>local.IndexOf(x,StringComparison.OrdinalIgnoreCase)>=0);
-        string endName=Ends.OrderByDescending(x=>x.Length).FirstOrDefault(x=>local.IndexOf(x,StringComparison.OrdinalIgnoreCase)>=0);
-        if(beginName==null||endName==null)return null;
-        int begin=local.IndexOf(beginName,StringComparison.OrdinalIgnoreCase)+beginName.Length;
-        int finish=local.IndexOf(endName,begin,StringComparison.OrdinalIgnoreCase);
-        if(finish<begin||local.IndexOf(beginName,begin,StringComparison.OrdinalIgnoreCase)>=0||
-           local.IndexOf(endName,finish+endName.Length,StringComparison.OrdinalIgnoreCase)>=0)return null;
-        string text=local.Substring(begin,finish-begin);
+        string text=null;
+        // A UIA text provider can expose accurate FindText matches but inaccurate
+        // range endpoints. Recover the actual labels, never guess email bounds.
+        foreach(int padding in new[]{24,96,384,1536,3072}) {
+            var range=whole.Clone();
+            range.MoveEndpointByRange(TextPatternRangeEndpoint.Start,start,TextPatternRangeEndpoint.Start);
+            range.MoveEndpointByUnit(TextPatternRangeEndpoint.Start,TextUnit.Character,-padding);
+            range.MoveEndpointByRange(TextPatternRangeEndpoint.End,end,TextPatternRangeEndpoint.End);
+            range.MoveEndpointByUnit(TextPatternRangeEndpoint.End,TextUnit.Character,padding);
+            string local=range.GetText(30001);
+            if(String.IsNullOrEmpty(local)||local.Length>30000)break;
+            // Normalize only invisible presentation characters and spaces between
+            // Chinese heading characters, never email boundaries.
+            local=Regex.Replace(local,@"[\u200B\u200C\u200D\u2060\uFEFF]","");
+            local=Regex.Replace(local,@"(?<=[\u3400-\u9FFF])[ \t]+(?=[\u3400-\u9FFF])","");
+            string beginName=Starts.OrderByDescending(x=>x.Length).FirstOrDefault(x=>local.IndexOf(x,StringComparison.OrdinalIgnoreCase)>=0);
+            string endName=Ends.OrderByDescending(x=>x.Length).FirstOrDefault(x=>local.IndexOf(x,StringComparison.OrdinalIgnoreCase)>=0);
+            if(beginName==null||endName==null)continue;
+            int begin=local.IndexOf(beginName,StringComparison.OrdinalIgnoreCase)+beginName.Length;
+            int finish=local.IndexOf(endName,begin,StringComparison.OrdinalIgnoreCase);
+            if(finish<begin||local.IndexOf(beginName,begin,StringComparison.OrdinalIgnoreCase)>=0||
+               local.IndexOf(endName,finish+endName.Length,StringComparison.OrdinalIgnoreCase)>=0)return null;
+            text=local.Substring(begin,finish-begin);
+            break;
+        }
+        if(text==null)return null;
 #if UIA_FIXTURE
         Console.Error.WriteLine("bounded fixture text: "+text.Replace("\r","<CR>").Replace("\n","<LF>"));
 #endif
