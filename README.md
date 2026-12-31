@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [安装和升级](packaging/INSTALL.md) · [验收说明](docs/VALIDATION.md)
 
-> **2.0.0 RC4 候选版**。Windows x64、macOS Apple Silicon / Intel 原生构建和 34 项单元测试、精确导航浏览器回归均通过；真实账号 OAuth 与物理 Mac 验收尚未完成，不是稳定正式版。
+> **2.0.0 RC5 候选版**。Windows x64、macOS Apple Silicon / Intel 原生构建及浏览器回归通过；Windows 真机官方额度读取成功，关闭重启后无需再次授权。Windows 使用当前用户 DPAPI，macOS 仍使用 Keychain。物理 Mac 安装、签名/公证尚未验收。
 
 ## 功能
 
@@ -14,20 +14,20 @@
 - 独立维护通道保护：只控制本工具启动并记录身份的进程，不停止外部官方 CLI；发现旧版守护进程时提示用户处理。
 - 安全切换：防重复操作、验证本次启动、失败尝试恢复原身份和原运行状态。
 - 持久手动停止：设置允许保活也不会把用户明确停止的运行状态自动恢复；用户主动启动后才允许托管保活。用户明确开启“登录自启与保活”时登记当前用户的面板登录启动项，不另建竞争的远程守护。
-- 官方额度：一次显式 OAuth，账号核对后才保存授权，使用 Windows Credential Manager 或 macOS Keychain；自动续期和刷新依赖官方服务许可。账号独立额度缓存可跨重启显示历史值，默认10分钟轮询、单次刷新互斥；失败保留标注过期的已核实数据，不用本地日志冒充官方额度。
+- 官方额度：一次显式 OAuth，账号核对后才保存授权，Windows 使用当前用户 DPAPI 加密文件（支持完整凭证，不受 Generic Credential 大小限制），macOS 使用 Keychain；自动续期和刷新依赖官方服务许可。账号独立额度缓存可跨重启显示历史值，默认10分钟轮询、单次刷新互斥；失败保留标注过期的已核实数据，不用本地日志冒充官方额度。
 - 官方设备状态：同一已授权账号、同一官方 MCP 会话读取设备状态。只有完整 ID 匹配且数据仍新鲜时标为官方在线。
 - 统一 HTTP(S) 代理设置；修改后对额度请求生效，托管客户端需要手动重启。
 - 运行诊断：日志日期、暂停跟随、完整日志及本机近7日统计；设置集中管理代理/保活、系统/浅/深主题与发布页。
 
 ## 界面预览
 
-以下为 RC4 实际前端渲染，使用匿名演示数据，不是真实账号额度。
+以下为 RC5 实际前端渲染，使用匿名演示数据，不是真实账号额度。
 
-![使用导航（浅色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-07-Guide-light-1180.png)
+![使用导航（浅色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-07-Guide-light-1180.png)
 
-![使用导航（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-07-Guide-dark-1180.png)
+![使用导航（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-07-Guide-dark-1180.png)
 
-**其他页面：** [总览](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-01-Overview-light-1180.png) · [账号与设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-02-Accounts-light-1180.png) · [展开设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-06-Devices-expanded-light.png) · [运行诊断](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-03-Diagnostics-light-1180.png) · [设置](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-04-Settings-light-1180.png) · [新增授权](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-05-Authorization-light.png)
+**其他页面：** [总览](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-01-Overview-light-1180.png) · [账号与设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-02-Accounts-light-1180.png) · [展开设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-06-Devices-expanded-light.png) · [运行诊断](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-03-Diagnostics-light-1180.png) · [设置](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-04-Settings-light-1180.png) · [新增授权](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-05-Authorization-light.png)
 
 ## 下载和安装
 
@@ -35,9 +35,9 @@
 
 | 系统 | 安装方式 |
 |---|---|
-| Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-Tools-2.0.0-rc.4-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-Tools-2.0.0-rc.4-windows-x64.zip) |
-| macOS Apple Silicon | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-Tools-2.0.0-rc.4-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-Tools-2.0.0-rc.4-macos-arm64.zip) |
-| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-Tools-2.0.0-rc.4-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-Tools-2.0.0-rc.4-macos-x64.zip) |
+| Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-windows-x64.zip) |
+| macOS Apple Silicon | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-arm64.zip) |
+| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-x64.zip) |
 
 请核对 SHA-256；候选包未完成签名/公证时应按候选包处理，不关闭系统安全机制。安装程序不会自动启动远程客户端、杀进程或修改现有账户文件。
 

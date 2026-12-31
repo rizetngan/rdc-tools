@@ -6,15 +6,15 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> **2.0.0 RC4 candidate**. Windows x64, macOS arm64 and Intel native builds, 34 unit tests and exact-target browser navigation regression passed. Real OAuth and physical Mac acceptance are still pending; this is not a stable release.
+> **2.0.0 RC5 candidate.** All three native builds and browser regression passed. Real Windows OAuth usage was verified, then refreshed after restarting without another authorization prompt. Windows uses current-user DPAPI; Mac Keychain remains unchanged. Physical Mac installation and signing/notarization are not yet validated.
 
 ## Interface preview
 
-RC4 rendered UI with anonymized demo data, not real account quotas.
+RC5 rendered UI with anonymized demo data, not real account quotas.
 
-![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-07-Guide-light-1180.png)
+![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-07-Guide-light-1180.png)
 
-[Overview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-01-Overview-light-1180.png) · [Accounts](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-02-Accounts-light-1180.png) · [Diagnostics](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-03-Diagnostics-light-1180.png) · [Settings](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-04-Settings-light-1180.png)
+[Overview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-01-Overview-light-1180.png) · [Accounts](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-02-Accounts-light-1180.png) · [Diagnostics](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-03-Diagnostics-light-1180.png) · [Settings](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-04-Settings-light-1180.png)
 
 ## Features
 
@@ -22,7 +22,7 @@ RC4 rendered UI with anonymized demo data, not real account quotas.
 - Own-process control only: external official CLI instances and legacy watchdogs are not stopped or taken over.
 - Serialized identity switching, fresh local readiness checks, and rollback on failure.
 - Persistent manual stop; optional keepalive only after explicit start.
-- Account-scoped official MCP OAuth, OS credential vault, refresh synchronization and persistent, dated stale-cache fallback and serialized 10-minute background refresh.
+- Account-scoped official MCP OAuth, Windows current-user DPAPI encrypted records or macOS Keychain, refresh synchronization and persistent, dated stale-cache fallback and serialized 10-minute background refresh.
 - Actual official device status where the authorized account and exact device ID match.
 - Unified HTTP(S) proxy, responsive light/dark layout, log follow controls and a separate diagnostics page, system/light/dark themes and a Releases shortcut.
 

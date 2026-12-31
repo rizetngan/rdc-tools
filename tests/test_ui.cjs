@@ -15,7 +15,7 @@ let quota={official_ok:true,account_email:'a@example.test',remaining_percent:0};
 let secondary={official_ok:true,account_email:'b@example.test',remaining_percent:42,stale:true};
 let requestedEmail=null;
 const api={
- get_config:async()=>({config:{autostart_agent:true,desired_running:false},version:'2.0.0-rc.4'}),
+ get_config:async()=>({config:{autostart_agent:true,desired_running:false},version:'2.0.0-rc.5'}),
  set_keepalive:async()=>({ok:true}),
  get_overview:async()=>({runtime:{running:true,state:'external',external:true,email:'a@example.test',device_id:'id1'},device:{name:'Test host',device_id:'id1'},quota,usage:{by_day:{x:3,y:9}}}),
  get_accounts:async()=>({accounts:[{email:'a@example.test',devices:[],bound:[],quota},{email:'b@example.test',devices:[],bound:[],quota:secondary}]}),
@@ -55,7 +55,7 @@ const run=s=>vm.runInContext(s,context);
  assert.match(els['guideState-account'].textContent+els['guideState-account'].innerHTML,/外部账号/);
  assert.match(els['guideState-keepalive'].innerHTML,/外部托管/);
  assert.match(els['guideState-device'].innerHTML,/外部托管/);
- assert.match(els['guideState-update'].innerHTML,/2\.0\.0-rc\.4/);assert.equal(els.settingsVersion.textContent,'RDC Tools · 2.0.0-rc.4');
+ assert.match(els['guideState-update'].innerHTML,/2\.0\.0-rc\.5/);assert.equal(els.settingsVersion.textContent,'RDC Tools · 2.0.0-rc.5');
  run("jumpGuide('keepalive')");assert(els.guideModal.hidden&&!els.pageSettings.hidden&&els.keepalive.disabled);
  run("overviewKnown=false;relationsKnown=false;configKnown=false");
  assert.equal(run("guideModel().account.label"),'待核实');

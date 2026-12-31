@@ -25,3 +25,6 @@ release/
 quota-cache.json
 quota-cache.json.tmp
 preview-output/
+
+quota-vault/
+*.dpapi

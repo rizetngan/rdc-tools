@@ -410,17 +410,28 @@ class RDCApp:
 
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "--smoke-test":
-        import rdc_runtime, rdc_quota
+        import rdc_runtime, rdc_quota, rdc_dpapi
         from mcp import ClientSession
         from mcp.client.auth import OAuthClientProvider
         from mcp.client.streamable_http import streamable_http_client
         from mcp.shared.auth import OAuthClientMetadata, OAuthToken, OAuthClientInformationFull
         if sys.platform == "win32":
             from keyring.backends.Windows import WinVaultKeyring
+            # Exercise the shipped native encrypted record implementation, not just imports.
+            import tempfile
+            with tempfile.TemporaryDirectory(prefix="rdc-dpapi-smoke-") as directory:
+                vault = rdc_dpapi.WindowsDPAPIVault(directory)
+                account = "package-smoke@example.test"
+                value = {"tokens": {"access_token": "synthetic-" + "x" * 12000}}
+                vault.write(account, value)
+                assert rdc_dpapi.WindowsDPAPIVault(directory).read(account) == value
+                vault.delete(account)
+                assert vault.read(account) is None
         elif sys.platform == "darwin":
             from keyring.backends.macOS import Keyring
         report = {"ok": WEB_INDEX.is_file(), "platform": sys.platform, "resource": WEB_INDEX.name,
-                  "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION}
+                  "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
+                  "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only"}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:
             raise SystemExit(1)
