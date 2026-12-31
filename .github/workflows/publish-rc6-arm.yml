@@ -1,0 +1,36 @@
+name: Append verified RC6 Apple Silicon test assets
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc6-arm]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52955935143
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-macos-15
+          path: arm
+      - name: Verify and append only ARM assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52955935143 --json headSha --jq .headSha)" = 49e8bbb23244013477839a03a3b91a6aadfc3f59
+          test "$(gh run view 52955935143 --json conclusion --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/actions/jobs/163971159810 --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/commits/v2.0.0-rc.6 --jq .sha)" = 49e8bbb23244013477839a03a3b91a6aadfc3f59
+          cd arm
+          for f in RDC-Tools-2.0.0-rc.6-macos-arm64.{dmg,zip}; do
+            test -f "$f"
+            test -f "$f.sha256"
+            sha256sum -c "$f.sha256"
+          done
+          gh release upload v2.0.0-rc.6 RDC-Tools-2.0.0-rc.6-macos-arm64.{dmg,zip} RDC-Tools-2.0.0-rc.6-macos-arm64.{dmg,zip}.sha256
+          gh release edit v2.0.0-rc.6 --notes "Windows、Intel Mac、Apple Silicon 候选测试包。53项测试（Windows全部通过；Mac跳过1项Windows专属测试）、浏览器界面回归通过。Windows实机已确认升级复用官方额度授权并读到18%。账号独立登记、额度倒计时、手动GPT连接核验记录、明确选择本地连接、批量刷新及用户主动授权成功后回跳。GPT记录不是实时反向绑定检测，不自动轮换账号；外部维护连接受保护。物理Mac验收、真实第二账号切换及前台回跳仍待实机场景验证。截图使用匿名演示数据，候选版非稳定正式发行。"
+          gh release view v2.0.0-rc.6 --json assets,isPrerelease
