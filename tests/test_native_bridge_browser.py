@@ -45,12 +45,22 @@ class NativeBridgeBrowserTest(unittest.TestCase):
                     other_path="/settings/plugins-settings/plugin_other"
                     brand='<main><h1>Remote Desktop Commander</h1><section><h2>已连接的账户</h2><div>first@example.test</div><div>second@example.test</div><button>连接另一个账户</button></section></main>'
                     listing='<main><a href="'+other_path+'"><span>Other plugin</span></a><a href="'+urlsplit(GPT_URL).path+'"><span>Remote Desktop Commander</span><p>Use your computer from chat</p></a></main>'
+                    page_state={"login":False,"second":False}
+                    brand2='<main><h1>Remote Desktop Commander</h1><section><h2>Connected accounts</h2><div>another-gpt@example.test</div><button>Connect another account</button></section></main>'
                     def route_page(route):
                         path=urlsplit(route.request.url).path
-                        html=(brand if path==urlsplit(GPT_URL).path else listing if path==urlsplit(GPT_LIST_URL).path else '<main><h1>Other plugin</h1><section><h2>Connected accounts</h2><p>wrong@example.test</p><button>Connect another account</button></section></main>')
+                        if page_state["login"] and path==urlsplit(GPT_URL).path:
+                            return route.fulfill(status=302,headers={"location":"https://chatgpt.com/auth/login"})
+                        html=((brand2 if page_state["second"] else brand) if path==urlsplit(GPT_URL).path else listing if path==urlsplit(GPT_LIST_URL).path else '<main><h1>Other plugin</h1><section><h2>Connected accounts</h2><p>wrong@example.test</p><button>Connect another account</button></section></main>')
                         route.fulfill(body=html,content_type="text/html; charset=utf-8")
                     context.route("https://chatgpt.com/**",route_page)
                     tab=context.new_page()
+                    page_state["login"]=True
+                    tab.goto(direct)
+                    tab.wait_for_url("https://chatgpt.com/auth/login*")
+                    self.assertEqual(tab.locator("#rdc-tools-import-panel").count(),0)
+                    self.assertFalse(session.poll("page-qa")["helper_seen"])
+                    page_state["login"]=False
                     tab.goto(GPT_URL)
                     self.assertEqual(tab.locator("#rdc-tools-import-panel").count(),0)
                     self.assertFalse(session.poll("page-qa")["helper_seen"])
@@ -91,7 +101,19 @@ class NativeBridgeBrowserTest(unittest.TestCase):
                     panel.get_by_text("暂未找到唯一可用 RDC 设置链接",exact=False).wait_for()
                     self.assertTrue(session.poll("different-qa")["pending"])
                     self.assertEqual(panel.get_by_text("wrong@example.test").count(),0)
+                    # A different authenticated account fixture carries a completely separate list.
                     session.cancel("different-qa")
+                    session.open("new-gpt-qa")
+                    page_state["second"]=True
+                    tab.goto(session.url("new-gpt-qa","detail"))
+                    panel=tab.locator("#rdc-tools-import-panel")
+                    panel.get_by_role("button",name="读取当前 GPT 的 RDC 账号").click()
+                    panel.get_by_text("已识别 1 个邮箱",exact=False).wait_for()
+                    self.assertTrue(panel.get_by_text("another-gpt@example.test",exact=True).is_visible())
+                    self.assertEqual(panel.get_by_text("first@example.test",exact=True).count(),0)
+                    panel.get_by_role("button",name="确认并回到 RDC Tools").click()
+                    panel.get_by_text("已回传 1 个 RDC 账号",exact=False).wait_for()
+                    self.assertEqual(session.poll("new-gpt-qa")["text"],"RDC-CONNECTIONS-V1\nanother-gpt@example.test")
 
                 finally:
                     context.close();session.cancel()
