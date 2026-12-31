@@ -14,14 +14,19 @@ const i="11111111-1111-4111-8111-111111111111",j="22222222-2222-4222-8222-222222
 const devices=[{email:a,device_id:i,name:"Windows 工作电脑（演示）",is_active:true,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"},{email:b,device_id:j,name:"MacBook（演示）",is_active:false,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"}];
 const q=(email,remaining,stale=false)=>({official_ok:true,account_email:email,remaining_percent:remaining,plan:"",resets_at:"每月1日 08:00 (UTC+8)",fetched_at:"演示数据",stale,demo:true,reason:"演示额度，不是真实账户用量。"});
 let theme="system";window.frameThemes=[];
-window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;
+window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;window.removed=[];window.refreshedScope=null;
+const rec=(kind,key,label,protectedRecord=false,workspace="")=>({id:JSON.stringify([kind,key,workspace]),kind,key,label,protected:protectedRecord,workspace});
+const availableRecords=[rec("account",a,a,true),rec("account",b,b),rec("account",c,c),rec("device",a+"|"+i,"Windows / "+a,true),rec("device",b+"|"+j,"MacBook / "+b),rec("workspace","GPT 演示工作区","GPT 演示工作区"),rec("relation",b,"GPT 演示工作区 / "+b,false,"GPT 演示工作区")];
 window.pywebview={api:{
  get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.10"}),
  set_theme:async(mode)=>{theme=mode;return {ok:true}},
  sync_window_theme:async(mode)=>{window.frameThemes.push(mode);return {ok:true,supported:true,applied:true}},
  set_keepalive:async()=>{window.guideMutations++;return {ok:true}},
  get_overview:async()=>({runtime:{running:true,state:window.fixtureExternal?"external":"ready",external:window.fixtureExternal,managed:!window.fixtureExternal,email:a,device_id:i,proxy_ok:true,updated_at:"演示数据",data_dir:"独立测试数据"},device:{name:devices[0].name,device_id:i},quota:window.guideQuotaMode==="stale"?{...q(a,68,true),demo:false}:window.guideQuotaMode==="auth"?{account_email:a,auth_required:true}:q(a,68),usage:{by_day:{x:3,y:9}}}),
- get_devices:async()=>({devices}),
+ get_devices:async()=>({devices:devices.filter(d=>!window.removed.includes(rec("device",d.email+"|"+d.device_id,"").id)&&!window.removed.includes(rec("account",d.email,"").id))}),
+ get_record_catalog:async()=>({ok:true,records:availableRecords.filter(r=>!window.removed.includes(r.id)),removed:availableRecords.filter(r=>window.removed.includes(r.id))}),
+ archive_records:async(ids)=>{if(ids.some(id=>!availableRecords.some(r=>r.id===id&&!r.protected)))return {ok:false,error:"protected"};window.removed.push(...ids);return {ok:true}},
+ restore_records:async(ids)=>{window.removed=window.removed.filter(id=>!ids.includes(id));return {ok:true}},
  get_inventory:async()=>{
    const k="33333333-3333-4333-8333-333333333333",l="44444444-4444-4444-8444-444444444444";
    const route=(email,id,name,status,pct,quota_state,local=false,current=false)=>({key:email+"|"+id,email,device_id:id,name,status,quota_percent:pct,quota_state,local_credential:local,is_current_local:current,status_fetched_at:"2026-12-31T11:00:00Z",record_source:"official_list"});
@@ -32,7 +37,7 @@ window.pywebview={api:{
    if(window.fixtureGroup){const g=window.fixtureGroup,rs=rows.filter(d=>d.routes.some(r=>g.keys.includes(r.key))).flatMap(d=>d.routes);const remaining=rows.filter(d=>!d.routes.some(r=>g.keys.includes(r.key)));remaining.push({id:"group:demo",name:g.label,status:rs.some(r=>r.status==="online")?"online":"unknown",is_current_local:rs.some(r=>r.is_current_local),confirmed_group:true,routes:rs});rows.splice(0,rows.length,...remaining)}
    const ws=[{label:"GPT 演示工作区",latest:[a,b],historical:[c],checked_at:"2026-12-31T10:00:00Z"},{label:"第二 GPT（演示）",latest:[c],historical:[],checked_at:"2026-12-31T10:00:00Z"}];
    for(const [email,rec] of Object.entries(window.records))for(const it of rec.imports||[]){let x=ws.find(w=>w.label===it.label);if(!x){x={label:it.label,latest:[],historical:[],checked_at:it.checked_at};ws.push(x)}x.latest.push(email)}
-   return {ok:true,inventory:rows,workspaces:ws}
+   return {ok:true,inventory:rows.map(d=>({...d,routes:d.routes.filter(r=>!window.removed.includes(rec("device",r.key,"").id)&&!window.removed.includes(rec("account",r.email,"").id))})).filter(d=>d.routes.length),workspaces:ws.filter(w=>!window.removed.includes(rec("workspace",w.label,"").id)).map(w=>({...w,latest:w.latest.filter(e=>!window.removed.includes(rec("relation",e,"",false,w.label).id)&&!window.removed.includes(rec("account",e,"").id))}))}
  },
  group_inventory:async(keys,label,confirmed)=>{if(!confirmed||keys.length<2)return {ok:false,error:"请确认"};window.fixtureGroup={keys,label};return {ok:true,group_id:"group:demo"}},
  ungroup_inventory:async()=>{window.fixtureGroup=null;return {ok:true}},
@@ -48,11 +53,11 @@ window.pywebview={api:{
  preview_gpt_import:async(text)=>({ok:true,rows:text.split("\n").filter(x=>x.includes("@")).map(email=>({email,registered:[a,b,c,...window.registered].includes(email),previous_state:window.records[email]?.state||"unknown"}))}),
  import_gpt_connections:async(text,label,confirmed)=>{if(!confirmed)return {ok:false,error:"请确认"};let n=0;const rows=text.split("\n").filter(x=>x.includes("@"));for(const email of rows){if(![a,b,c,...window.registered].includes(email)){window.registered.push(email);n++}window.records[email]={...window.records[email],state:"verified_manual",checked_at:"2026-12-31T11:00:00Z",imports:[{label,checked_at:"2026-12-31T11:00:00Z"}]}}return {ok:true,count:rows.length,registered:n}},
 
- get_accounts:async()=>({accounts:[{email:a,devices:[devices[0]],bound:[devices[0]],quota:q(a,68)},{email:b,devices:[devices[1]],bound:[devices[1]],quota:q(b,19,true)},{email:c,devices:[],bound:[],quota:{official_ok:false,account_email:c,auth_required:true,reason:"尚未授权额度"}},...window.registered.map(email=>({email,devices:[],bound:[],quota:{official_ok:false,account_email:email,auth_required:true}}))].map(x=>({...x,gpt_connection:window.records[x.email]||{state:"unknown",label:""}}))}),
+ get_accounts:async()=>({accounts:[{email:a,devices:[devices[0]],bound:[devices[0]],quota:q(a,68)},{email:b,devices:[devices[1]],bound:[devices[1]],quota:q(b,19,true)},{email:c,devices:[],bound:[],quota:{official_ok:false,account_email:c,auth_required:true,reason:"尚未授权额度"}},...window.registered.map(email=>({email,devices:[],bound:[],quota:{official_ok:false,account_email:email,auth_required:true}}))].filter(x=>!window.removed.includes(rec("account",x.email,"").id)).map(x=>({...x,gpt_connection:window.records[x.email]||{state:"unknown",label:""}}))}),
  register_account:async(email)=>{window.registered.push(email);return {ok:true,email}},
  set_gpt_connection:async(email,state,label,confirmed)=>{if(state==="verified_manual"&&!confirmed)return {ok:false,error:"请先核对"};window.records[email]={state,label,checked_at:"2026-12-31T11:00:00Z"};return {ok:true}},
  activate_account:async(email,id)=>{window.switches.push([email,id]);return {ok:true}},
- refresh_all_quotas:async()=>{setTimeout(()=>window.__rdcOnQuotaBatchUpdate({total:3,done:3,ok:2,skipped:1,failed:0,finished:true}),50);return {ok:true,pending:true,total:3}},
+ refresh_all_quotas:async(scope)=>{window.refreshedScope=scope;setTimeout(()=>window.__rdcOnQuotaBatchUpdate({total:3,done:3,ok:2,skipped:1,failed:0,finished:true}),50);return {ok:true,pending:true,total:3}},
  get_logs:async()=>({file:"demo.log",lines:["[DEMO] 外部维护连接受保护。\n","[DEMO] 额度查询与远程连接分离。\n","[DEMO] 实际额度需要官方授权。\n"]}),
  refresh_quota:async()=>{window.guideMutations++;return {ok:true,mode:"pending"}},open_quota_login:async()=>{window.guideMutations++;return {ok:true,mode:"login"}}
 }};
@@ -121,10 +126,17 @@ with sync_playwright() as p:
     page.locator('#accountFilter').select_option('attention')
     assert page.locator('.account-row').count()==2
     page.locator('#accountFilter').select_option('all')
-    page.locator('#addAuth').click()
+    page.evaluate("window.fixtureExternal=false")
+    page.evaluate("refreshOverview()")
+    page.locator('.account-row').filter(has_text='new-demo@example.com').locator('[data-act=switch-account]').click()
+    assert page.locator('#authSelected').inner_text()=='new-demo@example.com'
+    assert not page.locator('#authAccountField').is_visible()
+    assert not page.locator('#authDeviceField').is_visible()
     page.locator('#authModal').wait_for(state='visible')
     page.screenshot(path=OUT/'RDC-RC10-05-Authorization-light.png',full_page=True)
     page.locator('#closeAuth').click()
+    page.evaluate('window.fixtureExternal=true')
+    page.evaluate('refreshOverview()')
    if view=='Settings':
     page.locator('#themeDark').click()
     assert page.locator('html').get_attribute('data-theme')=='dark'
@@ -134,8 +146,8 @@ with sync_playwright() as p:
     page.locator('#themeSystem').click()
     page.wait_for_function("window.frameThemes.at(-1)===(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')")
    assert not errors, errors
-  assert page.locator('#workspaceSelect option[value=""]').text_content()=='全部记录（未选 GPT）'
-  assert page.locator('#workspaceSelect').get_attribute('title')=='全部记录（未选 GPT）'
+  assert page.locator('#workspaceSelect option[value=""]').text_content()=='全部账号'
+  assert page.locator('#workspaceSelect').get_attribute('title')=='全部账号'
   # Open real guide and verify status, focus, exact navigation, no state-changing action.
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
@@ -143,7 +155,7 @@ with sync_playwright() as p:
   assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.10'
   assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.10'
   assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
-  assert page.locator('#guideState-account').inner_text()=='已识别当前 RDC 账号'
+  assert page.locator('#guideState-account').inner_text()=='已添加'
   assert page.locator('#guideState-device').inner_text()=='本机已授权'
   assert page.locator('#guideState-keepalive').inner_text()=='本工具无法管理此连接'
   assert page.locator('#guideState-quota').inner_text()=='演示数据'
@@ -163,7 +175,7 @@ with sync_playwright() as p:
    assert not page.locator('#guideModal').is_visible()
    assert page.locator('#page'+target).is_visible()
    assert page.locator('#'+focus).evaluate("(e)=>document.activeElement===e"), (key,focus)
-  for mode,state,focus in [('stale','上次查询的额度','btnQuotaRefresh'),('auth','尚未授权查询额度','btnQuotaLogin')]:
+  for mode,state,focus in [('stale','待刷新','btnQuotaRefresh'),('auth','需额度授权','btnQuotaLogin')]:
    page.evaluate("(mode)=>{window.guideQuotaMode=mode}",mode)
    page.evaluate("refreshOverview()")
    page.locator('#guideToggle').click()
@@ -176,19 +188,21 @@ with sync_playwright() as p:
   if color=='light' and w==1180:
    page.locator('#navOverview').click()
    assert page.locator('#openLocalSwitch').is_disabled()
-   assert "不是由本工具启动" in page.locator('#localSwitchHint').inner_text()
+   assert "请在原 RDC 程序中停止连接" in page.locator('#localSwitchHint').inner_text()
    page.locator('#workspaceSelect').select_option('GPT 演示工作区')
    assert 'GPT 演示工作区' in page.locator('#gptSummary').inner_text()
    page.locator('#navAccounts').click()
-   assert 'GPT「GPT 演示工作区」上次读取时已连接' in page.locator('#connections').inner_text()
+   assert '已关联：GPT 演示工作区' in page.locator('#connections').inner_text()
+   assert page.locator('.account-row').count()==2
    page.locator('#navRelations').click()
    assert page.locator('#pageAccounts').is_visible()
    assert page.locator('#navAccounts').get_attribute('aria-selected')=='true'
-   assert page.locator('#workspaceDetail').inner_text().find('本次导入')>=0
-   assert '上次导入，本次未核对' in page.locator('#workspaceDetail').inner_text()
+   assert page.locator('#workspaceDetail').inner_text().find('关联账号')>=0
+   assert '历史关联' in page.locator('#workspaceDetail').inner_text()
    page.locator('#navAccountList').click()
    assert page.locator('#connections').is_visible()
    page.locator('#navDevices').click()
+   page.locator('#deviceScope').select_option('all')
    assert page.locator('#deviceInventoryList .inventory-card').count()==4
    page.locator('#deviceScope').select_option('remote')
    assert page.locator('#deviceInventoryList .inventory-card').count()==3
@@ -199,7 +213,7 @@ with sync_playwright() as p:
    assert page.locator('#deviceInventoryList .inventory-card').count()==1
    page.locator('#deviceScope').select_option('all')
    page.locator('#deviceSearch').fill('')
-   page.locator('#deviceInventoryList .inventory-card').filter(has_text='官方显示在线').filter(has_text='MacBook').click()
+   page.locator('#deviceInventoryList .inventory-card').filter(has_text='在线').filter(has_text='MacBook').click()
    assert page.locator('#deviceInventoryDetail [data-op=command]').count()==1
    page.locator('#deviceInventoryDetail [data-op=command]').click()
    assert page.locator('#routePrompt').is_visible()
@@ -219,7 +233,8 @@ with sync_playwright() as p:
    page.screenshot(path=OUT/'RDC-RC10-13-Device-group-light.png',full_page=True)
    page.locator('#navAccounts').click()
    page.locator('#workspaceSelect').select_option('')
-   page.locator('button[data-act=gpt-record]').first.click()
+   page.locator('button[data-act=toggle-devices]').first.click()
+   page.locator('button[data-act=manual-gpt]:visible').first.click()
    assert page.locator('#gptModal').is_visible()
    page.locator('#gptState').select_option('verified_manual')
    assert page.locator('#gptConfirmRow').is_visible()
@@ -231,7 +246,7 @@ with sync_playwright() as p:
    page.screenshot(path=OUT/'RDC-RC10-08-GPT-connection-light.png',full_page=True)
    page.locator('#saveGpt').click()
    page.locator('#gptModal').wait_for(state='hidden')
-   assert page.locator('#connections').inner_text().count('已手动确认 GPT 关联')==1
+   assert page.evaluate('window.records["demo@example.com"].state')=='verified_manual'
    page.locator('#addAccount').click()
    page.locator('#registerEmail').fill('extra-demo@example.com')
    page.screenshot(path=OUT/'RDC-RC10-09-Register-account-light.png',full_page=True)
@@ -288,10 +303,29 @@ with sync_playwright() as p:
    page.on("dialog",lambda dialog: dialog.accept())
    page.locator('#navOverview').click()
    page.locator('#openLocalSwitch').click()
-   assert '当前接入 RDC：demo@example.com' in page.locator('#opBody').inner_text()
-   page.locator('[data-switch-target="mac-demo@example.com"]').click()
+   assert '当前：demo@example.com' in page.locator('#opBody').inner_text()
+   page.locator('[data-use-email="mac-demo@example.com"]').click()
    page.wait_for_function('window.switches.length===1')
    assert page.evaluate('window.switches[0]')==['mac-demo@example.com','22222222-2222-4222-8222-222222222222']
+   # Removal from the real UI: current account protected, batch apply, persistent fixture, restore.
+   page.locator('#navAccounts').click()
+   page.locator('#workspaceSelect').select_option('')
+   page.locator('#accountSearch').fill('')
+   page.locator('#manageAccounts').click()
+   assert page.locator('#opModal').is_visible()
+   assert page.locator('.record-choice:disabled').count()==1
+   page.locator('.op-route').filter(has_text='new-demo@example.com').locator('input').check()
+   page.screenshot(path=OUT/'RDC-RC13-Record-management-light.png',full_page=True)
+   page.locator('#recordApply').click()
+   page.locator('#opModal').wait_for(state='hidden')
+   assert page.locator('.account-row').filter(has_text='new-demo@example.com').count()==0
+   page.locator('#navSettings').click()
+   page.locator('#restoreRecords').click()
+   page.locator('.record-choice').first.check()
+   page.locator('#recordApply').click()
+   page.locator('#opModal').wait_for(state='hidden')
+   page.locator('#navAccounts').click()
+   assert page.locator('.account-row').filter(has_text='new-demo@example.com').count()==1
    assert not errors, errors
   print('PASS' ,color,size,'6 navigation panels, no horizontal overflow, account grouping, independent quota states, device guard, theme, no page errors',flush=True)
   page.close()

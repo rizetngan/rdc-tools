@@ -24,6 +24,8 @@ from rdc_connections import ConnectionRecords
 from rdc_gpt_import import apply_connection_list, preview_connection_list
 from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
 from rdc_inventory import DeviceGroups, build_inventory, workspaces
+from rdc_archive import RecordArchive, catalog, visible_snapshot, record_id
+from rdc_gpt_import import parse_connection_list
 from rdc_focus import bring_back, should_return
 from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme
 from rdc_native_import import (NativeImportSession, supported as native_import_supported,
@@ -87,10 +89,27 @@ class Api:
         return {"ok": True}
 
     def get_devices(self):
-        return {"devices": self._core.scan_devices()}
+        return {"devices": self._app.visible_records()[1]}
 
     def get_inventory(self):
         return self._app.inventory_snapshot()
+
+    def get_record_catalog(self):
+        return {"ok": True, **self._app.record_catalog()}
+
+    def archive_records(self, ids):
+        try:
+            self._app.archive.archive(ids, self._app.record_catalog()["records"])
+            return {"ok": True}
+        except (ValueError, OSError, TypeError) as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def restore_records(self, ids):
+        try:
+            self._app.archive.restore(ids)
+            return {"ok": True}
+        except (ValueError, OSError, TypeError) as exc:
+            return {"ok": False, "error": str(exc)}
 
     def group_inventory(self, keys, label, confirmed=False):
         try:
@@ -169,7 +188,11 @@ class Api:
         return self._core.activate_account(email, device_id)
 
     def register_account(self, email: str):
-        return self._core.register_account(email)
+        result = self._core.register_account(email)
+        if result.get("ok"):
+            try:self._app.archive.reinstate([record_id("account",result["email"])])
+            except (OSError, ValueError):return {"ok":False,"error":"账号已登记，恢复显示失败，请在已移除记录中恢复"}
+        return result
 
     def set_gpt_connection(self, email: str, state: str, label="", confirmed=False):
         if not email:
@@ -278,16 +301,20 @@ class Api:
 
     def preview_gpt_import(self, text):
         try:
-            known = [row.get("email") for row in self._app.quota_accounts()]
+            known = [row.get("email") for row in self._app.all_quota_accounts()]
             return {"ok": True, "rows": preview_connection_list(text, known, self._app.connections)}
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
 
     def import_gpt_connections(self, text, label, confirmed=False):
         try:
-            known = [row.get("email") for row in self._app.quota_accounts()]
-            return apply_connection_list(text, known, self._core.register_account,
-                                         self._app.connections, label, confirmed)
+            known = [row.get("email") for row in self._app.all_quota_accounts()]
+            result = apply_connection_list(text, known, self._core.register_account,
+                                           self._app.connections, label, confirmed)
+            emails = parse_connection_list(text)
+            self._app.archive.reinstate([record_id("workspace",label.strip())]+
+                 [record_id("account",e) for e in emails]+[record_id("relation",e,label.strip()) for e in emails])
+            return result
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
         except OSError:
@@ -309,14 +336,30 @@ class Api:
     def delete_account(self, email: str):
         result = self._core.delete_account(email)
         if result.get("ok"):
-            try:
-                self._app.connections.forget(email)
-            except (ValueError, OSError):
-                return {**result, "warning": "账号档案已删除；本地 GPT 连接记录清理未确认。"}
+            warnings=[]
+            try:self._app.connections.forget(email)
+            except (ValueError, OSError):warnings.append("GPT 关联记录清理失败")
+            try:self._core.quota.forget(email)
+            except Exception:warnings.append("额度授权清理失败")
+            if warnings:return {**result,"warning":"本地账号已删除；"+"、".join(warnings)}
         return result
 
-    def delete_device(self, device_id: str):
-        return self._core.delete_device(device_id)
+    def delete_device(self, device_id: str, expired=False):
+        # This deletes only the locally stored record. Keep the official inventory
+        # hidden if it still contains the old device, without implying revocation.
+        rows=self._core.scan_devices()
+        row=next((r for r in rows if r.get("device_id")==device_id),None)
+        if not row:return {"ok":False,"error":"设备记录不存在"}
+        result=self._core.delete_device(device_id, allow_expired=True) if expired is True else self._core.delete_device(device_id)
+        if result.get("ok"):
+            try:
+                known=self._app.record_catalog()["records"]
+                key=(row.get("email") or "@unassigned").casefold()+"|"+device_id.lower()
+                target=next((r for r in known if r["kind"]=="device" and r["key"]==key and not r["protected"]),None)
+                if target:self._app.archive.archive([target["id"]],known)
+            except (ValueError,OSError):
+                return {**result,"warning":"本地记录已删除；官方记录仍可能显示，可手动移除显示"}
+        return result
 
     # ---------------------------------------------------------- 授权
 
@@ -324,15 +367,18 @@ class Api:
         if not account_email:
             return {"ok": False, "error": "请先明确选择本次要授权本机的 RDC 账号。未登记的邮箱请先添加 RDC 账号。"}
         did = device_id or None
-        if did and self._core.devices.get(did, {}).get("status") == "authorized":
-            owner = self._core.devices[did].get("email", "其他账号")
-            return {"ok": False, "error": f"该设备已归 {owner} 接管，请先解除授权"}
-        if account_email:
-            acc = self._core.accounts.get(account_email, {})
-            bound = [d for d in acc.get("devices", []) if self._core.devices.get(d, {}).get("status") == "authorized"]
-            if bound:
-                names = ", ".join(self._core.devices[b].get("name", b[:8]) for b in bound)
-                return {"ok": False, "error": f"{account_email} 已绑定设备 {names}，请切换设备或先解除授权"}
+        rows = self._core.scan_devices()
+        selected = next((d for d in rows if d.get("device_id") == did),None)
+        wanted = str(account_email).casefold()
+        if did and selected is None:
+            return {"ok":False,"error":"设备记录不存在，请刷新"}
+        if selected and selected.get("status") == "authorized":
+            if (selected.get("email","").casefold()!=wanted or selected.get("token_state")!="expired" or selected.get("is_active")):
+                return {"ok":False,"error":"请选择同一账号下未使用的过期设备进行重新授权"}
+        bound = [d for d in rows if d.get("email","").casefold()==wanted and d.get("status")=="authorized"]
+        if bound and not (selected and selected in bound and selected.get("token_state")=="expired" and not selected.get("is_active") and
+                          all(d.get("token_state")=="expired" and not d.get("is_active") for d in bound)):
+            return {"ok":False,"error":"此账号已有本机授权，请使用现有授权或解除后再试"}
         res = self._core.start_auth(did, account_email or None)
         if res.get("ok"):
             self._app.launch_auth_poller(res["auth_id"], did, account_email or None)
@@ -376,8 +422,8 @@ class Api:
     def refresh_quota(self, email=None):
         return self._app.launch_quota_refresh(interactive=False, email=email)
 
-    def refresh_all_quotas(self):
-        return self._app.launch_all_quotas()
+    def refresh_all_quotas(self, emails=None):
+        return self._app.launch_all_quotas(emails)
 
     def forget_quota(self, email=None):
         email = self._app.allowed_quota_account(email)
@@ -419,6 +465,7 @@ class RDCApp:
         self._tray_ready = False
         self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
         self.device_groups = DeviceGroups(self.core.data_dir / "device-groups.json")
+        self.archive = RecordArchive(self.core.data_dir / "removed-records.json")
         self.api = Api(self)
         self.window: webview.Window | None = None
         self.tray: pystray.Icon | None = None
@@ -456,7 +503,7 @@ class RDCApp:
             pass
 
     # ---------------------------------------------------------- 官方 MCP OAuth quota
-    def quota_accounts(self):
+    def all_quota_accounts(self):
         """Return registered account metadata plus safe cached values, including external current account."""
         rows = [dict(a) for a in self.core.scan_accounts()]
         current = self.core.current_email()
@@ -470,14 +517,51 @@ class RDCApp:
             row["is_current"] = bool(current and email.casefold() == current.casefold())
         return rows
 
-    def inventory_snapshot(self):
-        rows = self.quota_accounts()
+    def _unfiltered_records(self):
+        rows = self.all_quota_accounts()
         local = self.core.scan_devices()
-        overview = self.core.overview()
-        runtime = dict(overview.get("runtime", {}))
-        runtime["device_name"] = (overview.get("device") or {}).get("name", "")
-        return {"ok": True, "inventory": build_inventory(rows, local, runtime, self.device_groups.snapshot()),
-                "workspaces": workspaces(rows)}
+        runtime_fn = getattr(self.core, "runtime_status", None)
+        if callable(runtime_fn):
+            runtime = dict(runtime_fn())
+            runtime["device_name"] = self.core.devices.get(runtime.get("device_id"),{}).get("name","")
+        else:
+            overview = self.core.overview()
+            runtime = dict(overview.get("runtime", {}))
+            runtime["device_name"] = (overview.get("device") or {}).get("name", "")
+        # A fresh active local record is stronger than a lagging runtime snapshot.
+        active = next((d for d in local if d.get("is_active")),None)
+        runtime["email"] = self.core.current_email() or runtime.get("email","")
+        if active:runtime["device_id"] = active["device_id"]
+        inv = build_inventory(rows, local, runtime, self.device_groups.snapshot())
+        return rows, local, inv, workspaces(rows), runtime
+
+    def visible_records(self):
+        rows, local, inv, ws, runtime = self._unfiltered_records()
+        return visible_snapshot(rows, local, inv, ws, self.archive.snapshot(),
+                                runtime.get("email"), runtime.get("device_id"))
+
+    def quota_accounts(self):
+        return self.visible_records()[0]
+
+    def inventory_snapshot(self):
+        _, _, inv, ws = self.visible_records()
+        return {"ok": True, "inventory": inv, "workspaces": ws}
+
+    def record_catalog(self):
+        rows, _, inv, ws, runtime = self._unfiltered_records()
+        records = catalog(rows, inv, ws, runtime.get("email"), runtime.get("device_id"))
+        archived = self.archive.snapshot()
+        def shown(r):
+            if r["protected"]:return True
+            if r["id"] in archived:return False
+            if r["kind"]=="relation":
+                if record_id("workspace",r["workspace"]) in archived or record_id("account",r["key"]) in archived:return False
+            elif r["kind"]=="device":
+                email=r["key"].split("|",1)[0]
+                if email!="@unassigned" and record_id("account",email) in archived:return False
+            return True
+        return {"records": [r for r in records if shown(r)],
+                "removed": list(archived.values())}
 
     def allowed_quota_account(self, email=None):
         target = email or self.core.current_email()
@@ -510,11 +594,16 @@ class RDCApp:
         threading.Thread(target=work, daemon=True, name="quota-refresh").start()
         return {"ok": True, "pending": True, "account_email": email}
 
-    def launch_all_quotas(self):
+    def launch_all_quotas(self, emails=None):
         if not self._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "已有额度刷新或授权正在进行。"}
         try:
             targets = list(dict.fromkeys(row.get("email", "") for row in self.quota_accounts() if row.get("email")))
+            if emails is not None:
+                if not isinstance(emails,list) or any(not isinstance(e,str) for e in emails):
+                    raise ValueError("选择的账号无效")
+                wanted={e.casefold() for e in emails}
+                targets=[e for e in targets if e.casefold() in wanted]
         except Exception:
             self._quota_thread_lock.release()
             return {"ok": False, "error": "账号档案暂不可读。"}

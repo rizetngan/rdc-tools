@@ -449,8 +449,10 @@ class RDCore:
                         best_state = "valid"
                     elif "expiring" in states:
                         best_state = "expiring"
-                    else:
+                    elif all(state == "expired" for state in states):
                         best_state = "expired"
+                    else:
+                        best_state = "unknown"
                 result.append({
                     "email": email,
                     "user_id": acc.get("user_id", ""),
@@ -490,6 +492,8 @@ class RDCore:
         acc = self.accounts.get(email)
         if not acc:
             return {"ok": False, "error": "账号不存在"}
+        if str(self.current_email() or "").casefold() == str(email).casefold():
+            return {"ok": False, "error": "本机正在使用此账号，不能删除"}
         bound = [d for d in acc.get("devices", []) if self.devices.get(d, {}).get("status") == "authorized"]
         if bound:
             return {"ok": False, "error": f"该账号仍绑定 {len(bound)} 台设备，请先解除授权"}
@@ -503,14 +507,16 @@ class RDCore:
         return {"ok": True}
 
     @_serialized
-    def delete_device(self, device_id: str) -> dict:
+    def delete_device(self, device_id: str, allow_expired=False) -> dict:
         dev = self.devices.get(device_id)
         if not dev:
             return {"ok": False, "error": "设备不存在"}
         if device_id == (self.current_credential() or {}).get("deviceId"):
             return {"ok": False, "error": "当前生效设备不能删除，请先切换"}
         if dev.get("status") == "authorized":
-            return {"ok": False, "error": "已授权设备不能删除，请先解除授权"}
+            row = next((d for d in self.scan_devices() if d.get("device_id")==device_id),None)
+            if allow_expired is not True or not row or row.get("token_state")!="expired":
+                return {"ok": False, "error": "有效授权不能直接删除；可先移除显示或解除授权"}
         email = dev.get("email")
         if email in self.accounts:
             self.accounts[email]["devices"] = [

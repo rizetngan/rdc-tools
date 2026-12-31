@@ -5,7 +5,7 @@ on:
       version:
         required: true
         description: Package version
-        default: '2.0.0-rc.12'
+        default: '2.0.0-rc.13'
   push:
     branches: [main, "qa/**", "release/**"]
   pull_request:
@@ -53,7 +53,7 @@ jobs:
           }
       - name: Build native archive
         env:
-          VERSION: ${{ inputs.version || '2.0.0-rc.12' }}
+          VERSION: ${{ inputs.version || '2.0.0-rc.13' }}
         run: python packaging/build.py --version "$VERSION"
         shell: bash
       - uses: actions/upload-artifact@v4
