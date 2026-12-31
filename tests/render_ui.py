@@ -80,7 +80,8 @@ with sync_playwright() as p:
   assert page.locator('#guideModal').is_visible()
   assert page.locator('.guide-row').count()==7
   assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.4'
-  assert page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return new Set(ids).size===ids.length})()")
+  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.4'
+  assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
   assert page.locator('#guideState-account').inner_text()=='外部账号'
   assert page.locator('#guideState-device').inner_text()=='外部托管'
   assert page.locator('#guideState-keepalive').inner_text()=='外部托管'
