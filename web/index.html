@@ -250,8 +250,8 @@ const onlineLabel=s=>s==='online'?invBadge('在线已核实','ok'):s==='offline'
 const routeQuota=r=>r.quota_percent===null||r.quota_percent===undefined?'未读取':r.quota_percent+'% 剩余'+(r.quota_state==='historical'?' · 历史':'');
 function renderWorkspacePicker(){
  if(workspaceScope&&!workspaceRecords.some(g=>g.label===workspaceScope))workspaceScope='';
- const picker=$('workspaceSelect');picker.innerHTML='<option value="">全部记录 / 未指定 GPT</option>'+workspaceRecords.map(x=>'<option value="'+esc(x.label)+'">'+esc(x.label)+'</option>').join('');
- picker.value=workspaceScope;
+ const picker=$('workspaceSelect');picker.innerHTML='<option value="">全部 / 未指定</option>'+workspaceRecords.map(x=>'<option value="'+esc(x.label)+'">'+esc(x.label)+'</option>').join('');
+ picker.value=workspaceScope;picker.title=workspaceScope||'全部 / 未指定';
 }
 function invCard(d,mini=false){
  const eligible=d.routes.filter(r=>linkedLatest(r.email)),usable=d.routes.filter(r=>!routeIssue(r));

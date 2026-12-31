@@ -98,6 +98,8 @@ with sync_playwright() as p:
     assert page.locator('html').get_attribute('data-theme')=='dark'
     page.locator('#themeSystem').click()
    assert not errors, errors
+  assert page.locator('#workspaceSelect option[value=""]').text_content()=='全部 / 未指定'
+  assert page.locator('#workspaceSelect').get_attribute('title')=='全部 / 未指定'
   # Open real guide and verify status, focus, exact navigation, no state-changing action.
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
