@@ -253,6 +253,8 @@ class Api:
     # ---------------------------------------------------------- 授权
 
     def begin_auth(self, device_id: str = "", account_email: str = ""):
+        if not account_email:
+            return {"ok": False, "error": "请先明确选择本次要授权本机的 RDC 账号。未登记的邮箱请先添加 RDC 账号。"}
         did = device_id or None
         if did and self._core.devices.get(did, {}).get("status") == "authorized":
             owner = self._core.devices[did].get("email", "其他账号")
