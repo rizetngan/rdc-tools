@@ -19,10 +19,12 @@ import time
 ROOT=Path(__file__).resolve().parents[1]
 PATH="/settings/plugins-settings/plugin_asdk_app_6a057d268ebc81919918d37eec718425"
 TITLE="RDC UIA fixture"
+EXPECTED=["one@example.test","two@example.test"]+[f"user{i}@example.test" for i in range(3,10)]
+ROWS="".join(f'<div role="listitem"><span>{email}</span><span>{"Primary" if i==0 else "Personal" if i%3==0 else ""}</span></div>'
+             for i,email in enumerate(EXPECTED))
 HTML=f"""<!doctype html><meta charset=utf-8><title>{TITLE}</title><style>span{{display:block}}</style>
-<nav>other@example.test</nav><main><h1>Remote Desktop Commander</h1>
-<h2>Connected accounts</h2><div role=list><div role=listitem><span>one@example.test</span><span>Primary</span></div>
-<div role=listitem><span>two@example.test</span></div></div>
+<nav>other@example.test</nav><main><div>Remote Desktop Commander</div><h1>Remote Desktop Commander</h1>
+<h2>Connected accounts</h2><div role=list>{ROWS}</div>
 <button>Connect another account</button><p>ignore@example.test</p></main>"""
 class Handler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
@@ -79,7 +81,7 @@ def overlay_click(overlay,flow,expected_hwnd):
                     assert u.GetForegroundWindow()==expected_hwnd,"overlay stole foreground"
                     raw,_=p.communicate(timeout=20)
                     result=json.loads(raw.decode("utf-8-sig"))
-                    assert result.get("ok") and result.get("emails")==["one@example.test","two@example.test"],result
+                    assert result.get("ok") and result.get("emails")==EXPECTED,result
                     return
             time.sleep(.2)
         raise RuntimeError("overlay button not visible")
@@ -124,6 +126,14 @@ def main():
             try:
                 path=browser_path(name)
                 if name=="firefox":
+                    # Test-only fresh profile: disable first-run welcome page
+                    # and default-browser prompt. No user profile or consent
+                    # setting is changed; actual legal/onboarding dialogs fail closed.
+                    (profile/"user.js").write_text(
+                        'user_pref("browser.aboutwelcome.enabled", false);\n'
+                        'user_pref("browser.shell.checkDefaultBrowser", false);\n'
+                        'user_pref("browser.startup.homepage_override.mstone", "ignore");\n',
+                        encoding="utf-8")
                     args=[str(path),"-no-remote","-profile",str(profile),"-new-window",url]
                 else:
                     args=[str(path),"--user-data-dir="+str(profile),"--no-first-run","--no-default-browser-check","--new-window",url]
@@ -137,7 +147,7 @@ def main():
                     if out.get("ok"): break
                     print(name+" fixture diagnostics: "+r.stderr.decode("utf-8",errors="replace")[-12000:])
                     time.sleep(1.2)
-                if not (out and out.get("ok") and out.get("browser")==name and out.get("emails")==["one@example.test","two@example.test"]):
+                if not (out and out.get("ok") and out.get("browser")==name and out.get("emails")==EXPECTED):
                     print(name+" fixture diagnostics: "+r.stderr.decode("utf-8",errors="replace")[-12000:])
                     raise AssertionError(out)
                 overlay_click(overlay,flow,hwnd)

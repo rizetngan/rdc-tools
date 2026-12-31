@@ -157,9 +157,26 @@ internal static class ReadRdc {
             }
             last = name;
         }
+        static bool HintMatches(string hint,string email) {
+            int at=hint.IndexOf(email,StringComparison.OrdinalIgnoreCase);
+            while(at>=0) {
+                // An email cannot begin midway through another local part.
+                bool left=at==0 || !"abcdefghijklmnopqrstuvwxyz0123456789.!#$%&'*+?^_`{|}~-".Contains(hint[at-1].ToString());
+                int end=at+email.Length; string suffix=hint.Substring(end);
+                bool right=suffix.Length==0 || !Regex.IsMatch(suffix,@"^[a-z0-9.-]") ||
+                    suffix.StartsWith("primary") || suffix.StartsWith("personal");
+                if(left&&right)return true;
+                at=hint.IndexOf(email,at+1,StringComparison.OrdinalIgnoreCase);
+            }
+            return false;
+        }
+        public bool CoversHints(string[] candidate) {
+            return !failed && starts==1 && ends==1 && candidate!=null &&
+                aggregateHints.All(h=>candidate.Any(e=>HintMatches(h,e)));
+        }
         public string[] Finish() {
-            return !failed && titles > 0 && starts == 1 && ends == 1 && values.Count > 0 &&
-                aggregateHints.All(h=>values.Any(e=>h.Contains(e))) ? values.ToArray() : null;
+            var candidate=values.ToArray();
+            return titles>0 && candidate.Length>0 && CoversHints(candidate)?candidate:null;
         }
     }
     static TextPatternRange SingleText(TextPatternRange whole, IEnumerable<string> names) {
@@ -255,8 +272,8 @@ internal static class ReadRdc {
         // concatenated accessible name. Prefer complete text range; compare
         // against any atomic labels we did find.
         var text=BoundedText(target);
-        if(text!=null && (atomic==null||atomic.All(e=>text.Contains(e))))return text;
-        return atomic;
+        if(text!=null && parser.CoversHints(text) && (atomic==null||atomic.All(e=>text.Contains(e))))return text;
+        return text==null?atomic:null;
     }
     [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr hwnd,uint id,ref Guid iid,[MarshalAs(UnmanagedType.Interface)]out IAccessible accessible);
     [DllImport("oleacc.dll")] static extern int AccessibleChildren(IAccessible container,int start,int count,[Out,MarshalAs(UnmanagedType.LPArray,SizeParamIndex=2)]object[] children,out int obtained);
@@ -362,6 +379,11 @@ internal static class ReadRdc {
         atomic.Feed("one@example.testPrimary",false);atomic.Feed("one@example.test",true);
         atomic.Feed("two@example.test",true);atomic.Feed("Connect another account",false);
         Assert(atomic.Finish().SequenceEqual(new[]{"one@example.test","two@example.test"}));
+        var partial=new ListParser();partial.Feed("Remote Desktop Commander",false);partial.Feed("Connected accounts",false);
+        partial.Feed("one@example.testPrimary",false);partial.Feed("two@example.test",false);partial.Feed("Connect another account",false);
+        Assert(!partial.CoversHints(new[]{"e@example.test","two@example.test"}));
+        Assert(!partial.CoversHints(new[]{"one@example.test"}));
+        Assert(partial.CoversHints(new[]{"one@example.test","two@example.test"}));
         Assert(ParseFixture("Remote Desktop Commander","Connected accounts","Connect another account")==null);
         Assert(ParseFixture("Remote Desktop Commander","Connected accounts","one@example.test")==null);
         Assert(ParseFixture("other plugin","Connected accounts","one@example.test","Connect another account")==null);
