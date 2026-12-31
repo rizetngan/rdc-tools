@@ -452,7 +452,7 @@ async function beginGptBridge(target="detail"){
  try{const r=check(await api().begin_gpt_bridge(requestId,target));if(epoch!==bridgeEpoch){await api().cancel_gpt_bridge(requestId);return}txt('bridgeStatus','等待浏览器助手。页面未出现导入提示时，先确认已登录；安装助手后重新打开详情，或定位插件。');bridgeTimer=setTimeout(()=>pollGptBridge(epoch),700)}
  catch(e){if(epoch!==bridgeEpoch)return;await cancelGptBridge(false);txt('bridgeStatus',e.message)}
 }
-async function reopenGpt(target){if(!bridgePending)return beginGptBridge(target);try{check(await api().reopen_gpt_bridge(bridgeRequestId,target));txt('bridgeStatus','已重新打开官方页面；确认正确 GPT 账号与工作区后读取。')}catch(e){await cancelGptBridge(false);txt('bridgeStatus',e.message)}}
+async function reopenGpt(target){if(bridgePending)await cancelGptBridge(false);return beginGptBridge(target)}
 async function openHelperFolder(){try{const r=check(await api().open_gpt_helper());txt('helperFolder',r.path||'已打开助手文件夹。')}catch(e){txt('helperFolder',e.message)}}
 async function pollGptBridge(epoch){
  if(!bridgePending||epoch!==bridgeEpoch)return;

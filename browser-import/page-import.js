@@ -1,11 +1,11 @@
 'use strict';
 (()=> {
- let host=null,flow=null,nonce=null,confirmed=null,debounce=0,dismissedFlow=null;
- function remove(){host?.remove();host=null;nonce=null;confirmed=null;flow=null}
+ let host=null,flow=null,nonce=null,confirmed=null,debounce=0,dismissedFlow=null,refreshAction=null,observer=null;
+ function remove(){host?.remove();host=null;nonce=null;confirmed=null;flow=null;refreshAction=null}
  function node(tag,text,css=''){const el=document.createElement(tag);el.textContent=text||'';el.style.cssText=css;return el}
  function show(){
-  const next=rdcFlow();if(!next){remove();return}
-  if(host&&flow===next&&host.isConnected)return;
+  const next=rdcFlow();if(!next){remove();observer?.disconnect();observer=null;return}if(!observer){observer=new MutationObserver(()=>schedule());observer.observe(document.documentElement,{subtree:true,childList:true})}
+  if(host&&flow===next&&host.isConnected){refreshAction?.();return;}
   remove();flow=next;
   host=node('div','','position:fixed;top:76px;right:24px;z-index:2147483646;max-width:min(400px,85vw);');host.id='rdc-tools-import-panel';
   const shadow=host.attachShadow({mode:'open'}),box=node('section','','font:14px/1.55 system-ui,sans-serif;background:#fff;color:#182437;border:1px solid #a4b9e3;border-radius:14px;padding:16px;box-shadow:0 10px 35px #0004;');shadow.append(box);
@@ -20,10 +20,9 @@
   document.documentElement.append(host);
   chrome.runtime.sendMessage({kind:'probe',flow:next}).then(r=>{
    if(flow!==next||!host)return;
-   if(!r?.ok){status.textContent='未检测到本机有效导入。请从 RDC Tools 重新打开；若已登录，可在插件设置重试。';return}
+   if(!r?.ok){status.textContent='未检测到本机有效导入。请从 RDC Tools 重新打开；若已登录，可在插件设置重试。'+(r?.error?'（'+r.error+'）':'');return}
    nonce=r.nonce;action.disabled=false;
-   if(rdcDetailVisible()){action.textContent='读取当前 GPT 的 RDC 账号';status.textContent='请先确认浏览器中当前 GPT 账号及工作区是目标对象。点击读取后才会收集本页显示的 RDC 邮箱。'}
-   else {action.textContent='定位 RDC 详情页';status.textContent='若已登录，将从当前插件设置寻找 Remote Desktop Commander；若未连接或工作区不可用，请切换到正确账号后重试。'}
+   refreshAction=()=>{if(!nonce||confirmed)return;const detail=rdcDetailVisible();const label=detail?'读取当前 GPT 的 RDC 账号':'定位 RDC 详情页';if(action.textContent===label&&status.textContent!=='正在确认本机导入请求…'&&status.textContent!=='')return;action.textContent=label;status.textContent=detail?'请先确认浏览器中当前 GPT 账号及工作区是目标对象。点击读取后才会收集本页显示的 RDC 邮箱。':'若已登录，将从当前插件设置寻找 Remote Desktop Commander；若未连接或工作区不可用，请切换到正确账号后重试。'};refreshAction();
   }).catch(()=>{status.textContent='浏览器助手无法连接本机程序，请确认已安装完整软件并重试。'});
   action.onclick=e=>{
    if(!e.isTrusted||!nonce||rdcFlow()!==next)return;
@@ -47,5 +46,5 @@
  function schedule(){clearTimeout(debounce);debounce=setTimeout(show,200)}
  window.addEventListener('hashchange',schedule);window.addEventListener('popstate',schedule);
  // Only watch explicitly opened marked settings pages. No email scan until the trusted Read action.
- if(rdcFlow()){new MutationObserver(()=>{if(rdcFlow()!==flow)schedule()}).observe(document.documentElement,{subtree:true,childList:true});show()}
+ if(rdcFlow())show()
 })();
