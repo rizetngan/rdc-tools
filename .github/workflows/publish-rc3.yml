@@ -1,0 +1,40 @@
+name: Publish verified RC3 assets
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc3]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52945499374
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: package-*
+          path: packages
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52945499374
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: ui-preview-demo
+          path: previews
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir assets
+          for d in packages/package-windows-latest packages/package-macos-15 packages/package-macos-15-intel; do
+            test -d "$d"
+            (cd "$d" && for checksum in *.sha256; do sha256sum -c "$checksum"; done)
+            cp -n "$d"/* assets/
+          done
+          test -f assets/RDC-Tools-2.0.0-rc.3-windows-x64-setup.exe
+          test -f assets/RDC-Tools-2.0.0-rc.3-macos-arm64.dmg
+          test -f assets/RDC-Tools-2.0.0-rc.3-macos-x64.dmg
+          cp previews/RDC-RC3-07-Guide-light-1180.png previews/RDC-RC3-07-Guide-dark-1180.png assets/
+          gh release create v2.0.0-rc.3 assets/* --target 4434025dfa03ea282fe4f1e70e7e61aed74d29bd --prerelease --title "RDC Tools 2.0.0 RC3 · 使用导航" --notes "候选测试版：顶部使用导航含七项实时状态与快捷入口；账号额度独立读取，外部连接受保护；Windows、macOS Apple Silicon/Intel 原生构建、31项单元测试与浏览器界面回归通过。截图使用匿名演示数据。真实OAuth及物理Mac验收尚未完成，不作为正式版。"
