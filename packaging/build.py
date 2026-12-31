@@ -55,7 +55,7 @@ def build(version: str):
         f"{ROOT / 'web'}{os.pathsep}web", "--collect-submodules", "webview",
         "--collect-submodules", "pystray", "--collect-data", "webview",
         "--collect-submodules", "mcp.client", "--collect-submodules", "mcp.shared",
-        "--collect-data", "mcp", "--exclude-module", "mcp.cli", "--exclude-module", "mcp.server",
+        "--collect-data", "mcp", "--exclude-module", "mcp.cli",
         "--collect-all", "keyring", "--copy-metadata", "keyring",
         "--copy-metadata", "mcp", "--distpath", str(DIST),
         "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build"),

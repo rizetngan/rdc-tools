@@ -10,6 +10,10 @@ on:
     branches: [main, "qa/**", "release/**"]
   pull_request:
 
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
