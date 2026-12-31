@@ -1,0 +1,53 @@
+name: Publish verified RC8 Windows Intel and browser bridge candidate
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc8-stage]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52966696838
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-windows-latest
+          path: windows
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52966696838
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-macos-15-intel
+          path: intel
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52966696838
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: ui-preview-demo
+          path: previews
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52966696838
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: browser-importer
+          path: importer
+      - name: Verify and publish test assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52966696838 --json headSha --jq .headSha)" = 4d45902138a477440a549d62f934f6109ce99614
+          for job in 163992560704 163992560817 163992560822; do test "$(gh api repos/$GH_REPO/actions/jobs/$job --jq .conclusion)" = success; done
+          mkdir assets
+          for d in windows intel importer; do
+            (cd "$d" && for checksum in *.sha256; do sha256sum -c "$checksum"; done)
+            cp -n "$d"/* assets/
+          done
+          cp previews/RDC-RC8-*.png assets/
+          test -f assets/RDC-Tools-2.0.0-rc.8-windows-x64-setup.exe
+          test -f assets/RDC-Tools-2.0.0-rc.8-macos-x64.dmg
+          test -f assets/RDC-GPT-Importer-0.2.0.zip
+          gh release create v2.0.0-rc.8 assets/* --target 4d45902138a477440a549d62f934f6109ce99614 --prerelease --title "RDC Tools 2.0.0 RC8 · 连接 GPT 自动回传" --notes "Windows与Intel Mac测试候选包，浏览器助手0.2.0。点击连接GPT打开官方插件页，登录/复用已登录状态后用户确认可见RDC邮箱，通过一次性本地Native Messaging请求回传，软件预览后最终确认；保留手动导入。首次需加载浏览器助手。官方GPT OAuth不开放其他插件连接列表，不读密码、令牌或后台页面；不自动切换账号。Windows/Intel native构建、打包桥接host自检、三尺寸UI与真实隔离Chromium扩展至synthetic native host roundtrip通过。Apple Silicon等待runner；实际登录、真实浏览器页面回传和窗口回跳待用户实机验证。四页设备中心新布局仍为独立原型。"
