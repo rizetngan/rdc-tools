@@ -186,12 +186,25 @@ internal static class ReadRdc {
         if(title==null||start==null||end==null||
            title.CompareEndpoints(TextPatternRangeEndpoint.End,start,TextPatternRangeEndpoint.Start)>0||
            start.CompareEndpoints(TextPatternRangeEndpoint.End,end,TextPatternRangeEndpoint.Start)>0)return null;
+        // Some Chromium UIA providers report FindText endpoints offset by
+        // a few characters. Expand a strictly local range around both labels,
+        // then locate both complete boundary strings in the returned text.
+        // Never treat range endpoints as verified email boundaries.
         var range=whole.Clone();
-        range.MoveEndpointByRange(TextPatternRangeEndpoint.Start,start,TextPatternRangeEndpoint.End);
-        range.MoveEndpointByRange(TextPatternRangeEndpoint.End,end,TextPatternRangeEndpoint.Start);
-        // The text range contains only the verified connected-account section.
-        string text=range.GetText(30001);
-        if(String.IsNullOrEmpty(text)||text.Length>30000)return null;
+        range.MoveEndpointByRange(TextPatternRangeEndpoint.Start,start,TextPatternRangeEndpoint.Start);
+        range.MoveEndpointByUnit(TextPatternRangeEndpoint.Start,TextUnit.Character,-24);
+        range.MoveEndpointByRange(TextPatternRangeEndpoint.End,end,TextPatternRangeEndpoint.End);
+        range.MoveEndpointByUnit(TextPatternRangeEndpoint.End,TextUnit.Character,24);
+        string local=range.GetText(30001);
+        if(String.IsNullOrEmpty(local)||local.Length>30000)return null;
+        string beginName=Starts.OrderByDescending(x=>x.Length).FirstOrDefault(x=>local.IndexOf(x,StringComparison.OrdinalIgnoreCase)>=0);
+        string endName=Ends.OrderByDescending(x=>x.Length).FirstOrDefault(x=>local.IndexOf(x,StringComparison.OrdinalIgnoreCase)>=0);
+        if(beginName==null||endName==null)return null;
+        int begin=local.IndexOf(beginName,StringComparison.OrdinalIgnoreCase)+beginName.Length;
+        int finish=local.IndexOf(endName,begin,StringComparison.OrdinalIgnoreCase);
+        if(finish<begin||local.IndexOf(beginName,begin,StringComparison.OrdinalIgnoreCase)>=0||
+           local.IndexOf(endName,finish+endName.Length,StringComparison.OrdinalIgnoreCase)>=0)return null;
+        string text=local.Substring(begin,finish-begin);
 #if UIA_FIXTURE
         Console.Error.WriteLine("bounded fixture text: "+text.Replace("\r","<CR>").Replace("\n","<LF>"));
 #endif
@@ -274,11 +287,21 @@ internal static class ReadRdc {
         if(GetForegroundWindow()!=hwnd)return null;
         Guid iid=new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");
         IAccessible acc;
-        if(AccessibleObjectFromWindow(hwnd,unchecked((uint)-4),ref iid,out acc)!=0 || acc==null)return null;
+        int hr=AccessibleObjectFromWindow(hwnd,unchecked((uint)-4),ref iid,out acc);
+#if UIA_FIXTURE
+        Console.Error.WriteLine("MSAA initial client hr="+hr+" available="+(acc!=null));
+#endif
+        if(hr<0 || acc==null) {
+            hr=AccessibleObjectFromWindow(hwnd,0,ref iid,out acc);
+            if(hr<0||acc==null)return null;
+        }
         var stack=new Stack<AccNode>();stack.Push(new AccNode(acc,0));
         var found=new List<AccNode>();int visited=0;
         while(stack.Count>0) {
             var node=stack.Pop(); if(++visited>1500)return null;
+#if UIA_FIXTURE
+            Console.Error.WriteLine("MSAA outer role="+node.Role+" state="+node.State+" name="+node.Name+(node.Role==15?" value="+node.Value:""));
+#endif
             // Role 15 is document. Its URL value is safe metadata, not page content.
             // If this is only an unnamed Firefox wrapper accessible, traverse its
             // UI structure looking for the real document, not collecting text.
