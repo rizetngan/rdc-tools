@@ -37,6 +37,10 @@ window.pywebview={api:{
  ungroup_inventory:async()=>{window.fixtureGroup=null;return {ok:true}},
  open_gpt_page:async()=>({ok:true}),
 
+ native_import_available:async()=>({ok:true,available:true,browsers:[{id:"chrome",name:"Chrome"},{id:"msedge",name:"Edge"},{id:"firefox",name:"Firefox"}]}),
+ begin_native_gpt_import:async(id,target,browser)=>{window.bridgeActive=id;window.bridgePolls=0;window.nativeTarget=target;window.nativeBrowser=browser;return {ok:true,expires_in:600}},
+ poll_native_gpt_import:async(id)=>{if(window.bridgeActive!==id)return {ok:false,error:"inactive"};window.bridgePolls++;if(window.bridgePolls<2)return {ok:true,pending:true,native_state:"waiting"};window.bridgeActive=false;return {ok:true,pending:false,browser:"Chrome",count:2,text:"RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com"}},
+ cancel_native_gpt_import:async(id)=>{if(window.bridgeActive===id)window.bridgeActive=false;return {ok:true}},
  begin_gpt_bridge:async(id)=>{window.bridgeActive=id;window.bridgePolls=0;return {ok:true,expires_in:600}},
  poll_gpt_bridge:async(id)=>{if(window.bridgeActive!==id)return {ok:false,error:"inactive"};window.bridgePolls++;if(window.bridgePolls<2)return {ok:true,pending:true};window.bridgeActive=false;return {ok:true,pending:false,count:2,text:"RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com"}},
  cancel_gpt_bridge:async(id)=>{if(window.bridgeActive===id)window.bridgeActive=false;return {ok:true}},
@@ -196,11 +200,16 @@ with sync_playwright() as p:
    page.locator('#accountSearch').fill('')
    page.locator('#importGpt').click()
    assert page.locator('#importModal').is_visible()
-   page.screenshot(path=OUT/'RDC-RC10-14-GPT-import-start-light.png',animations='disabled')
+   page.locator('#nativeBrowser').wait_for(state='visible')
+   assert '免扩展' in page.locator('#beginGptBridge').inner_text()
+   page.locator('#nativeBrowser').select_option('chrome')
+   page.screenshot(path=OUT/'RDC-RC11-14-GPT-import-start-light.png',animations='disabled')
    page.locator('#importLabel').fill('GPT 个人工作区（演示）')
    page.locator('#beginGptBridge').click()
    page.locator('#importPreview').wait_for(state='visible')
    assert page.locator('#bridgeStatus').inner_text().find('收到 2 个账号')>=0
+   assert page.evaluate('window.nativeBrowser')=='chrome'
+   assert page.evaluate('window.nativeTarget')=='detail'
    assert page.locator('#importText').input_value().find('import-demo@example.com')>=0
    assert page.evaluate('Object.keys(window.records).length')==1
    page.locator('#importPreview').wait_for(state='visible')
@@ -210,7 +219,7 @@ with sync_playwright() as p:
    page.locator('#importConfirm').check()
    assert page.locator('#saveImport').is_enabled()
    assert not page.locator('#importRaw').evaluate('(e)=>e.open')
-   page.screenshot(path=OUT/'RDC-RC10-15-GPT-import-return-light.png',animations='disabled')
+   page.screenshot(path=OUT/'RDC-RC11-15-GPT-import-return-light.png',animations='disabled')
    page.locator('#importRaw summary').click()
    page.locator('#importText').fill('RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com\nother-demo@example.com')
    assert page.locator('#saveImport').is_disabled()

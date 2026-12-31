@@ -25,6 +25,8 @@ from rdc_gpt_import import apply_connection_list, preview_connection_list
 from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
 from rdc_inventory import DeviceGroups, build_inventory, workspaces
 from rdc_focus import bring_back, should_return
+from rdc_native_import import (NativeImportSession, supported as native_import_supported,
+                               installed_browsers, launch_browser, BROWSERS)
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 WEB_INDEX = BASE_DIR / "web" / "index.html"
@@ -175,6 +177,36 @@ class Api:
         except OSError:
             return {"ok": False, "error": "无法保存本地 GPT 连接记录。"}
 
+    def native_import_available(self):
+        return {"ok": True, "available": native_import_supported(),
+                "browsers": [{"id": name, "name": BROWSERS[name]} for name in installed_browsers()]}
+
+    def begin_native_gpt_import(self, request_id, target="detail", browser="default"):
+        if self._app.preview:
+            return {"ok": False, "error": "预览不读取用户浏览器。"}
+        try:
+            self._app.gpt_bridge.cancel()
+            url = self._app.native_import.open(request_id, target)
+            if not launch_browser(url, browser):
+                raise OSError("browser not opened")
+            return {"ok": True, "expires_in": 600}
+        except ValueError as exc:
+            self._app.native_import.cancel(request_id)
+            return {"ok": False, "error": str(exc)}
+        except OSError:
+            self._app.native_import.cancel(request_id)
+            return {"ok": False, "error": "浏览器未打开，请检查系统默认浏览器。"}
+
+    def poll_native_gpt_import(self, request_id):
+        result = self._app.native_import.poll(request_id)
+        if result.get("ok") and (result.get("pending") is False or result.get("notify")) and not self._app._quitting:
+            bring_back(self._app.window)
+        return result
+
+    def cancel_native_gpt_import(self, request_id):
+        self._app.native_import.cancel(request_id)
+        return {"ok": True}
+
     def begin_gpt_bridge(self, request_id, target="detail"):
         if self._app.preview:
             return {"ok": False, "error": "独立预览不注册浏览器桥接。"}
@@ -182,6 +214,7 @@ class Api:
             host = Path(sys.executable).resolve().parent / ("RDC GPT Bridge.exe" if is_windows() else "RDC GPT Bridge")
             if not isinstance(request_id, str) or not 1 <= len(request_id) <= 80:
                 raise ValueError("invalid bridge request")
+            self._app.native_import.cancel()
             register_native_host(host)
             result = self._app.gpt_bridge.open(request_id)
             if not webbrowser.open(self._app.gpt_bridge.url(request_id, target)):
@@ -373,6 +406,7 @@ class RDCApp:
         self.core = core if core is not None else RDCore()
         self.preview = core is not None
         self.gpt_bridge = BridgeSession()
+        self.native_import = NativeImportSession()
         self.instance = instance
         self._tray_ready = False
         self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
@@ -584,6 +618,7 @@ class RDCApp:
         self._quitting = True
         try:
             self.gpt_bridge.cancel()
+            self.native_import.cancel()
         except OSError:
             pass
         try:
@@ -647,7 +682,7 @@ def main():
         report = {"ok": WEB_INDEX.is_file(), "platform": sys.platform, "resource": WEB_INDEX.name,
                   "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
                   "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
-                  "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
+                  "native_reader": native_import_supported(), "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:
             raise SystemExit(1)

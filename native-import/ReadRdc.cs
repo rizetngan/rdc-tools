@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
+using System.Web.Script.Serialization;
+using System.Windows.Automation;
+using System.Threading;
+
+// One-shot native Windows accessibility reader. User explicitly selects a
+// browser window and requests reading. Never reads browser profile data.
+internal static class ReadRdc {
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
+    static readonly string PathSuffix = "/settings/plugins-settings/plugin_asdk_app_6a057d268ebc81919918d37eec718425";
+    static readonly HashSet<string> BrowserNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "chrome","msedge","firefox","brave","vivaldi","opera","arc"
+    };
+    static readonly HashSet<string> AddressIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "addressEditBox","urlbar-input","urlbar","omnibox","address_bar","Address and search bar"
+    };
+    static readonly Regex AddressNames = new Regex(@"^(Address and search bar|Search or enter address|Search with .* or enter address|地址和搜索栏|地址栏和搜索栏|地址栏|搜尋或輸入網址|網址和搜尋列|網址列|주소 및 검색창|アドレスバーと検索バー)$", RegexOptions.IgnoreCase);
+    static readonly HashSet<string> Starts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "已连接的账户","已连接的帐户","已连接的账号","已连接账户","已连接帐户","已连接账号","已連結的帳戶","已連接的帳戶","Connected accounts"
+    };
+    static readonly HashSet<string> Ends = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
+        "连接另一个账户","连接另一个帐户","连接另一个账号","連結其他帳戶","連接另一個帳戶","Connect another account"
+    };
+    static readonly Regex Email = new Regex(@"[A-Za-z0-9.!#$%&'*+?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+", RegexOptions.CultureInvariant);
+    static readonly Regex Marker = new Regex(@"^[A-Za-z0-9_-]{24}$");
+    static void Print(object value) {
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+        Console.WriteLine(new JavaScriptSerializer().Serialize(value));
+    }
+    static void Fail(string code) { Print(new { ok = false, code = code }); }
+    static bool Expected(string value, string flow) {
+        if (value == null || value.Length > 4096) return false;
+        if (value.StartsWith("chatgpt.com/", StringComparison.Ordinal)) value = "https://" + value;
+        Uri uri;
+        return Uri.TryCreate(value, UriKind.Absolute, out uri) &&
+            uri.Scheme == "https" && uri.IdnHost == "chatgpt.com" && uri.IsDefaultPort &&
+            uri.UserInfo.Length == 0 && uri.AbsolutePath.TrimEnd('/') == PathSuffix &&
+            uri.Fragment == "#rdc-tools-import=" + flow;
+    }
+    sealed class OuterItem {
+        public AutomationElement Node; public bool Toolbar;
+        public OuterItem(AutomationElement node, bool toolbar) { Node = node; Toolbar = toolbar; }
+    }
+    sealed class Target {
+        public AutomationElement Document; public TreeWalker Walker;
+    }
+    static Target GetTarget(IntPtr hwnd, string flow, TreeWalker walker) {
+        if (GetForegroundWindow() != hwnd) return null;
+        var root = AutomationElement.FromHandle(hwnd);
+        var stack = new Stack<OuterItem>();
+        stack.Push(new OuterItem(root,false));
+        var docs = new List<AutomationElement>(); int matches = 0, seen = 0;
+        while (stack.Count > 0) {
+            var item = stack.Pop(); var node = item.Node;
+            if (++seen > 800) return null;
+            var current = node.Current; var kind = current.ControlType;
+            if (kind == ControlType.Document) {
+                if (!current.IsOffscreen) docs.Add(node);
+                continue; // Never traverse unverified web document.
+            }
+            bool toolbar = item.Toolbar || kind == ControlType.ToolBar;
+            if (kind == ControlType.Edit && !current.IsPassword && !current.IsOffscreen) {
+                // Only recognized address fields, or Edit controls within browser chrome toolbar.
+                if (AddressIds.Contains(current.AutomationId ?? "") || AddressNames.IsMatch(current.Name ?? "") || toolbar) {
+                    object raw;
+                    if (node.TryGetCurrentPattern(ValuePattern.Pattern, out raw) && Expected(((ValuePattern)raw).Current.Value, flow))
+                        matches++;
+                }
+            }
+            for (var child = walker.GetLastChild(node); child != null; child = walker.GetPreviousSibling(child)) {
+                stack.Push(new OuterItem(child, toolbar)); if (stack.Count > 800) return null;
+            }
+        }
+        if (matches != 1) return null;
+        return new Target { Document = docs.Count == 1 ? docs[0] : null, Walker=walker };
+    }
+    sealed class ListParser {
+        int titles, starts, ends;
+        string last = "";
+        bool failed;
+        readonly List<string> values = new List<string>();
+        public void Feed(string name, bool emailAllowed) {
+            if (failed || String.IsNullOrWhiteSpace(name) || name.Length > 1024) return;
+            name = Regex.Replace(name, @"\s+", " ").Trim();
+            if (name == "Remote Desktop Commander") titles++;
+            if (Starts.Contains(name)) {
+                // Parent hyperlink/text duplicates can occur; a distinct second heading fails.
+                if (!String.Equals(last,name,StringComparison.OrdinalIgnoreCase)) starts++;
+                if (titles == 0 || ends > 0 || starts > 1) failed = true;
+            } else if (Ends.Contains(name)) {
+                if (!String.Equals(last,name,StringComparison.OrdinalIgnoreCase)) ends++;
+                if (starts != 1 || ends > 1) failed = true;
+            } else if (starts == 1 && ends == 0 && emailAllowed) {
+                foreach (Match match in Email.Matches(name)) {
+                    string email = match.Value.ToLowerInvariant();
+                    if (email.Length <= 254 && !values.Contains(email)) values.Add(email);
+                    if (values.Count > 100) failed = true;
+                }
+            }
+            last = name;
+        }
+        public string[] Finish() {
+            return !failed && titles > 0 && starts == 1 && ends == 1 && values.Count > 0 ? values.ToArray() : null;
+        }
+    }
+    static string[] ReadList(Target target) {
+        if (target == null || target.Document == null) return null;
+        var stack = new Stack<AutomationElement>(); stack.Push(target.Document);
+        var parser = new ListParser(); int seen = 0;
+        while (stack.Count > 0) {
+            var node = stack.Pop();
+            if (++seen > 6000) return null;
+            var current = node.Current; var kind=current.ControlType;
+            if (current.IsPassword || kind == ControlType.Edit || kind == ControlType.ComboBox ||
+                kind == ControlType.Menu || kind == ControlType.MenuBar || kind == ControlType.MenuItem ||
+                (kind == ControlType.Document && !node.Equals(target.Document))) continue;
+            // Do not extract aggregate names of generic containers as emails.
+            bool emailAllowed = kind == ControlType.Text || kind == ControlType.Button ||
+                                kind == ControlType.Hyperlink || kind == ControlType.ListItem;
+            if ((current.IsControlElement || current.IsContentElement) &&
+                (emailAllowed || kind == ControlType.Group || kind == ControlType.Custom))
+                parser.Feed(current.Name, emailAllowed);
+            for (var child = target.Walker.GetLastChild(node); child != null; child = target.Walker.GetPreviousSibling(child)) {
+                stack.Push(child); if (stack.Count > 6000) return null;
+            }
+        }
+        return parser.Finish();
+    }
+    static void Assert(bool value) { if (!value) throw new Exception("fixture failed"); }
+    static string[] ParseFixture(params string[] labels) {
+        var p = new ListParser(); foreach (string s in labels) p.Feed(s,true); return p.Finish();
+    }
+    static void SelfTest() {
+        const string flow="abcdefghijklmnopqrstuvwx";
+        string url="https://chatgpt.com"+PathSuffix+"#rdc-tools-import="+flow;
+        Assert(Expected(url,flow)); Assert(Expected(url.Substring(8),flow));
+        Assert(!Expected(url.Replace("chatgpt.com","chatgpt.com.evil.test"),flow));
+        Assert(!Expected(url.Replace("https:","http:"),flow));
+        Assert(!Expected(url.Replace(flow,"abcdefghijklmnopqrstuvwy"),flow));
+        Assert(!Expected(url.Replace(PathSuffix,"/settings/plugins-settings"),flow));
+        Assert(!Expected(url.Replace("chatgpt.com","evil@chatgpt.com"),flow));
+        string[] a=ParseFixture("private@example.test","Remote Desktop Commander","已连接的账户","R","one@example.test","Primary","one@example.test","two@example.test","连接另一个账户","other@example.test");
+        Assert(a != null && a.SequenceEqual(new[]{"one@example.test","two@example.test"}));
+        Assert(ParseFixture("Remote Desktop Commander","Connected accounts","Connect another account")==null);
+        Assert(ParseFixture("Remote Desktop Commander","Connected accounts","one@example.test")==null);
+        Assert(ParseFixture("other plugin","Connected accounts","one@example.test","Connect another account")==null);
+        Assert(ParseFixture("Remote Desktop Commander","Connected accounts","one@example.test","Connect another account","Connected accounts","two@example.test","Connect another account")==null);
+        Print(new {ok=true,fixture="url and bounded account list"});
+    }
+    [STAThread]
+    static int Main(string[] args) {
+        try {
+            if (args.Length==1 && args[0]=="--self-test") { SelfTest(); return 0; }
+            if (args.Length != 1 || !Marker.IsMatch(args[0])) { Fail("unsupported"); return 0; }
+            string flow=args[0]; IntPtr hwnd=GetForegroundWindow(); uint pid;
+            GetWindowThreadProcessId(hwnd,out pid);
+            if (hwnd==IntPtr.Zero || pid==0) { Fail("foreground"); return 0; }
+            string browser=Process.GetProcessById((int)pid).ProcessName.ToLowerInvariant();
+            if (!BrowserNames.Contains(browser)) { Fail("foreground"); return 0; }
+            // Try the native control tree, then the raw accessibility tree if the browser
+            // exposes address and document nodes there instead (not a DOM/network fallback).
+            var target=GetTarget(hwnd,flow,TreeWalker.ControlViewWalker);
+            if (target==null || target.Document==null) {
+                var raw=GetTarget(hwnd,flow,TreeWalker.RawViewWalker);
+                if (raw!=null && raw.Document!=null) target=raw;
+            }
+            if (target==null) { Fail("url"); return 0; }
+            if (target.Document==null) { Fail("document"); return 0; }
+            var first=ReadList(target);
+            if (first==null) { Fail("list"); return 0; }
+            Thread.Sleep(180);
+            var fresh=GetTarget(hwnd,flow,target.Walker);
+            var second=ReadList(fresh);
+            if (second==null || !first.SequenceEqual(second) || GetForegroundWindow()!=hwnd) { Fail("changed"); return 0; }
+            Print(new {ok=true,browser=browser,emails=second}); return 0;
+        } catch { Fail("unsupported"); return args.Length==1 && args[0]=="--self-test" ? 1 : 0; }
+    }
+}

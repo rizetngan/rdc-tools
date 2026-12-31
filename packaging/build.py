@@ -43,9 +43,32 @@ def smoke_test(executable: Path, version: str):
         raise RuntimeError("Packaged entrypoint smoke test failed")
     if result.get("helper_version") != "0.3.0":
         raise RuntimeError("Bundled browser helper missing or wrong version")
+    if platform.system() == "Windows" and result.get("native_reader") is not True:
+        raise RuntimeError("Packaged UIA native reader missing")
     if platform.system() == "Windows" and result.get("vault_smoke") != "DPAPI synthetic roundtrip":
         raise RuntimeError("Packaged DPAPI smoke test missing")
     print("Packaged entrypoint smoke test:", result)
+
+
+def build_native_reader():
+    """Compile the small Windows UIA helper on the native build host."""
+    windir = Path(os.environ["WINDIR"])
+    csc = windir / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
+    refs = []
+    for name in ("UIAutomationClient", "UIAutomationTypes", "WindowsBase"):
+        candidates = sorted((windir / "Microsoft.NET" / "assembly" / "GAC_MSIL" / name).rglob(name + ".dll"))
+        if not candidates:
+            raise RuntimeError("Windows UIA reference missing: " + name)
+        refs.append("/reference:" + str(candidates[0]))
+    src = ROOT / "native-import" / "ReadRdc.cs"
+    exe = ROOT / "build" / "native-import" / "ReadRdc.exe"
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([str(csc), "/nologo", "/target:exe", "/platform:anycpu", "/optimize+",
+                    "/codepage:65001", "/out:" + str(exe), *refs, str(src)], check=True, timeout=60)
+    probe = subprocess.run([str(exe), "--self-test"], capture_output=True, check=True, timeout=15)
+    if not json.loads(probe.stdout.decode("utf-8-sig")).get("ok"):
+        raise RuntimeError("Native UIA reader self-test failed")
+    return exe
 
 
 def build(version: str):
@@ -67,6 +90,9 @@ def build(version: str):
         "--copy-metadata", "mcp", "--distpath", str(DIST),
         "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build"),
     ]
+    if system == "Windows":
+        reader = build_native_reader()
+        command += ["--add-data", f"{reader}{os.pathsep}native-import"]
     if system == "Darwin":
         command += ["--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
     command.append(str(ROOT / "rdc_gui.pyw"))
