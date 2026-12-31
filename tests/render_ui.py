@@ -67,9 +67,24 @@ with sync_playwright() as p:
   page.add_init_script(BRIDGE);page.goto(SOURCE.as_uri());page.evaluate("window.dispatchEvent(new Event('pywebviewready'))")
   page.wait_for_function("document.querySelector('#sumAccounts').textContent==='3'")
   for view,idx in [('Overview','01'),('Devices','11'),('Accounts','02'),('Relations','12'),('Diagnostics','03'),('Settings','04')]:
+   if view=='Relations':
+    page.locator('#navAccounts').click()
+   elif view=='Diagnostics':
+    page.locator('#navSettings').click()
    page.locator('#nav'+view).click()
    page.locator('#page'+view).wait_for(state='visible')
-   assert page.locator('[role=tabpanel]:visible').count()==1
+   assert page.locator('.top-nav button').count()==3
+   assert page.locator('[role=tabpanel]:visible').count()==(0 if view in ('Settings','Diagnostics') else 1)
+   if view=='Relations':
+    assert page.locator('#navAccounts').get_attribute('aria-selected')=='true'
+    assert not page.locator('#accountListPane').is_visible()
+    assert page.locator('#importGpt').is_visible()
+   elif view=='Diagnostics':
+    assert page.locator('#navSettings').get_attribute('aria-pressed')=='true'
+    assert not page.locator('#settingsPane').is_visible()
+   elif view=='Accounts':
+    assert page.locator('#accountListPane').is_visible()
+    assert not page.locator('#pageRelations').is_visible()
    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),f'horizontal overflow {size} {view} {color}'
    if view=='Overview':
     assert page.locator('#advancedCurrent').evaluate("el => el.tagName === 'SECTION'")
@@ -167,8 +182,12 @@ with sync_playwright() as p:
    page.locator('#navAccounts').click()
    assert 'GPT「GPT 演示工作区」上次读取时已连接' in page.locator('#connections').inner_text()
    page.locator('#navRelations').click()
+   assert page.locator('#pageAccounts').is_visible()
+   assert page.locator('#navAccounts').get_attribute('aria-selected')=='true'
    assert page.locator('#workspaceDetail').inner_text().find('本次导入')>=0
    assert '上次导入，本次未核对' in page.locator('#workspaceDetail').inner_text()
+   page.locator('#navAccountList').click()
+   assert page.locator('#connections').is_visible()
    page.locator('#navDevices').click()
    assert page.locator('#deviceInventoryList .inventory-card').count()==4
    page.locator('#deviceScope').select_option('remote')
