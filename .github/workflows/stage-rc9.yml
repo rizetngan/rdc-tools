@@ -1,0 +1,57 @@
+name: Stage RC9 verified Windows candidate
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc9-stage]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify exact source and jobs
+        run: |
+          test "$(gh api repos/$GH_REPO/actions/runs/52972214307 --jq .head_sha)" = "d8e2b0661b28ed185ac32d91cab4f7194f656f31"
+          gh api repos/$GH_REPO/actions/runs/52972214307/jobs --jq '.jobs[] | [.name,.conclusion] | @tsv' > jobs.tsv
+          grep -Fx $'build (windows-latest)\tsuccess' jobs.tsv
+          grep -Fx $'visual\tsuccess' jobs.tsv
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-windows-latest
+          path: windows
+          run-id: 52972214307
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-importer
+          path: helper
+          run-id: 52972214307
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-preview-demo
+          path: screenshots
+          run-id: 52972214307
+          github-token: ${{ github.token }}
+      - name: Validate payloads and publish candidate
+        run: |
+          set -euo pipefail
+          for d in windows helper; do
+            (cd "$d"; for f in *.sha256; do sha256sum -c "$f"; done)
+          done
+          mkdir assets
+          cp windows/* helper/* screenshots/*.png assets/
+          test -f assets/RDC-Tools-2.0.0-rc.9-windows-x64-setup.exe
+          test -f assets/RDC-Tools-2.0.0-rc.9-windows-x64.zip
+          test -f assets/RDC-GPT-Importer-0.2.0.zip
+          cat > notes.md <<'EOF'
+          RC9 candidate: four task-oriented pages (console, devices, accounts & quota, connection relationships), verified account-scoped device inventory, explicit local-account selection, GPT connection metadata and scoped operation prompts. Independent official clients remain protected.
+          
+          Windows x64 native package and browser interaction/visual regression passed. macOS builds pending and will be appended only after verification. The browser helper 0.2.0 native messaging was verified against isolated test fixtures. Actual multi-account device inventory, real GPT import and return to foreground, and actual account switching require real-device acceptance. Screenshots use anonymous examples only. Verify SHA-256 before installation.
+          EOF
+          gh release create v2.0.0-rc.9 assets/* --target "d8e2b0661b28ed185ac32d91cab4f7194f656f31" --prerelease --title "RDC Tools 2.0.0 RC9" --notes-file notes.md
+          test "$(gh api repos/$GH_REPO/commits/v2.0.0-rc.9 --jq .sha)" = "d8e2b0661b28ed185ac32d91cab4f7194f656f31"
+          gh release view v2.0.0-rc.9 --json assets,url
