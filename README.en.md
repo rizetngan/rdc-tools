@@ -6,13 +6,15 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> 2.0.0 RC4 candidate source. RC3 passed all three native builds and opened an isolated Windows native preview. RC4 tightens guide focus, package version reporting and WebView2 prerequisite detection. Real OAuth and physical Mac acceptance are still pending.
+> **2.0.0 RC4 candidate**. Windows x64, macOS arm64 and Intel native builds, 34 unit tests and exact-target browser navigation regression passed. Real OAuth and physical Mac acceptance are still pending; this is not a stable release.
 
 ## Interface preview
 
-RC3 rendered UI with anonymized demo data, not real account quotas.
+RC4 rendered UI with anonymized demo data, not real account quotas.
 
-![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.3/RDC-RC3-07-Guide-light-1180.png)
+![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-07-Guide-light-1180.png)
+
+[Overview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-01-Overview-light-1180.png) · [Accounts](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-02-Accounts-light-1180.png) · [Diagnostics](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-03-Diagnostics-light-1180.png) · [Settings](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.4/RDC-RC4-04-Settings-light-1180.png)
 
 ## Features
 
