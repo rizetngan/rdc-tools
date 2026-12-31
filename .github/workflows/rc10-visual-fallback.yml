@@ -1,0 +1,49 @@
+name: RC10 exact-source visual fallback
+on:
+  push:
+    branches: [qa-assets-rc10-visual-check]
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b3c4c790c888a531d169e432c78d2a0574810419
+      - name: Verify exact candidate source
+        run: test "$(git rev-parse HEAD)" = "b3c4c790c888a531d169e432c78d2a0574810419"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - name: Verify CJK fonts with bounded package installation
+        run: |
+          if ! fc-list :lang=zh | grep -q .; then
+            sudo env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a timeout 120 apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y fonts-noto-cjk
+          fi
+          fc-list :lang=zh | head -n 4
+          fc-list :lang=zh | grep -q .
+      - name: Browser layout and interaction regression
+        run: |
+          python tests/render_ui.py
+          RDC_BROWSER_FIXTURE=1 python -m unittest discover -s tests -p test_browser_import.py -v
+          RDC_NATIVE_BRIDGE_BROWSER=1 python -m unittest discover -s tests -p test_native_bridge_browser.py -v
+      - name: Package optional browser importer
+        run: |
+          mkdir -p browser-dist
+          zip -r browser-dist/RDC-GPT-Importer-0.3.0.zip browser-import
+          (cd browser-dist && sha256sum RDC-GPT-Importer-0.3.0.zip > RDC-GPT-Importer-0.3.0.zip.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: browser-importer
+          path: browser-dist/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-preview-demo
+          path: preview-output/*.png
+          if-no-files-found: warn
