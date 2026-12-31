@@ -10,6 +10,8 @@ import hashlib
 import json
 import logging
 import math
+import os
+from pathlib import Path
 import queue
 import re
 import secrets
@@ -24,7 +26,7 @@ MCP_ORIGIN = 'https://mcp.desktopcommander.app'
 MCP_URL = MCP_ORIGIN + '/mcp'
 SERVICE = 'RDC Tools - Desktop Commander official quota'
 CALLBACK_PATH = '/rdc-quota/oauth/callback'
-TTL = 300
+TTL = 600
 # Avoid raw OAuth protocol errors (which may carry code or state) in app logs.
 logging.getLogger('mcp.client.auth.oauth2').setLevel(logging.CRITICAL)
 
@@ -374,7 +376,7 @@ class QuotaManager:
     """Thread-safe, account-scoped official quota cache and serialized renewal."""
     _refresh_lock = threading.Lock()
 
-    def __init__(self, vault=None, query=None, ttl=TTL, proxy=None):
+    def __init__(self, vault=None, query=None, ttl=TTL, proxy=None, cache_path=None):
         self.vault = NativeVault() if vault is None else vault
         self.query = query
         self.ttl = ttl
@@ -383,6 +385,63 @@ class QuotaManager:
         self._values = {}
         self._errors = {}
         self._last_attempt = {}
+        self._cache_path = Path(cache_path) if cache_path else None
+        self._load_cache()
+
+    @staticmethod
+    def _safe_cache_entry(account, result):
+        """Allowlist non-secret official usage fields; never persist OAuth data or device state."""
+        if result.get("official_ok") is not True or canonical_email(result.get("account", "")) != account:
+            raise QuotaError("缓存账号不匹配")
+        pct = result.get("remaining_percent")
+        if isinstance(pct, bool) or not isinstance(pct, (int, float)) or not math.isfinite(pct) or not 0 <= pct <= 100:
+            raise QuotaError("缓存额度不合法")
+        fetched = str(result.get("fetched_at") or "")
+        datetime.fromisoformat(fetched)
+        return {"official_ok": True, "account": account, "account_email": account,
+                "remaining_percent": pct, "remaining_pct": pct, "used_pct": 100 - pct,
+                "fetched_at": fetched, "source": "Desktop Commander MCP who_am_i",
+                "plan": str(result.get("plan") or "")[:40],
+                "resets_at": str(result.get("resets_at") or "")[:40]}
+
+    def _load_cache(self):
+        if not self._cache_path:
+            return
+        try:
+            raw = json.loads(self._cache_path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict):
+                return
+            for key, value in raw.items():
+                try:
+                    key = canonical_email(key)
+                    entry = self._safe_cache_entry(key, value)
+                    # Every recovered record is explicitly historical until freshly verified.
+                    self._values[key] = (time.monotonic() - self.ttl - 1, entry)
+                except (ValueError, TypeError, AttributeError, QuotaError):
+                    continue
+        except (OSError, ValueError):
+            return
+
+    def _save_cache(self):
+        if not self._cache_path:
+            return
+        clean = {}
+        for account, (_, result) in self._values.items():
+            try:
+                clean[account] = self._safe_cache_entry(account, result)
+            except (ValueError, TypeError, QuotaError):
+                continue
+        tmp = self._cache_path.with_name(self._cache_path.name + ".tmp")
+        try:
+            self._cache_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(json.dumps(clean, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            os.replace(tmp, self._cache_path)
+        except OSError:
+            # Cache failure never replaces valid live data or a user's grant.
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     def set_proxy(self, proxy):
         """Set the HTTP client proxy for subsequent requests, not the browser."""
@@ -414,7 +473,7 @@ class QuotaManager:
                 return result
             return {'official_ok': False, 'account': account, 'account_email': account, 'reason': reason, 'auth_required': auth_required}
 
-    def due(self, account, min_interval=60):
+    def due(self, account, min_interval=600):
         """Whether a background attempt is due; stop automatic retries if auth required."""
         if not account:
             return False
@@ -453,6 +512,7 @@ class QuotaManager:
                 with self._lock:
                     self._values[account] = (time.monotonic(), dict(result))
                     self._errors.pop(account, None)
+                    self._save_cache()
             except Exception as exc:
                 safe = _find_error(exc)
                 reason = str(safe) if safe else '官方额度暂时无法读取，请稍后重试或检查网络。'
@@ -473,5 +533,6 @@ class QuotaManager:
                 self._values.pop(account, None)
                 self._last_attempt.pop(account, None)
                 self._errors[account] = ('已删除此应用的本地额度授权。', True)
+                self._save_cache()
         finally:
             self._refresh_lock.release()

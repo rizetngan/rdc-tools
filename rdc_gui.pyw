@@ -54,7 +54,18 @@ class Api:
         return self._core.overview()
 
     def get_accounts(self):
-        return {"accounts": self._core.scan_accounts()}
+        return {"accounts": self._app.quota_accounts()}
+
+    def set_theme(self, theme):
+        if theme not in ("system", "light", "dark"):
+            return {"ok": False, "error": "主题设置无效"}
+        self._core.config["theme"] = theme
+        self._core.save_config()
+        return {"ok": True, "theme": theme}
+
+    def open_update_page(self):
+        webbrowser.open("https://github.com/rizetngan/rdc-tools/releases")
+        return {"ok": True}
 
     def get_devices(self):
         return {"devices": self._core.scan_devices()}
@@ -169,19 +180,19 @@ class Api:
 
     # ---------------------------------------------------------- 额度
 
-    def open_quota_login(self):
-        return self._app.launch_quota_refresh(interactive=True)
+    def open_quota_login(self, email=None):
+        return self._app.launch_quota_refresh(interactive=True, email=email)
 
     def get_quota(self):
         return self._core.fetch_official_quota()
 
-    def refresh_quota(self):
-        return self._app.launch_quota_refresh(interactive=False)
+    def refresh_quota(self, email=None):
+        return self._app.launch_quota_refresh(interactive=False, email=email)
 
-    def forget_quota(self):
-        email = self._core.current_email()
+    def forget_quota(self, email=None):
+        email = self._app.allowed_quota_account(email)
         if not email:
-            return {"ok": False, "error": "尚无活动账号"}
+            return {"ok": False, "error": "目标账号不在本地档案内"}
         try:
             self._core.quota.forget(email)
             return {"ok": True}
@@ -249,27 +260,52 @@ class RDCApp:
             pass
 
     # ---------------------------------------------------------- 官方 MCP OAuth quota
-    def launch_quota_refresh(self, interactive=False):
-        email = self.core.current_email()
+    def quota_accounts(self):
+        """Return registered account metadata plus safe cached values, including external current account."""
+        rows = [dict(a) for a in self.core.scan_accounts()]
+        current = self.core.current_email()
+        if current and not any(a.get("email", "").casefold() == current.casefold() for a in rows):
+            rows.insert(0, {"email": current, "devices": [], "bound": [], "is_current": True,
+                            "external_current": True})
+        for row in rows:
+            email = row.get("email", "")
+            row["quota"] = self.core.quota.snapshot(email)
+            row["is_current"] = bool(current and email.casefold() == current.casefold())
+        return rows
+
+    def allowed_quota_account(self, email=None):
+        target = email or self.core.current_email()
+        if not isinstance(target, str) or not target:
+            return None
+        return next((row["email"] for row in self.quota_accounts()
+                     if row.get("email", "").casefold() == target.strip().casefold()), None)
+
+    def launch_quota_refresh(self, interactive=False, email=None):
+        email = self.allowed_quota_account(email)
         if not email:
-            return {"ok": False, "error": "尚无活动账号"}
+            return {"ok": False, "error": "目标账号不在本地档案内"}
         if not self._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "正在刷新或授权，请稍候"}
         def work():
             try:
                 self.core.quota.refresh(email, interactive=interactive)
-                self._notify_js("window.__rdcOnQuotaUpdate && window.__rdcOnQuotaUpdate()")
+                self._notify_js("window.__rdcOnQuotaUpdate && window.__rdcOnQuotaUpdate(" +
+                                json.dumps(email, ensure_ascii=True) + ")")
             finally:
                 self._quota_thread_lock.release()
         threading.Thread(target=work, daemon=True, name="quota-refresh").start()
-        return {"ok": True, "pending": True}
+        return {"ok": True, "pending": True, "account_email": email}
 
     def _quota_loop(self):
         while not self._quitting:
             try:
-                email = self.core.current_email()
-                if email and self.core.quota.due(email):
-                    self.launch_quota_refresh(interactive=False)
+                # One serialized background refresh at a time, never opens a browser.
+                if not self._quota_thread_lock.locked():
+                    for row in self.quota_accounts():
+                        email = row.get("email")
+                        if email and self.core.quota.due(email):
+                            self.launch_quota_refresh(interactive=False, email=email)
+                            break
             except Exception:
                 pass
             time.sleep(15)
@@ -385,9 +421,19 @@ def main():
         if not report["ok"]:
             raise SystemExit(1)
         return
-    if len(sys.argv) in (2,3) and sys.argv[1] == "--qa-preview":
+    if len(sys.argv) >= 2 and sys.argv[1] == "--qa-preview":
+        import argparse
         from rdc_preview import PreviewCore
-        RDCApp(PreviewCore(sys.argv[2] if len(sys.argv)==3 else None)).run()
+        parser = argparse.ArgumentParser()
+        parser.add_argument("--qa-preview", action="store_true")
+        parser.add_argument("account", nargs="?")
+        parser.add_argument("--page", choices=("Overview", "Accounts", "Diagnostics", "Settings"), default="Overview")
+        parser.add_argument("--theme", choices=("system", "light", "dark"), default="system")
+        args = parser.parse_args()
+        preview = PreviewCore(args.account)
+        preview.config["preview_page"] = args.page
+        preview.config["theme"] = args.theme
+        RDCApp(preview).run()
         return
     lock = InstanceLock(default_data_dir())
     if not lock.acquire():

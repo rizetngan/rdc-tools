@@ -2,6 +2,8 @@ import asyncio
 import json
 import secrets
 import threading
+import tempfile
+from pathlib import Path
 import time
 import unittest
 from unittest.mock import patch
@@ -114,6 +116,28 @@ class QuotaTests(unittest.TestCase):
         self.assertNotIn('a@example.com', vault.items)
         self.assertIn('b@example.com', vault.items)
         self.assertTrue(manager.snapshot('a@example.com')['auth_required'])
+
+    def test_persistent_cache_is_historical_isolated_and_has_no_grant(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "quota-cache.json"
+            vault = FakeVault()
+            async def mock(email, stored, interactive):
+                q = parse_who_am_i(response(email, 0 if email == "a@example.com" else 61), email)
+                q["some_secret"] = "never persist"
+                return q, {"access_token": "mock-private"}
+            m = QuotaManager(vault, mock, cache_path=path)
+            m.refresh("a@example.com", interactive=True)
+            m.refresh("b@example.com", interactive=True)
+            self.assertNotIn("mock-private", path.read_text())
+            self.assertNotIn("never persist", path.read_text())
+            m2 = QuotaManager(vault, mock, cache_path=path)
+            self.assertTrue(m2.snapshot("a@example.com")["stale"])
+            self.assertEqual(m2.snapshot("a@example.com")["remaining_percent"], 0)
+            self.assertEqual(m2.snapshot("b@example.com")["remaining_percent"], 61)
+            self.assertFalse(m2.snapshot("unseen@example.com")["official_ok"])
+            m2.forget("a@example.com")
+            self.assertNotIn("a@example.com", path.read_text())
+            self.assertIn("b@example.com", path.read_text())
 
     def test_global_refresh_lock(self):
         entered, release = threading.Event(), threading.Event()

@@ -10,16 +10,21 @@ const revokeOther=get('revokeOther');revokeOther.dataset.id='id2';
 const mutations=['btnStart','btnStop','btnRestart','addAuth','btnQuotaRefresh','keepalive','btnLogout','switchBtn','revokeCurrent','revokeOther'].map(get);
 const doc={getElementById:get,querySelectorAll:s=>s==='button[data-act=activate]'?[switchBtn]:s==='button[data-act=revoke]'?[revokeCurrent,revokeOther]:mutations,addEventListener(){},body:{addEventListener(){}}};
 let quota={official_ok:true,account_email:'a@example.test',remaining_percent:0};
+let secondary={official_ok:true,account_email:'b@example.test',remaining_percent:42,stale:true};
+let requestedEmail=null;
 const api={
  get_config:async()=>({config:{autostart_agent:true,desired_running:false}}),
  set_keepalive:async()=>({ok:true}),
  get_overview:async()=>({runtime:{running:true,state:'external',external:true,email:'a@example.test',device_id:'id1'},device:{name:'Test host',device_id:'id1'},quota,usage:{by_day:{x:3,y:9}}}),
- get_accounts:async()=>({accounts:[{email:'a@example.test',devices:[],bound:[]}]}),
+ get_accounts:async()=>({accounts:[{email:'a@example.test',devices:[],bound:[],quota},{email:'b@example.test',devices:[],bound:[],quota:secondary}]}),
  get_devices:async()=>({devices:[{email:'a@example.test',device_id:'id1',name:'host',is_active:true,status:'authorized'},{email:'a@example.test',device_id:'id2',name:'host2',status:'authorized'}]}),
  get_logs:async()=>({file:'test',lines:['mock log']}),
- refresh_quota:async()=>({ok:true,mode:'pending'}),
+ refresh_quota:async(email)=>{requestedEmail=email;return {ok:true,mode:'pending',account_email:email}},
  open_quota_login:async()=>({ok:true,mode:'login'}),
 };
+get('accountSearch').value='';
+get('accountFilter').value='all';
+get('accountSort').value='current';
 const context={console,setTimeout,clearTimeout,setInterval,clearInterval,Date,document:doc,window:{pywebview:{api},addEventListener(){}},navigator:{},confirm:()=>true};
 vm.createContext(context);vm.runInContext(source,context);
 const run=s=>vm.runInContext(s,context);
@@ -32,6 +37,16 @@ const run=s=>vm.runInContext(s,context);
  assert.match(els.qPct.textContent,/0% 剩余/);assert.equal(els.qLocal.textContent,'12');
  assert.match(els.connections.innerHTML,/id1/);assert.match(els.connections.innerHTML,/id2/);
  assert.match(els.connections.innerHTML,/当前设备/);
+ assert.match(els.connections.innerHTML,/42% 剩余/);
+ assert.match(els.connections.innerHTML,/历史数据/);
+ assert.match(els.connections.innerHTML,/b@example.test/);
+ run("showPage('Accounts')");assert(!els.pageAccounts.hidden&&els.pageOverview.hidden);
+ run("showPage('Settings')");assert(!els.pageSettings.hidden&&els.pageAccounts.hidden);
+ get('accountSearch').value='host2';run('buildRows()');assert.match(els.connections.innerHTML,/a@example.test/);assert(!els.connections.innerHTML.includes('b@example.test'));
+ get('accountSearch').value='';get('accountFilter').value='attention';run('buildRows()');assert.match(els.connections.innerHTML,/b@example.test/);
+ get('accountFilter').value='all';run('buildRows()');
+ run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起/);
+
  assert(els.keepalive.checked&&els.keepalive.disabled);
  run("renderQuota({official_ok:true,account_email:'b@example.test',remaining_percent:90},{})");
  assert.equal(els.qPct.textContent,'—');assert.match(els.qDetail.textContent,/未匹配/);
@@ -58,6 +73,15 @@ const run=s=>vm.runInContext(s,context);
  quota={official_ok:true,account_email:'a@example.test',remaining_percent:17,stale:false};
  await run('quotaRefresh(false)');assert.match(els.message.className,/busy/);
  await run('window.__rdcOnQuotaUpdate()');assert.match(els.message.className,/success/);assert.match(els.qPct.textContent,/17% 剩余/);
+ await run("quotaRefresh(false,'b@example.test')");
+ assert.equal(requestedEmail,'b@example.test');
+ secondary={official_ok:true,account_email:'b@example.test',remaining_percent:31,stale:false};
+ await run("window.__rdcOnQuotaUpdate('a@example.test')");
+ assert.match(els.message.className,/busy/);
+ await run("window.__rdcOnQuotaUpdate('b@example.test')");
+ assert.match(els.message.className,/success/);
+ assert.match(els.connections.innerHTML,/31% 剩余/);
+ assert.match(els.qPct.textContent,/17% 剩余/);
  run("message('Different operation','success')");await run('window.__rdcOnQuotaUpdate()');assert.equal(els.message.textContent,'Different operation');
  console.log('PASS: external process protections, local-ready vs official-online, quota zero and account identity, manual quota callback, recent usage, unified device list, keepalive, mutation serialization, persistent errors, authorization wizard, paused logs.');
 })().catch(e=>{console.error(e);process.exitCode=1});

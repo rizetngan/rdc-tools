@@ -6,17 +6,17 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> 2.0.0 candidate. Isolated tests and SDK mock tests pass. Native installers, real OAuth authorization, and end-to-end platform validation remain pending; this is not a verified production release.
+> 2.0.0 RC2 candidate. RC1 native builds passed on Windows and both Mac architectures; RC2 navigation and additional account quota features require fresh native builds, real OAuth and end-to-end validation.
 
 ## Features
 
-- One connection list with account, device, authorization, status and copyable full ID.
+- Four task-focused tabs: Overview, Accounts & Devices, Diagnostics, Settings. Independent account quota, per-account refresh, authorization status and expandable device relationships with copyable IDs.
 - Own-process control only: external official CLI instances and legacy watchdogs are not stopped or taken over.
 - Serialized identity switching, fresh local readiness checks, and rollback on failure.
 - Persistent manual stop; optional keepalive only after explicit start.
-- Account-scoped official MCP OAuth, OS credential vault, refresh synchronization and clearly dated stale-cache fallback.
+- Account-scoped official MCP OAuth, OS credential vault, refresh synchronization and persistent, dated stale-cache fallback and serialized 10-minute background refresh.
 - Actual official device status where the authorized account and exact device ID match.
-- Unified HTTP(S) proxy, responsive light/dark layout, log follow controls and a collapsible diagnostics panel.
+- Unified HTTP(S) proxy, responsive light/dark layout, log follow controls and a separate diagnostics page, system/light/dark themes and a Releases shortcut.
 
 ## Install
 
@@ -29,8 +29,8 @@ The official CLI requires Node.js 22.12+; an explicit proxy requires [Node.js 22
 1. Check the current connection. An externally managed official CLI is read-only.
 2. Add authorization, check the device code and intended account on the official browser page.
 3. Select and activate an authorized connection once no independent client/legacy watchdog conflicts.
-4. Authorize the quota card once through the official browser, matching the current account. The app uses only its own OAuth grant; refresh depends on the service's authorization lifetime.
-5. Use the diagnostics section for proxy, logs and optional keepalive.
+4. Authorize the selected account once through the official browser, matching the current account. The app uses only its own OAuth grant; refresh depends on the service's authorization lifetime.
+5. Use Diagnostics for logs, and Settings for proxy, optional keepalive and theme.
 
 App files and private data are separate. For an explicit legacy-data directory, back up first and set `RDC_TOOLS_DATA_DIR`; never run two managers against the same directory or upload the private files.
 
@@ -42,6 +42,6 @@ python -m unittest discover -s tests -v
 python rdc_gui.pyw
 ```
 
-`python rdc_gui.pyw --qa-preview` opens an isolated mock native preview. An optional account email enables a real official OAuth quota test only; the preview never reads device credentials or runs device operations.
+`python rdc_gui.pyw --qa-preview --page Accounts --theme light` opens an isolated mock native preview. An optional account email enables a real official OAuth quota test only; the preview never reads device credentials or runs device operations.
 
 [Desktop Commander Remote](https://desktopcommander.app/help/devices/connect-computer) · [Custom MCP clients](https://desktopcommander.app/help/getting-started/connect-to-muse) · [MCP SDK](https://github.com/modelcontextprotocol/python-sdk)

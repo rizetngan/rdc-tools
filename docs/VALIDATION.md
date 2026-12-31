@@ -28,3 +28,6 @@ The source archive is a candidate only. It is not a Windows installer or a macOS
 Windows exposed a real byte-lock contention error; the lock is now acquired without reading the locked byte. The macOS ARM runner label was updated to the currently supported macos-15. Revalidation is pending.
 
 Second CI: Windows lifecycle tests passed after the lock repair. Packaging then failed on both platforms because collecting all of the MCP package imported an unused CLI that requires typer. Bundle only the client/shared modules and exercise their imports in the packaged smoke test. Native packaging revalidation pending.
+
+## RC2 navigation and per-account quota
+RC1 native builds on Windows x64 and macOS 15 arm64/Intel passed; see Actions run 52938148802. An isolated native Windows preview was opened, SHA-256 checked and captured with fictitious account data. RC2 extends the same architecture (not a rewrite), retains the original 30 regressions, adds persisted-cache isolation coverage and expands mock DOM tests. Native CI and browser layout screenshots must be rerun on the RC2 source. Browser-rendered demo screenshots are supplemental, not real device authorization or native macOS screenshots.

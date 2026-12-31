@@ -155,6 +155,7 @@ class RDCore:
         self.config.setdefault("desired_running", False)
         self.config.setdefault("agent_version", "latest")
         self.config.setdefault("autostart_agent", False)
+        self.config.setdefault("theme", "system")
         self.config.setdefault("data_dir", str(self.data_dir))
         self.config.setdefault("import_legacy_done", False)
         self.save_config()
@@ -178,7 +179,7 @@ class RDCore:
         # 内存中的授权会话：auth_id -> 授权上下文（不含隐私日志）
         self._auth_sessions: dict[str, dict] = {}
         # 额度缓存：email -> {"at": ts, "data": {...}}
-        self.quota = QuotaManager(proxy=self.config.get("proxy"))
+        self.quota = QuotaManager(proxy=self.config.get("proxy"), cache_path=self.data_dir / "quota-cache.json")
         self._lock = threading.RLock()
         self._operation_lock = threading.RLock()
         self.runtime = ManagedRuntime(self.data_dir)
