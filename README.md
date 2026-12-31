@@ -6,12 +6,12 @@
 
 [English](README.en.md) · [安装和升级](packaging/INSTALL.md) · [验收说明](docs/VALIDATION.md)
 
-> **2.0.0 RC8 候选版**（Windows x64 / Intel Mac）。Windows/Intel 构建、界面回归及隔离 Chromium 扩展到本地测试主机回传通过。首次需加载浏览器助手 0.2.0；真实 GPT 登录页回传待实机验证。Apple Silicon RC8 等待构建，暂用 RC7。
+> **2.0.0 RC9 候选版**。Windows x64、Apple Silicon 和 Intel Mac 均通过原生构建；六页面交互回归、匿名界面截图、隔离 Chromium 助手回传均通过。真实 GPT 页面回传、账号切换及多设备数据仍待实机验收。
 
 ## 功能
 
-- 四个工作分栏：总览、账号与设备、运行诊断、设置；账号独立登记、官方额度及本地时间/重置倒计时，单账号/全部刷新、低额度提醒；账号行直接显示手动切换入口，设备折叠，完整 ID 可复制。
-- GPT 连接记录：对目标 RDC 账号复制只读核验指令，在 GPT 端确认后人工登记状态及备注。不是 ChatGPT 实际实时绑定，也不读取其他应用凭证或自动改 OAuth。
+- 四个主页面：控制台、设备中心、账号与额度、连接关系；诊断和设置位于右上。账号独立登记、官方额度及本地时间/重置倒计时，单账号/全部刷新、低额度提醒；账号行直接显示手动切换入口，设备折叠，完整 ID 可复制。
+- GPT 连接记录：通过可选浏览器助手读取明确打开的官方设置页，预览和确认列表；区分最新导入与历史记录，不声明实时绑定。设备中心按账号核验独立设备记录，手动确认同机分组。
 - 显式官方授权成功后恢复本工具窗口；系统阻止激活时保留通知，不关闭浏览器，后台刷新不会抢焦点。
 - 独立维护通道保护：只控制本工具启动并记录身份的进程，不停止外部官方 CLI；发现旧版守护进程时提示用户处理。
 - 安全切换：防重复操作、验证本次启动、失败尝试恢复原身份和原运行状态。
@@ -23,15 +23,13 @@
 
 ## 界面预览
 
-以下为 RC6 实际前端渲染，使用匿名演示数据，不是真实账号额度。
+以下为 RC9 实际前端渲染，使用匿名演示数据，并非真实账号额度。
 
-![使用导航（浅色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-07-Guide-light-1180.png)
+![控制台](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-01-Overview-light-1180.png)
 
-![使用导航（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-07-Guide-dark-1180.png)
+![设备中心（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-11-Devices-dark-1180.png)
 
-**其他页面：** [总览](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-01-Overview-light-1180.png) · [账号与设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-02-Accounts-light-1180.png) · [展开设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-06-Devices-expanded-light.png) · [运行诊断](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-03-Diagnostics-light-1180.png) · [设置](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-04-Settings-light-1180.png) · [新增授权](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-05-Authorization-light.png)
-
-**RC6 新操作：** [GPT 连接记录](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-08-GPT-connection-light.png) · [登记账号](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-09-Register-account-light.png)
+[账号与额度](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-02-Accounts-light-1180.png) · [连接关系](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-12-Relations-light-1180.png) · [使用导航](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-07-Guide-light-1180.png) · [官方账号授权](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-RC9-05-Authorization-light.png)
 
 ## 下载和安装
 
@@ -39,9 +37,9 @@
 
 | 系统 | 安装方式 |
 |---|---|
-| Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-Tools-2.0.0-rc.8-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-Tools-2.0.0-rc.8-windows-x64.zip) |
-| macOS Apple Silicon（RC7；RC8 构建中） | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-Tools-2.0.0-rc.7-macos-arm64.zip) |
-| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-Tools-2.0.0-rc.8-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-Tools-2.0.0-rc.8-macos-x64.zip) |
+| Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-Tools-2.0.0-rc.9-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-Tools-2.0.0-rc.9-windows-x64.zip) |
+| macOS Apple Silicon | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-Tools-2.0.0-rc.9-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-Tools-2.0.0-rc.9-macos-arm64.zip) |
+| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-Tools-2.0.0-rc.9-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.9/RDC-Tools-2.0.0-rc.9-macos-x64.zip) |
 
 请核对 SHA-256；候选包未完成签名/公证时应按候选包处理，不关闭系统安全机制。安装程序不会自动启动远程客户端、杀进程或修改现有账户文件。
 
@@ -49,11 +47,11 @@
 
 ## 使用流程
 
-1. 打开 RDC Tools，确认当前状态；外部官方 CLI 在线时本工具仅展示，不会接管或关闭。
-2. 使用“新增账号”仅登记 RDC 邮箱，点击“授权额度”在官方浏览器授权。若需要远程设备，点击“绑定设备”，核对官方网页的设备码与目标账号。不自动切换现有身份。
-3. 在没有独立客户端/旧守护进程干扰时，选择接管关系并切换。显示本地就绪或官方在线，禁止把两者混为一谈。
+1. 打开控制台，确认本机及当前查看的 GPT 连接记录；外部官方 CLI 在线时只展示，不会接管或关闭。
+2. 在账号与额度添加 RDC 邮箱；授权读取额度或明确授权本机给指定 RDC 账号。核对官方网页设备码和目标账号，不自动切换。
+3. 使用本工具托管客户端时可明确更换本机 RDC 接入账号；确认原账号、目标账号及本机设备。不会更换 GPT 登录或其他设备身份。
 4. 在账号与设备页对目标账号选择“授权额度”，通过系统浏览器显式授权本工具的独立官方 MCP 客户端。浏览器账号必须与目标账号一致；之后刷新无需主动再次弹窗，若服务撤销授权则需要重新授权。
-5. 复制“GPT 核验指令”，在已授权的 GPT 连接中核对目标 RDC 账号及设备，再手动记录。切换连接只改变由本工具管理的本地设备；GPT 仍需选择对应已授权连接。官方额度独立，不合并也不自动轮换绕过服务限制。
+5. 连接 GPT 并确认导入；设备中心按 GPT 记录、RDC 账号和设备显示路径，复制明确的核验或操作指令到正确的 GPT，程序本身不直接执行远程操作。
 6. 在运行诊断页查看日志，在设置页配置代理、保活与主题。停止与解除授权是不同操作；解除授权会影响官方设备。
 
 默认数据目录与安装包分离。既有版本先保留完整数据备份，必要时通过明确设置 `RDC_TOOLS_DATA_DIR` 选择旧数据目录（不要同时运行两个管理器）。详细边界见[安装说明](packaging/INSTALL.md)。
@@ -108,3 +106,7 @@ python rdc_gui.pyw --qa-preview --page Accounts --theme light
 
 
 [RC8候选下载及校验和](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.8) · [浏览器助手 0.2.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-GPT-Importer-0.2.0.zip)
+
+
+## RC9 候选（验证中）：设备优先管理中心
+控制台、设备中心、账号与额度、连接关系四个主页面；诊断、设置保留。本机接入账号更换与远程电脑操作路径严格区分，按账号读取官方设备状态、不把历史数据当作在线；同一电脑需人工确认展示分组。RC8自动回传和手动导入都保留。详见 [RC9 交互说明](docs/RC9-DEVICE-CENTER.md)。

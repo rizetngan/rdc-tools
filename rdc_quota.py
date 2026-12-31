@@ -102,15 +102,15 @@ def parse_who_am_i(result, expected_email: str) -> dict:
             'usage_details_url': MCP_ORIGIN + '/', 'fetched_at': now_iso(), 'stale': False}
 
 
-def parse_device_status(result):
-    """Accept only explicit official device UUID and Online/Offline status.
-
-    Device names, profile details and last-seen text are intentionally discarded.
-    Invalid reports yield None, not a guessed offline state for missing devices.
+def parse_device_inventory(result):
+    """Narrowly parse explicit official device-list text, verified account-scoped upstream.
+    No arbitrary raw response, credentials, URLs or instructions are retained.
     """
     if getattr(result, 'isError', False):
         return None
     pattern = re.compile(r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}')
+    def safe_text(value, limit):
+        return "".join(c for c in value.strip() if ord(c) >= 32 and ord(c) != 127)[:limit]
     for item in getattr(result, 'content', []):
         if getattr(item, 'type', '') != 'text' or not isinstance(item.text, str):
             continue
@@ -119,25 +119,37 @@ def parse_device_status(result):
             continue
         blocks = []
         for line in lines[1:]:
-            if re.match(r'^\d+\.\s+\S', line):
-                blocks.append([])
+            head = re.match(r'^\d+\.\s+(\S.*)$', line)
+            if head:
+                blocks.append((safe_text(head.group(1), 100), []))
             elif blocks and (line.startswith(' ') or line.startswith('\t')):
-                blocks[-1].append(line.strip())
+                blocks[-1][1].append(line.strip())
         if not blocks:
+            # No rows is not an offline report. Only an explicitly parsed list is usable.
             return None
-        statuses = {}
-        for block in blocks:
-            states = [line.partition(':')[2].strip() for line in block if line.startswith('Status:')]
-            ids = [line.partition(':')[2].strip() for line in block if line.startswith('ID:')]
+        entries = {}
+        for name, block in blocks:
+            def field(prefix):
+                return [line.partition(':')[2].strip() for line in block if line.startswith(prefix + ':')]
+            states, ids = field('Status'), field('ID')
             if (len(states) != 1 or states[0] not in ('Online', 'Offline') or len(ids) != 1
                     or not pattern.fullmatch(ids[0])):
                 return None
             did = ids[0].lower()
-            if did in statuses:
+            if did in entries:
                 return None
-            statuses[did] = states[0].lower()
-        return statuses
+            last, version = field('Last seen'), field('App version')
+            entries[did] = {'name': name or '未命名设备', 'status': states[0].lower(),
+                            'last_seen': safe_text(last[0], 80) if len(last) == 1 else '',
+                            'app_version': safe_text(version[0], 32) if len(version) == 1 else ''}
+        return entries
     return None
+
+
+def parse_device_status(result):
+    """Compatibility status view; no missing or malformed row is guessed offline."""
+    rows = parse_device_inventory(result)
+    return None if rows is None else {did: row['status'] for did, row in rows.items()}
 
 
 class NativeVault:
@@ -371,9 +383,10 @@ async def _official_query(account, data, interactive, proxy=None):
                     quota = parse_who_am_i(result, account)
                     try:
                         devices = await session.call_tool('list_devices', arguments={}, read_timeout_seconds=timedelta(seconds=8))
-                        states = parse_device_status(devices)
-                        if states is not None:
-                            quota.update(device_status=states, device_status_fetched_at=now_iso())
+                        inventory = parse_device_inventory(devices)
+                        if inventory is not None:
+                            quota.update(device_status={did: row["status"] for did, row in inventory.items()},
+                                         device_inventory=inventory, device_status_fetched_at=now_iso())
                     except Exception:
                         # Device status is optional; the verified quota remains valid.
                         pass
@@ -383,6 +396,7 @@ async def _official_query(account, data, interactive, proxy=None):
         # Preserve already verified quota, but do not claim fresh device state.
         if quota is not None:
             quota.pop('device_status', None)
+            quota.pop('device_inventory', None)
             quota.pop('device_status_fetched_at', None)
             return quota, storage.data
         raise
@@ -497,6 +511,8 @@ class QuotaManager:
                 result = dict(item[1])
                 if 'device_status' in result:
                     result['device_status'] = dict(result['device_status'])
+                if 'device_inventory' in result:
+                    result['device_inventory'] = {did: dict(row) for did, row in result['device_inventory'].items()}
                 result['stale'] = time.monotonic() - item[0] >= self.ttl or account in self._errors
                 if account in self._errors:
                     result.update(reason=reason, auth_required=auth_required)

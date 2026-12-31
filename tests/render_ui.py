@@ -1,4 +1,4 @@
-"""Render RC8's actual front-end against an anonymous fixture, not a mock design.
+"""Render RC9's actual front-end against an anonymous fixture, not a mock design.
 This browser test is supplemental to native WebView and real OAuth acceptance.
 """
 from pathlib import Path
@@ -14,13 +14,29 @@ const i="11111111-1111-4111-8111-111111111111",j="22222222-2222-4222-8222-222222
 const devices=[{email:a,device_id:i,name:"Windows 工作电脑（演示）",is_active:true,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"},{email:b,device_id:j,name:"MacBook（演示）",is_active:false,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"}];
 const q=(email,remaining,stale=false)=>({official_ok:true,account_email:email,remaining_percent:remaining,plan:"",resets_at:"每月1日 08:00 (UTC+8)",fetched_at:"演示数据",stale,demo:true,reason:"演示额度，不是真实账户用量。"});
 let theme="system";
-window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;
+window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;
 window.pywebview={api:{
- get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.8"}),
+ get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.9"}),
  set_theme:async(mode)=>{theme=mode;return {ok:true}},
  set_keepalive:async()=>{window.guideMutations++;return {ok:true}},
  get_overview:async()=>({runtime:{running:true,state:window.fixtureExternal?"external":"ready",external:window.fixtureExternal,managed:!window.fixtureExternal,email:a,device_id:i,proxy_ok:true,updated_at:"演示数据",data_dir:"独立测试数据"},device:{name:devices[0].name,device_id:i},quota:window.guideQuotaMode==="stale"?{...q(a,68,true),demo:false}:window.guideQuotaMode==="auth"?{account_email:a,auth_required:true}:q(a,68),usage:{by_day:{x:3,y:9}}}),
  get_devices:async()=>({devices}),
+ get_inventory:async()=>{
+   const k="33333333-3333-4333-8333-333333333333",l="44444444-4444-4444-8444-444444444444";
+   const route=(email,id,name,status,pct,quota_state,local=false,current=false)=>({key:email+"|"+id,email,device_id:id,name,status,quota_percent:pct,quota_state,local_credential:local,is_current_local:current,status_fetched_at:"2026-12-31T11:00:00Z",record_source:"official_list"});
+   const rows=[{id:"route:"+a+"|"+i,name:"Windows 工作电脑（演示）",status:"online",is_current_local:true,routes:[route(a,i,"Windows","online",68,"fresh",true,true)]},
+   {id:"route:"+b+"|"+j,name:"MacBook（演示）",status:"unknown",is_current_local:false,routes:[route(b,j,"MacBook","unknown",19,"historical",true)]},
+   {id:"route:"+a+"|"+k,name:"MacBook（演示）",status:"online",is_current_local:false,routes:[route(a,k,"MacBook","online",68,"fresh")]},
+   {id:"route:"+c+"|"+l,name:"办公备用设备（演示）",status:"unknown",is_current_local:false,routes:[route(c,l,"办公备用设备","unknown",null,"unknown")]}];
+   if(window.fixtureGroup){const g=window.fixtureGroup,rs=rows.filter(d=>d.routes.some(r=>g.keys.includes(r.key))).flatMap(d=>d.routes);const remaining=rows.filter(d=>!d.routes.some(r=>g.keys.includes(r.key)));remaining.push({id:"group:demo",name:g.label,status:rs.some(r=>r.status==="online")?"online":"unknown",is_current_local:rs.some(r=>r.is_current_local),confirmed_group:true,routes:rs});rows.splice(0,rows.length,...remaining)}
+   const ws=[{label:"GPT 演示工作区",latest:[a,b],historical:[c],checked_at:"2026-12-31T10:00:00Z"},{label:"第二 GPT（演示）",latest:[c],historical:[],checked_at:"2026-12-31T10:00:00Z"}];
+   for(const [email,rec] of Object.entries(window.records))for(const it of rec.imports||[]){let x=ws.find(w=>w.label===it.label);if(!x){x={label:it.label,latest:[],historical:[],checked_at:it.checked_at};ws.push(x)}x.latest.push(email)}
+   return {ok:true,inventory:rows,workspaces:ws}
+ },
+ group_inventory:async(keys,label,confirmed)=>{if(!confirmed||keys.length<2)return {ok:false,error:"请确认"};window.fixtureGroup={keys,label};return {ok:true,group_id:"group:demo"}},
+ ungroup_inventory:async()=>{window.fixtureGroup=null;return {ok:true}},
+ open_gpt_page:async()=>({ok:true}),
+
  begin_gpt_bridge:async(id)=>{window.bridgeActive=id;window.bridgePolls=0;return {ok:true,expires_in:600}},
  poll_gpt_bridge:async(id)=>{if(window.bridgeActive!==id)return {ok:false,error:"inactive"};window.bridgePolls++;if(window.bridgePolls<2)return {ok:true,pending:true};window.bridgeActive=false;return {ok:true,pending:false,count:2,text:"RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com"}},
  cancel_gpt_bridge:async(id)=>{if(window.bridgeActive===id)window.bridgeActive=false;return {ok:true}},
@@ -45,20 +61,15 @@ with sync_playwright() as p:
   errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
   page.add_init_script(BRIDGE);page.goto(SOURCE.as_uri());page.evaluate("window.dispatchEvent(new Event('pywebviewready'))")
   page.wait_for_function("document.querySelector('#sumAccounts').textContent==='3'")
-  for view,idx in [('Overview','01'),('Accounts','02'),('Diagnostics','03'),('Settings','04')]:
+  for view,idx in [('Overview','01'),('Devices','11'),('Accounts','02'),('Relations','12'),('Diagnostics','03'),('Settings','04')]:
    page.locator('#nav'+view).click()
    page.locator('#page'+view).wait_for(state='visible')
    assert page.locator('[role=tabpanel]:visible').count()==1
    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),f'horizontal overflow {size} {view} {color}'
    if view=='Accounts':
     assert page.locator('.account-row').count()==3
-    if w>880:
-     for index in range(3):
-      header=page.locator('.account-list-caption>span').nth(index).bounding_box()
-      for row in page.locator('.account-main').all():
-       cell=row.locator(':scope > *').nth(index).bounding_box()
-       assert abs(header['x']-cell['x'])<2, (index,header,cell)
-
+    # Card layout intentionally replaces previous column-header alignment.
+    assert page.locator('.account-row').first.bounding_box()["width"]>120
     assert page.locator('#connections').inner_text().count('% 剩余')==2
     page.locator('button[data-act=toggle-devices]').first.click()
     assert page.locator('.device-row:visible').count()==1
@@ -66,11 +77,11 @@ with sync_playwright() as p:
     assert page.locator('button[data-act=switch-account]:visible').count()==1
     assert page.locator('button[data-act=switch-account]:visible').first.is_disabled()
     if color=='light' and w==1180:
-     page.screenshot(path=OUT/'RDC-RC8-06-Devices-expanded-light.png',full_page=True,animations='disabled')
+     page.screenshot(path=OUT/'RDC-RC9-06-Devices-expanded-light.png',full_page=True,animations='disabled')
 
     page.locator('button[data-act=toggle-devices]').first.click()
    if color=='light' and w==1180 or color=='dark' and w==1180 or w==880 and view=='Accounts':
-    page.screenshot(path=OUT/f'RDC-RC8-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
+    page.screenshot(path=OUT/f'RDC-RC9-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
    if view=='Accounts' and color=='light' and w==1180:
     page.locator('#accountSearch').fill('MacBook')
     assert page.locator('.account-row').count()==1
@@ -80,19 +91,21 @@ with sync_playwright() as p:
     page.locator('#accountFilter').select_option('all')
     page.locator('#addAuth').click()
     page.locator('#authModal').wait_for(state='visible')
-    page.screenshot(path=OUT/'RDC-RC8-05-Authorization-light.png',full_page=True)
+    page.screenshot(path=OUT/'RDC-RC9-05-Authorization-light.png',full_page=True)
     page.locator('#closeAuth').click()
    if view=='Settings':
     page.locator('#themeDark').click()
     assert page.locator('html').get_attribute('data-theme')=='dark'
     page.locator('#themeSystem').click()
    assert not errors, errors
+  assert page.locator('#workspaceSelect option[value=""]').text_content()=='全部 / 未指定'
+  assert page.locator('#workspaceSelect').get_attribute('title')=='全部 / 未指定'
   # Open real guide and verify status, focus, exact navigation, no state-changing action.
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
   assert page.locator('.guide-row').count()==7
-  assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.8'
-  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.8'
+  assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.9'
+  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.9'
   assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
   assert page.locator('#guideState-account').inner_text()=='外部账号'
   assert page.locator('#guideState-device').inner_text()=='外部托管'
@@ -104,7 +117,7 @@ with sync_playwright() as p:
   assert page.locator('#guideGo-update').evaluate("(e)=>document.activeElement===e")
   page.keyboard.press('Tab')
   assert page.locator('#guideClose').evaluate("(e)=>document.activeElement===e")
-  page.screenshot(path=OUT/f'RDC-RC8-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
+  page.screenshot(path=OUT/f'RDC-RC9-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
   page.keyboard.press('Escape')
   assert not page.locator('#guideModal').is_visible()
   assert page.locator('#guideToggle').evaluate("(e)=>document.activeElement===e")
@@ -125,7 +138,42 @@ with sync_playwright() as p:
   assert page.locator('#keepalive').is_disabled()
   assert not errors, errors
   if color=='light' and w==1180:
+   page.locator('#navOverview').click()
+   assert page.locator('#openLocalSwitch').is_disabled()
+   assert "独立官方客户端管理" in page.locator('#localSwitchHint').inner_text()
+   page.locator('#workspaceSelect').select_option('GPT 演示工作区')
+   assert 'GPT 演示工作区' in page.locator('#gptSummary').inner_text()
+   page.locator('#navRelations').click()
+   assert page.locator('#workspaceDetail').inner_text().find('本次导入')>=0
+   assert '历史关联' in page.locator('#workspaceDetail').inner_text()
+   page.locator('#navDevices').click()
+   assert page.locator('#deviceInventoryList .inventory-card').count()==4
+   page.locator('#deviceScope').select_option('remote')
+   assert page.locator('#deviceInventoryList .inventory-card').count()==3
+   page.locator('#deviceSearch').fill('MacBook')
+   assert page.locator('#deviceInventoryList .inventory-card').count()==2
+   page.locator('#deviceScope').select_option('all')
+   page.locator('#deviceSearch').fill('')
+   page.locator('#deviceInventoryList .inventory-card').filter(has_text='在线已核实').filter(has_text='MacBook').click()
+   assert page.locator('#deviceInventoryDetail [data-op=command]').count()==1
+   page.locator('#deviceInventoryDetail [data-op=command]').click()
+   assert page.locator('#routePrompt').is_visible()
+   assert '33333333-3333-4333-8333-333333333333' in page.locator('#routePrompt').input_value()
+   assert '尚未执行' not in page.locator('#routePrompt').input_value()
+   page.keyboard.press('Escape')
+   page.locator('#deviceInventoryDetail [data-op=group]').click()
+   page.locator('#groupLabel').fill('演示Mac（确认同一电脑）')
+   page.locator('.group-choice').filter(has_text='').count()
+   page.locator('.group-choice[value="mac-demo@example.com|22222222-2222-4222-8222-222222222222"]').check()
+   page.locator('#groupConfirm').check()
+   page.locator('#saveGroup').click()
+   page.locator('#opModal').wait_for(state='hidden')
+   assert '演示Mac（确认同一电脑）' in page.locator('#deviceInventoryDetail').inner_text()
+   assert page.locator('#deviceInventoryDetail .inventory-route').count()==2
+   assert page.evaluate('window.switches.length')==0
+   page.screenshot(path=OUT/'RDC-RC9-13-Device-group-light.png',full_page=True)
    page.locator('#navAccounts').click()
+   page.locator('#workspaceSelect').select_option('')
    page.locator('button[data-act=gpt-record]').first.click()
    assert page.locator('#gptModal').is_visible()
    page.locator('#gptState').select_option('verified_manual')
@@ -135,13 +183,13 @@ with sync_playwright() as p:
    page.locator('#gptError').wait_for(state='visible')
    assert page.evaluate('Object.keys(window.records).length')==0
    page.locator('#gptConfirm').check()
-   page.screenshot(path=OUT/'RDC-RC8-08-GPT-connection-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC9-08-GPT-connection-light.png',full_page=True)
    page.locator('#saveGpt').click()
    page.locator('#gptModal').wait_for(state='hidden')
-   assert page.locator('#connections').inner_text().count('GPT 已手动核对')==1
+   assert page.locator('#connections').inner_text().count('手动核对 / 未指定 GPT')==1
    page.locator('#addAccount').click()
    page.locator('#registerEmail').fill('extra-demo@example.com')
-   page.screenshot(path=OUT/'RDC-RC8-09-Register-account-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC9-09-Register-account-light.png',full_page=True)
    page.locator('#saveRegister').click()
    page.locator('#registerModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().find('extra-demo@example.com')>=0
@@ -166,7 +214,7 @@ with sync_playwright() as p:
    page.locator('#previewImport').click()
    page.locator('#importPreview').wait_for(state='visible')
    page.locator('#importConfirm').check()
-   page.screenshot(path=OUT/'RDC-RC8-10-GPT-import-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC9-10-GPT-import-light.png',full_page=True)
    page.locator('#saveImport').click()
    page.locator('#importModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().find('import-demo@example.com')>=0
@@ -180,11 +228,13 @@ with sync_playwright() as p:
    page.evaluate('refreshOverview()')
    page.evaluate('buildRows()')
    page.on("dialog",lambda dialog: dialog.accept())
-   button=page.locator('button[data-act=switch-account][data-email="mac-demo@example.com"]')
-   button.click()
+   page.locator('#navOverview').click()
+   page.locator('#openLocalSwitch').click()
+   assert '当前接入 RDC：demo@example.com' in page.locator('#opBody').inner_text()
+   page.locator('[data-switch-target="mac-demo@example.com"]').click()
    page.wait_for_function('window.switches.length===1')
    assert page.evaluate('window.switches[0]')==['mac-demo@example.com','22222222-2222-4222-8222-222222222222']
    assert not errors, errors
-  print('PASS' ,color,size,'4 navigation panels, no horizontal overflow, account grouping, independent quota states, device guard, theme, no page errors',flush=True)
+  print('PASS' ,color,size,'6 navigation panels, no horizontal overflow, account grouping, independent quota states, device guard, theme, no page errors',flush=True)
   page.close()
  browser.close()

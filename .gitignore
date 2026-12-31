@@ -31,3 +31,6 @@ quota-vault/
 
 gpt-connections.json
 gpt-connections.json*.tmp
+
+**/device-groups.json
+**/gpt-bridge/

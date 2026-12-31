@@ -23,6 +23,7 @@ from rdc_startup import configure_login
 from rdc_connections import ConnectionRecords
 from rdc_gpt_import import apply_connection_list, preview_connection_list
 from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
+from rdc_inventory import DeviceGroups, build_inventory, workspaces
 from rdc_focus import bring_back, should_return
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -77,6 +78,31 @@ class Api:
 
     def get_devices(self):
         return {"devices": self._core.scan_devices()}
+
+    def get_inventory(self):
+        return self._app.inventory_snapshot()
+
+    def group_inventory(self, keys, label, confirmed=False):
+        try:
+            report = self._app.inventory_snapshot()
+            known = {r["key"] for d in report["inventory"] for r in d["routes"]}
+            gid = self._app.device_groups.merge(keys, label, known, confirmed)
+            return {"ok": True, "group_id": "group:" + gid}
+        except (OSError, ValueError, TypeError):
+            return {"ok": False, "error": "无法保存分组。请选中已识别的授权记录；已有分组需先解除或完整选中。"}
+
+    def ungroup_inventory(self, group_id):
+        try:
+            if not isinstance(group_id, str) or not group_id.startswith("group:"):
+                raise ValueError("incorrect group")
+            self._app.device_groups.ungroup(group_id.split(":", 1)[1])
+            return {"ok": True}
+        except (OSError, ValueError):
+            return {"ok": False, "error": "无法解除本地分组。"}
+
+    def open_gpt_page(self):
+        webbrowser.open("https://chatgpt.com/")
+        return {"ok": True}
 
     def get_logs(self, lines: int = 120, day_offset: int = 0):
         return {
@@ -227,6 +253,8 @@ class Api:
     # ---------------------------------------------------------- 授权
 
     def begin_auth(self, device_id: str = "", account_email: str = ""):
+        if not account_email:
+            return {"ok": False, "error": "请先明确选择本次要授权本机的 RDC 账号。未登记的邮箱请先添加 RDC 账号。"}
         did = device_id or None
         if did and self._core.devices.get(did, {}).get("status") == "authorized":
             owner = self._core.devices[did].get("email", "其他账号")
@@ -321,6 +349,7 @@ class RDCApp:
         self.instance = instance
         self._tray_ready = False
         self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
+        self.device_groups = DeviceGroups(self.core.data_dir / "device-groups.json")
         self.api = Api(self)
         self.window: webview.Window | None = None
         self.tray: pystray.Icon | None = None
@@ -371,6 +400,15 @@ class RDCApp:
             row["gpt_connection"] = self.connections.snapshot(email)
             row["is_current"] = bool(current and email.casefold() == current.casefold())
         return rows
+
+    def inventory_snapshot(self):
+        rows = self.quota_accounts()
+        local = self.core.scan_devices()
+        overview = self.core.overview()
+        runtime = dict(overview.get("runtime", {}))
+        runtime["device_name"] = (overview.get("device") or {}).get("name", "")
+        return {"ok": True, "inventory": build_inventory(rows, local, runtime, self.device_groups.snapshot()),
+                "workspaces": workspaces(rows)}
 
     def allowed_quota_account(self, email=None):
         target = email or self.core.current_email()
@@ -596,7 +634,7 @@ def main():
         parser = argparse.ArgumentParser()
         parser.add_argument("--qa-preview", action="store_true")
         parser.add_argument("account", nargs="?")
-        parser.add_argument("--page", choices=("Overview", "Accounts", "Diagnostics", "Settings"), default="Overview")
+        parser.add_argument("--page", choices=("Overview", "Devices", "Accounts", "Relations", "Diagnostics", "Settings"), default="Overview")
         parser.add_argument("--theme", choices=("system", "light", "dark"), default="system")
         args = parser.parse_args()
         preview = PreviewCore(args.account)
