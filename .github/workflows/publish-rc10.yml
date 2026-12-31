@@ -1,0 +1,71 @@
+name: Publish verified RC10 candidate
+on:
+  push:
+    branches: [qa-assets-rc10-stage]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify exact native source and separately tested visual checkout
+        run: |
+          test "$(gh api repos/$GH_REPO/actions/runs/52977787990 --jq .head_sha)" = "b3c4c790c888a531d169e432c78d2a0574810419"
+          test "$(gh api repos/$GH_REPO/actions/runs/52979193960 --jq .head_sha)" = "4249b49e975a0055ece6dfa6758af9a0a3f09d83"
+          gh api repos/$GH_REPO/actions/runs/52977787990/jobs --jq '.jobs[] | [.name,.conclusion] | @tsv' > native.tsv
+          grep -Fx $'build (windows-latest)\tsuccess' native.tsv
+          grep -Fx $'build (macos-15-intel)\tsuccess' native.tsv
+          grep -Fx $'build (macos-15)\tsuccess' native.tsv
+          gh api repos/$GH_REPO/actions/runs/52979193960/jobs --jq '.jobs[] | [.name,.conclusion] | @tsv' > visual.tsv
+          grep -Fx $'visual\tsuccess' visual.tsv
+          gh api repos/$GH_REPO/actions/jobs/164033882949/logs > visual.log
+          grep -F 'test "$(git rev-parse HEAD)" = "b3c4c790c888a531d169e432c78d2a0574810419"' visual.log >/dev/null
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-windows-latest
+          path: windows
+          run-id: 52977787990
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-macos-15-intel
+          path: intel
+          run-id: 52977787990
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-macos-15
+          path: arm
+          run-id: 52977787990
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: browser-importer
+          path: helper
+          run-id: 52979193960
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: ui-preview-demo
+          path: screenshots
+          run-id: 52979193960
+          github-token: ${{ github.token }}
+      - name: Verify packages and publish candidate
+        run: |
+          set -euo pipefail
+          for d in windows intel arm helper; do (cd "$d"; for f in *.sha256; do sha256sum -c "$f"; done); done
+          mkdir assets
+          cp windows/* intel/* arm/* helper/* screenshots/*.png assets/
+          for f in RDC-Tools-2.0.0-rc.10-windows-x64-setup.exe RDC-Tools-2.0.0-rc.10-windows-x64.zip RDC-Tools-2.0.0-rc.10-macos-x64.dmg RDC-Tools-2.0.0-rc.10-macos-x64.zip RDC-Tools-2.0.0-rc.10-macos-arm64.dmg RDC-Tools-2.0.0-rc.10-macos-arm64.zip RDC-GPT-Importer-0.3.0.zip; do test -f "assets/$f"; test -f "assets/$f.sha256"; done
+          cat > notes.md <<'EOF'
+          RC10 candidate: direct RDC plugin detail navigation, unique visible settings-link discovery fallback, explicit login retry, bundled optional browser helper 0.3.0 and page-local confirmed account-list import. A new import attempt invalidates the previous request. Review and confirm the GPT workspace and visible accounts in the app. No passwords, cookies or hidden session state are read.
+          
+          Windows x64, Intel Mac and Apple Silicon native packages and SHA-256 checks passed. Isolated Chromium tests of equivalent source passed the six-page layout, login redirect, direct settings, discovery fallback, changed list rejection, cross-request isolation and synthetic second account. Real authenticated GPT sessions, workspace differences and physical Mac installations still require acceptance. The browser helper must be loaded and approved by the user once; the app does not install extensions. Screenshots contain anonymous test data. Verify SHA-256 before installation.
+          EOF
+          gh release create v2.0.0-rc.10 assets/* --target "b3c4c790c888a531d169e432c78d2a0574810419" --prerelease --title "RDC Tools 2.0.0 RC10" --notes-file notes.md
+          test "$(gh api repos/$GH_REPO/commits/v2.0.0-rc.10 --jq .sha)" = "b3c4c790c888a531d169e432c78d2a0574810419"
+          gh release view v2.0.0-rc.10 --json assets,url
