@@ -3,6 +3,12 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'../web/index.html'),'utf8');
 const staticIds=[...html.split('<script>')[0].matchAll(/\sid="([^"]+)"/g)].map(x=>x[1]);assert.equal(new Set(staticIds).size,staticIds.length,'duplicate static id');
+// Critical local connection controls are always visible, never behind a disclosure.
+assert.match(html, /<section[^>]*id="advancedCurrent"/);
+assert.doesNotMatch(html, /<details[^>]*id="advancedCurrent"/);
+const localControls=html.slice(html.indexOf('id="advancedCurrent"'), html.indexOf('id="openLocalSwitch"'));
+for(const id of ['ovDeviceId','badgeProxy','ovRuntime','ovUpdated','btnStart','btnStop','btnRestart'])assert.match(localControls,new RegExp('id="'+id+'"'));
+assert.doesNotMatch(localControls,/<summary\b|\shidden(?:[\s>]|=)/);
 const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 const els={};
 function get(id){return els[id]??={id,hidden:false,disabled:false,checked:true,value:'0',open:false,textContent:'',innerHTML:'',style:{},className:'',dataset:{},classList:{toggle(){}},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]},focus(){},addEventListener(){},scrollTop:0,scrollHeight:100,clientHeight:100};}
@@ -45,18 +51,19 @@ const run=s=>vm.runInContext(s,context);
  assert.match(els.connections.innerHTML,/历史数据/);
  assert.match(els.connections.innerHTML,/b@example.test/);assert.match(els.connections.innerHTML,/GPT 未记录/);
  run("showPage('Accounts')");assert(!els.pageAccounts.hidden&&els.pageOverview.hidden);
+ run("setAccountView('cards')");assert.equal(els.accountViewCards['aria-pressed'],'true');assert.match(els.connections.innerHTML,/a@example.test/);run("setAccountView('list')");assert.equal(els.accountViewList['aria-pressed'],'true');
  run("showPage('Settings')");assert(!els.pageSettings.hidden&&els.pageAccounts.hidden);
  get('accountSearch').value='host2';run('buildRows()');assert.match(els.connections.innerHTML,/a@example.test/);assert(!els.connections.innerHTML.includes('b@example.test'));
  get('accountSearch').value='';get('accountFilter').value='attention';run('buildRows()');assert.match(els.connections.innerHTML,/b@example.test/);
  get('accountFilter').value='all';run('buildRows()');
- run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起本机档案/);
+ run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起更多操作/);
 
  assert(els.keepalive.checked&&els.keepalive.disabled);
  // Guide is a read-only index. Unverified/optional/external states must not imply missing authorization.
  run("openGuide()");assert(!els.guideModal.hidden);
- assert.match(els['guideState-account'].textContent+els['guideState-account'].innerHTML,/外部账号/);
- assert.match(els['guideState-keepalive'].innerHTML,/外部托管/);
- assert.match(els['guideState-device'].innerHTML,/外部托管/);
+ assert.match(els['guideState-account'].textContent+els['guideState-account'].innerHTML,/独立客户端账号/);
+ assert.match(els['guideState-keepalive'].innerHTML,/独立 RDC 客户端/);
+ assert.match(els['guideState-device'].innerHTML,/独立 RDC 客户端/);
  assert.match(els['guideState-update'].innerHTML,/2\.0\.0-rc\.6/);assert.equal(els.settingsVersion.textContent,'RDC Tools · 2.0.0-rc.6');
  run("jumpGuide('keepalive')");assert(els.guideModal.hidden&&!els.pageSettings.hidden&&els.keepalive.disabled);
  run("overviewKnown=false;relationsKnown=false;configKnown=false");
@@ -64,7 +71,7 @@ const run=s=>vm.runInContext(s,context);
  assert.equal(run("guideModel().device.label"),'待核实');assert.equal(run("guideModel().connection.label"),'待核实');
  assert.equal(run("guideModel().keepalive.label"),'待核实');assert.equal(run("guideModel().quota.label"),'待核实');
  run("overviewKnown=true;relationsKnown=true;configKnown=true;rt={email:'a@example.test',device_id:'id1',state:'online',running:true,managed:true,proxy_ok:true};guideConfig={autostart_agent:false};devices[0].token_state='valid';quotaCurrent={official_ok:true,account_email:'a@example.test',remaining_percent:0}");
- assert.equal(run("guideModel().device.label"),'已绑定 · 本地');
+ assert.equal(run("guideModel().device.label"),'本机已授权');
  assert.equal(run("guideModel().quota.label"),'已核实');assert.equal(run("guideModel().proxy.label"),'直连 · 可选');
  assert.equal(run("guideModel().keepalive.label"),'未开启 · 可选');
  run("quotaCurrent.stale=true");assert.equal(run("guideModel().quota.label"),'历史数据');
@@ -79,7 +86,7 @@ const run=s=>vm.runInContext(s,context);
  run("runtimeRender({runtime:{running:true,state:'connecting',email:'a@example.test',managed:true}})");
  assert.match(els.badgeRun.innerHTML,/连接中/);assert(!els.btnStop.disabled);
  run("runtimeRender({runtime:{running:true,state:'ready',email:'a@example.test',managed:true}})");
- assert.match(els.badgeRun.innerHTML,/本地就绪 · 官方待确认/);assert(!els.badgeRun.className.includes(' ok'));
+ assert.match(els.badgeRun.innerHTML,/已启动，尚未确认在线/);assert(!els.badgeRun.className.includes(' ok'));
  run("runtimeRender({runtime:{running:true,state:'online',email:'a@example.test',managed:true}})");
  assert.match(els.badgeRun.innerHTML,/官方在线已核实/);
  let calls=0;context.delayAction=()=>new Promise(resolve=>{calls++;setTimeout(()=>resolve({ok:true}),30)});
