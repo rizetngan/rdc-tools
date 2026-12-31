@@ -20,7 +20,7 @@ internal static class ReadRdc {
     static readonly HashSet<string> AddressIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "addressEditBox","urlbar-input","urlbar","omnibox","address_bar","Address and search bar"
     };
-    static readonly Regex AddressNames = new Regex(@"^(Address and search bar|Search or enter address|Search with .* or enter address|地址和搜索栏|地址栏和搜索栏|地址栏|搜尋或輸入網址|網址和搜尋列|網址列|주소 및 검색창|アドレスバーと検索バー)$", RegexOptions.IgnoreCase);
+    static readonly Regex AddressNames = new Regex(@"^(Address and search bar|Search or enter address|Search or enter website name|Search or enter URL|Search with .* or enter address|Search with .* or enter a URL|地址和搜索栏|地址栏和搜索栏|地址和搜索框|地址栏|搜索或输入网址|搜索或输入地址|搜尋或輸入網址|網址和搜尋列|網址列|주소 및 검색창|アドレスバーと検索バー)$", RegexOptions.IgnoreCase);
     static readonly HashSet<string> Starts = new HashSet<string>(StringComparer.OrdinalIgnoreCase) {
         "已连接的账户","已连接的帐户","已连接的账号","已连接账户","已连接帐户","已连接账号","已連結的帳戶","已連接的帳戶","Connected accounts"
     };
@@ -37,6 +37,14 @@ internal static class ReadRdc {
     static bool Expected(string value, string flow) {
         if (value == null || value.Length > 4096) return false;
         if (value.StartsWith("chatgpt.com/", StringComparison.Ordinal)) value = "https://" + value;
+#if UIA_FIXTURE
+        // This branch is compiled ONLY into the separate CI test binary.
+        if (value.StartsWith("127.0.0.1:", StringComparison.Ordinal)) value="http://"+value;
+        Uri fixture;
+        if (Uri.TryCreate(value,UriKind.Absolute,out fixture) && fixture.Scheme=="http" &&
+            fixture.IdnHost=="127.0.0.1" && fixture.Port>=1024 && fixture.AbsolutePath==PathSuffix &&
+            fixture.Fragment=="#rdc-tools-import="+flow && String.IsNullOrEmpty(fixture.UserInfo)) return true;
+#endif
         Uri uri;
         return Uri.TryCreate(value, UriKind.Absolute, out uri) &&
             uri.Scheme == "https" && uri.IdnHost == "chatgpt.com" && uri.IsDefaultPort &&
@@ -66,8 +74,8 @@ internal static class ReadRdc {
             }
             bool toolbar = item.Toolbar || kind == ControlType.ToolBar;
             if (kind == ControlType.Edit && !current.IsPassword && !current.IsOffscreen) {
-                // Only recognized address fields, or Edit controls within browser chrome toolbar.
-                if (AddressIds.Contains(current.AutomationId ?? "") || AddressNames.IsMatch(current.Name ?? "") || toolbar) {
+                // Only recognized browser address fields; never arbitrary Edit values.
+                if (AddressIds.Contains(current.AutomationId ?? "") || AddressNames.IsMatch(current.Name ?? "")) {
                     object raw;
                     if (node.TryGetCurrentPattern(ValuePattern.Pattern, out raw) && Expected(((ValuePattern)raw).Current.Value, flow))
                         matches++;
