@@ -50,14 +50,14 @@ class NativeBridgeBrowserTest(unittest.TestCase):
                     def route_page(route):
                         path=urlsplit(route.request.url).path
                         if page_state["login"] and path==urlsplit(GPT_URL).path:
-                            return route.fulfill(status=302,headers={"location":"https://chatgpt.com/auth/login"})
+                            return route.fulfill(body="<html><script>location.replace(\'https://chatgpt.com/auth/login\')</script><body>Redirecting to login</body></html>",content_type="text/html; charset=utf-8")
                         html=((brand2 if page_state["second"] else brand) if path==urlsplit(GPT_URL).path else listing if path==urlsplit(GPT_LIST_URL).path else '<main><h1>Other plugin</h1><section><h2>Connected accounts</h2><p>wrong@example.test</p><button>Connect another account</button></section></main>')
                         route.fulfill(body=html,content_type="text/html; charset=utf-8")
                     context.route("https://chatgpt.com/**",route_page)
                     tab=context.new_page()
                     page_state["login"]=True
                     tab.goto(direct)
-                    tab.wait_for_url("https://chatgpt.com/auth/login*")
+                    tab.wait_for_url(lambda url:urlsplit(url).path=="/auth/login",timeout=10000)
                     self.assertEqual(tab.locator("#rdc-tools-import-panel").count(),0)
                     self.assertFalse(session.poll("page-qa")["helper_seen"])
                     page_state["login"]=False
@@ -84,7 +84,7 @@ class NativeBridgeBrowserTest(unittest.TestCase):
                     panel=tab.locator("#rdc-tools-import-panel")
                     panel.get_by_role("button",name="定位 RDC 详情页").wait_for()
                     panel.get_by_role("button",name="定位 RDC 详情页").click()
-                    tab.wait_for_url(GPT_URL+"#*")
+                    tab.wait_for_url(lambda url:urlsplit(url).path==urlsplit(GPT_URL).path and urlsplit(url).fragment=="rdc-tools-import="+session.flow,timeout=10000)
                     panel=tab.locator("#rdc-tools-import-panel")
                     panel.get_by_role("button",name="读取当前 GPT 的 RDC 账号").wait_for()
                     panel.get_by_role("button",name="读取当前 GPT 的 RDC 账号").click()
