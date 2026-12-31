@@ -17,9 +17,6 @@ class NativeBridgeBrowserTest(unittest.TestCase):
             wrapper.write_text("#!/bin/sh\nexec "+shlex.quote(sys.executable)+" "+shlex.quote(str(ROOT/"rdc_gpt_bridge.py"))+' "$@"\n',encoding="utf-8")
             wrapper.chmod(0o700)
             manifest={"name":HOST_NAME,"description":"Synthetic test only","path":str(wrapper),"type":"stdio","allowed_origins":[ALLOWED_ORIGIN]}
-            # Chromium resolves user NativeMessagingHosts relative to DIR_USER_DATA.
-            # The explicit isolated --user-data-dir in this test overrides XDG_CONFIG_HOME.
-            # https://chromium.googlesource.com/chromium/src/+/refs/heads/main/chrome/common/chrome_paths.cc
             folder=profile/"NativeMessagingHosts";folder.mkdir(parents=True)
             (folder/(HOST_NAME+".json")).write_text(json.dumps(manifest),encoding="utf-8")
             session=BridgeSession(root);session.open("browser-qa")

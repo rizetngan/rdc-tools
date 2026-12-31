@@ -25,7 +25,7 @@ const api={
  refresh_quota:async(email)=>{requestedEmail=email;return {ok:true,mode:'pending',account_email:email}},
  open_quota_login:async()=>({ok:true,mode:'login'}),
 };
-['registerModal','gptModal','authModal','guideModal','importModal'].forEach(id=>get(id).hidden=true);
+['registerModal','gptModal','authModal','guideModal','importModal','opModal'].forEach(id=>get(id).hidden=true);
 get('accountSearch').value='';
 get('accountFilter').value='all';
 get('accountSort').value='current';
@@ -49,7 +49,7 @@ const run=s=>vm.runInContext(s,context);
  get('accountSearch').value='host2';run('buildRows()');assert.match(els.connections.innerHTML,/a@example.test/);assert(!els.connections.innerHTML.includes('b@example.test'));
  get('accountSearch').value='';get('accountFilter').value='attention';run('buildRows()');assert.match(els.connections.innerHTML,/b@example.test/);
  get('accountFilter').value='all';run('buildRows()');
- run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起/);
+ run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起本机档案/);
 
  assert(els.keepalive.checked&&els.keepalive.disabled);
  // Guide is a read-only index. Unverified/optional/external states must not imply missing authorization.

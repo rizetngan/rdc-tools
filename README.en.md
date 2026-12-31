@@ -76,3 +76,7 @@ Open the official browser page, explicitly review and send visible RDC account e
 
 
 [RC8 candidate assets](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.8) · [Optional browser helper 0.2.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-GPT-Importer-0.2.0.zip)
+
+
+## RC9 candidate (under validation): device-first management workspace
+Separate local RDC access account, scoped GPT connection records, and physical/device authorization inventory. Four primary pages preserve existing authorization, runtime and quota guards. See [design and behavior](docs/RC9-DEVICE-CENTER.md).

@@ -108,3 +108,7 @@ python rdc_gui.pyw --qa-preview --page Accounts --theme light
 
 
 [RC8候选下载及校验和](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.8) · [浏览器助手 0.2.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-GPT-Importer-0.2.0.zip)
+
+
+## RC9 候选（验证中）：设备优先管理中心
+控制台、设备中心、账号与额度、连接关系四个主页面；诊断、设置保留。本机接入账号更换与远程电脑操作路径严格区分，按账号读取官方设备状态、不把历史数据当作在线；同一电脑需人工确认展示分组。RC8自动回传和手动导入都保留。详见 [RC9 交互说明](docs/RC9-DEVICE-CENTER.md)。

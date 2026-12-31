@@ -1,7 +1,7 @@
 """Human-verified ChatGPT connection records, not reverse OAuth introspection."""
 from __future__ import annotations
 from datetime import datetime, timezone
-import json, os, re, tempfile, threading
+import json, os, re, tempfile, threading, uuid
 from pathlib import Path
 
 VALID_STATES = {"unknown", "verified_manual", "not_connected"}
@@ -11,7 +11,8 @@ def _imports(record):
     value = record.get("imports", [])
     if not isinstance(value, list):
         return []
-    return [{"label": x["label"][:64], "checked_at": str(x.get("checked_at", ""))[:48]}
+    return [{"label": x["label"][:64], "checked_at": str(x.get("checked_at", ""))[:48],
+             **({"batch_id": x["batch_id"]} if isinstance(x.get("batch_id"), str) and re.fullmatch(r"[0-9a-f]{32}", x["batch_id"]) else {})}
             for x in value[:20] if isinstance(x, dict) and isinstance(x.get("label"), str) and x["label"]]
 
 
@@ -73,13 +74,14 @@ class ConnectionRecords:
         if confirmed is not True or not isinstance(label, str) or not 1 <= len(label.strip()) <= 64:
             raise ValueError("请确认导入来源。")
         keys = [normalize_email(email) for email in emails]
-        checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        checked_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        batch_id = uuid.uuid4().hex
         with self.lock:
             updated = dict(self.records)
             for key in keys:
                 prior = updated.get(key, {})
                 imports = [x for x in _imports(prior) if x["label"] != label]
-                imports.insert(0, {"label": label, "checked_at": checked_at})
+                imports.insert(0, {"label": label, "checked_at": checked_at, "batch_id": batch_id})
                 updated[key] = {"state": "verified_manual", "label": prior.get("label", ""),
                                 "checked_at": checked_at, "imports": imports[:20]}
             self._save(updated)
