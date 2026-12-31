@@ -25,7 +25,7 @@ const api={
  refresh_quota:async(email)=>{requestedEmail=email;return {ok:true,mode:'pending',account_email:email}},
  open_quota_login:async()=>({ok:true,mode:'login'}),
 };
-['registerModal','gptModal','authModal','guideModal'].forEach(id=>get(id).hidden=true);
+['registerModal','gptModal','authModal','guideModal','importModal'].forEach(id=>get(id).hidden=true);
 get('accountSearch').value='';
 get('accountFilter').value='all';
 get('accountSort').value='current';

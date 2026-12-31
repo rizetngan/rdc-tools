@@ -62,3 +62,7 @@ python rdc_gui.pyw
 ### Quick-start guide
 
 Open the guide at the top right for account authorization, device binding, remote connection, quota, startup and keepalive, proxy, and updates. Each row shows the verified status and navigates to existing controls without changing settings. Optional settings and external clients are not treated as failures.
+
+
+## RC7 candidate: import GPT connection metadata (under validation)
+The optional Chromium extension reads the visible RDC account list on the user-opened ChatGPT plugin settings page only after an explicit user click. Review/copy and paste into RDC Tools, preview local matches, and confirm. No credentials, account switching, or device authorizations are imported. See [importer setup](browser-import/README.md).

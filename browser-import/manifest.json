@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "RDC Tools · GPT 连接导入",
+  "version": "0.1.0",
+  "description": "只在用户点击时读取 ChatGPT 的 Remote Desktop Commander 已连接账号邮箱，预览后复制到 RDC Tools。",
+  "permissions": ["activeTab", "scripting"],
+  "action": {"default_popup": "popup.html", "default_title": "导入 RDC 连接"}
+}
