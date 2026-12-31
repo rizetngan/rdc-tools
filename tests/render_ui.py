@@ -70,8 +70,20 @@ with sync_playwright() as p:
    page.locator('#page'+view).wait_for(state='visible')
    assert page.locator('[role=tabpanel]:visible').count()==1
    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),f'horizontal overflow {size} {view} {color}'
+   if view=='Overview':
+    assert page.locator('#advancedCurrent').evaluate("el => el.tagName === 'SECTION'")
+    for control in ('#ovDeviceId','#badgeProxy','#ovRuntime','#ovUpdated','#btnStart','#btnStop','#btnRestart'):
+     assert page.locator(control).is_visible(), f"critical local control hidden: {control}"
    if view=='Accounts':
     assert page.locator('.account-row').count()==3
+    assert page.locator('#accountViewList').get_attribute('aria-pressed')=='true'
+    page.locator('#accountViewCards').click()
+    assert page.locator('#connections').evaluate("e=>e.classList.contains('card-view')")
+    assert page.locator('.account-row').count()==3
+    if color=='light' and w==1180:
+     page.screenshot(path=OUT/'RDC-UX-Accounts-cards-light.png',full_page=True)
+    page.locator('#accountViewList').click()
+    assert page.locator('#accountViewList').get_attribute('aria-pressed')=='true'
     # Card layout intentionally replaces previous column-header alignment.
     assert page.locator('.account-row').first.bounding_box()["width"]>120
     assert page.locator('#connections').inner_text().count('% 剩余')==2
@@ -102,8 +114,8 @@ with sync_playwright() as p:
     assert page.locator('html').get_attribute('data-theme')=='dark'
     page.locator('#themeSystem').click()
    assert not errors, errors
-  assert page.locator('#workspaceSelect option[value=""]').text_content()=='全部 / 未指定'
-  assert page.locator('#workspaceSelect').get_attribute('title')=='全部 / 未指定'
+  assert page.locator('#workspaceSelect option[value=""]').text_content()=='全部记录（未选 GPT）'
+  assert page.locator('#workspaceSelect').get_attribute('title')=='全部记录（未选 GPT）'
   # Open real guide and verify status, focus, exact navigation, no state-changing action.
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
@@ -111,9 +123,9 @@ with sync_playwright() as p:
   assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.10'
   assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.10'
   assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
-  assert page.locator('#guideState-account').inner_text()=='外部账号'
-  assert page.locator('#guideState-device').inner_text()=='外部托管'
-  assert page.locator('#guideState-keepalive').inner_text()=='外部托管'
+  assert page.locator('#guideState-account').inner_text()=='独立客户端账号'
+  assert page.locator('#guideState-device').inner_text()=='独立 RDC 客户端'
+  assert page.locator('#guideState-keepalive').inner_text()=='独立 RDC 客户端'
   assert page.locator('#guideState-quota').inner_text()=='演示数据'
   assert page.locator('#guideState-proxy').inner_text()=='直连 · 可选'
   assert page.evaluate("document.querySelector('.guide-panel').scrollWidth <= document.querySelector('.guide-panel').clientWidth")
@@ -144,18 +156,21 @@ with sync_playwright() as p:
   if color=='light' and w==1180:
    page.locator('#navOverview').click()
    assert page.locator('#openLocalSwitch').is_disabled()
-   assert "独立官方客户端管理" in page.locator('#localSwitchHint').inner_text()
+   assert "独立 RDC 客户端运行" in page.locator('#localSwitchHint').inner_text()
    page.locator('#workspaceSelect').select_option('GPT 演示工作区')
    assert 'GPT 演示工作区' in page.locator('#gptSummary').inner_text()
    page.locator('#navRelations').click()
    assert page.locator('#workspaceDetail').inner_text().find('本次导入')>=0
-   assert '历史关联' in page.locator('#workspaceDetail').inner_text()
+   assert '上次导入，本次未核对' in page.locator('#workspaceDetail').inner_text()
    page.locator('#navDevices').click()
    assert page.locator('#deviceInventoryList .inventory-card').count()==4
    page.locator('#deviceScope').select_option('remote')
    assert page.locator('#deviceInventoryList .inventory-card').count()==3
    page.locator('#deviceSearch').fill('MacBook')
    assert page.locator('#deviceInventoryList .inventory-card').count()==2
+   assert len(set(page.locator('#deviceInventoryList .device-identity').all_inner_texts()))==2
+   page.locator('#deviceSearch').fill('33333333-3333-4333-8333-333333333333')
+   assert page.locator('#deviceInventoryList .inventory-card').count()==1
    page.locator('#deviceScope').select_option('all')
    page.locator('#deviceSearch').fill('')
    page.locator('#deviceInventoryList .inventory-card').filter(has_text='在线已核实').filter(has_text='MacBook').click()
@@ -207,6 +222,8 @@ with sync_playwright() as p:
    page.locator('#importLabel').fill('GPT 个人工作区（演示）')
    page.locator('#beginGptBridge').click()
    page.locator('#importPreview').wait_for(state='visible')
+   assert not page.locator('#importReadStage').is_visible()
+   assert page.locator('#importReadAgain').is_visible()
    assert page.locator('#bridgeStatus').inner_text().find('收到 2 个账号')>=0
    assert page.evaluate('window.nativeBrowser')=='chrome'
    assert page.evaluate('window.nativeTarget')=='detail'
