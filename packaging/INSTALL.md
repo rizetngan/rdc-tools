@@ -4,7 +4,8 @@
 
 1. From GitHub Releases, download the matching `RDC-Tools-<version>-windows-x64-setup.exe` and its SHA-256 checksum. Run the installer and open **RDC Tools** from the Start menu. No administrator access is requested.
 2. The portable ZIP is an alternative: extract it first, then open `app/RDC Tools.exe` or run `Install.cmd` to create the Start menu entry. If system script-execution policy blocks the latter, use the native installer or portable application; do not change the system policy.
-3. The packaged GUI includes Python and its UI dependencies. The official Desktop Commander CLI requires a supported Node.js version (22.12+; when an explicit proxy is configured, Node.js 22.21+ or 24.5+). Install Node.js from [nodejs.org](https://nodejs.org/) only if missing, then restart the GUI.
+3. On Windows, the GUI requires [Microsoft WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). If absent, the first launch shows a native prompt directing the user to the official download page and exits; it does not use legacy MSHTML or silently install software.
+4. The packaged GUI includes Python and its UI dependencies. The official Desktop Commander CLI requires a supported Node.js version (22.12+; when an explicit proxy is configured, Node.js 22.21+ or 24.5+). Install Node.js from [nodejs.org](https://nodejs.org/) only if missing, then restart the GUI.
 
 ## macOS
 

@@ -31,3 +31,7 @@ Second CI: Windows lifecycle tests passed after the lock repair. Packaging then 
 
 ## RC2 navigation and per-account quota
 RC1 native builds on Windows x64 and macOS 15 arm64/Intel passed; see Actions run 52938148802. An isolated native Windows preview was opened, SHA-256 checked and captured with fictitious account data. RC2 extends the same architecture (not a rewrite), retains the original 30 regressions, adds persisted-cache isolation coverage and expands mock DOM tests. Native CI and browser layout screenshots must be rerun on the RC2 source. Browser-rendered demo screenshots are supplemental, not real device authorization or native macOS screenshots.
+
+## RC3 and RC4
+
+RC3 commit 4434025 completed all three native package builds and the supplemental browser visual job (run 52945499374). Its public prerelease is explicitly QA-only. The Windows portable ZIP was retrieved on the maintenance-connected device; its SHA-256 matched the GitHub asset and the isolated demo Settings window opened and responded. The independent CLI was not stopped. RC4 adds package-derived version, distinct Settings target ID, exact focus/no mutation regression assertions and WebView2 preflight tests. On the cloud computer, 34 unit tests passed and mock DOM checks passed; RC4 native CI must run independently. The real account OAuth/grant, refresh across restart, real device lifecycle and physical Mac install/Keychain still require live acceptance. A Mac compile/smoke is not a Finder install; packages are unsigned/unnotarized.

@@ -6,7 +6,13 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> 2.0.0 RC3 candidate. RC1 native builds passed on Windows and both Mac architectures; RC3 navigation, quick-start guide and additional account quota features require fresh native builds, real OAuth and end-to-end validation.
+> 2.0.0 RC4 candidate source. RC3 passed all three native builds and opened an isolated Windows native preview. RC4 tightens guide focus, package version reporting and WebView2 prerequisite detection. Real OAuth and physical Mac acceptance are still pending.
+
+## Interface preview
+
+RC3 rendered UI with anonymized demo data, not real account quotas.
+
+![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.3/RDC-RC3-07-Guide-light-1180.png)
 
 ## Features
 

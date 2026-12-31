@@ -34,12 +34,12 @@ def sha256_file(path: Path):
     )
 
 
-def smoke_test(executable: Path):
+def smoke_test(executable: Path, version: str):
     report = ROOT / "build" / "entrypoint-smoke.json"
     report.unlink(missing_ok=True)
     subprocess.run([str(executable), "--smoke-test", str(report)], check=True, timeout=60)
     result = json.loads(report.read_text(encoding="utf-8"))
-    if not result.get("ok") or result.get("entrypoint") != "rdc_gui.pyw":
+    if not result.get("ok") or result.get("entrypoint") != "rdc_gui.pyw" or result.get("version") != version:
         raise RuntimeError("Packaged entrypoint smoke test failed")
     print("Packaged entrypoint smoke test:", result)
 
@@ -49,10 +49,13 @@ def build(version: str):
     if system not in ("Windows", "Darwin"):
         raise SystemExit("Native release builds require Windows or macOS")
     os.chdir(ROOT)
+    version_file = ROOT / "build" / "metadata" / "version.txt"
+    version_file.parent.mkdir(parents=True, exist_ok=True)
+    version_file.write_text(version, encoding="utf-8")
     command = [
         sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--windowed",
         "--onedir", "--name", NAME, "--paths", str(ROOT), "--add-data",
-        f"{ROOT / 'web'}{os.pathsep}web", "--collect-submodules", "webview",
+        f"{ROOT / 'web'}{os.pathsep}web", "--add-data", f"{version_file}{os.pathsep}.", "--collect-submodules", "webview",
         "--collect-submodules", "pystray", "--collect-data", "webview",
         "--collect-submodules", "mcp.client", "--collect-submodules", "mcp.shared",
         "--collect-data", "mcp", "--exclude-module", "mcp.cli",
@@ -70,7 +73,7 @@ def build(version: str):
         bundle = DIST / NAME
         if not (bundle / f"{NAME}.exe").is_file():
             raise RuntimeError("Windows executable missing")
-        smoke_test(bundle / f"{NAME}.exe")
+        smoke_test(bundle / f"{NAME}.exe", version)
         stage = ROOT / "build" / "windows-release"
         if stage.exists():
             shutil.rmtree(stage)
@@ -91,7 +94,7 @@ def build(version: str):
         bundle = DIST / f"{NAME}.app"
         if not (bundle / "Contents" / "MacOS" / NAME).is_file():
             raise RuntimeError("macOS executable missing")
-        smoke_test(bundle / "Contents" / "MacOS" / NAME)
+        smoke_test(bundle / "Contents" / "MacOS" / NAME, version)
         artifact = OUTPUT / f"RDC-Tools-{version}-macos-{arch}.zip"
         # ditto preserves macOS executable permissions, frameworks, bundles and attributes.
         subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(bundle), str(artifact)], check=True)

@@ -23,6 +23,10 @@ from rdc_startup import configure_login
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 WEB_INDEX = BASE_DIR / "web" / "index.html"
+try:
+    APP_VERSION = (BASE_DIR / "version.txt").read_text(encoding="utf-8").strip()
+except OSError:
+    APP_VERSION = "源码运行"
 
 
 def make_icon() -> Image.Image:
@@ -80,7 +84,7 @@ class Api:
         return {"local": self._core.local_usage(), "quota": self._core.fetch_official_quota()}
 
     def get_config(self):
-        return {"config": self._core.config}
+        return {"config": self._core.config, "version": APP_VERSION}
 
     def set_proxy(self, proxy: str):
         proxy = (proxy or "").strip()
@@ -401,7 +405,7 @@ class RDCApp:
                     self.window.show()
                     self.window.restore()
                 time.sleep(1)
-        webview.start(on_ready, private_mode=True, storage_path=str(self.core.data_dir / "webview-data"))
+        webview.start(on_ready, gui="edgechromium" if is_windows() else None, private_mode=True, storage_path=str(self.core.data_dir / "webview-data"))
 
 
 def main():
@@ -416,11 +420,15 @@ def main():
         elif sys.platform == "darwin":
             from keyring.backends.macOS import Keyring
         report = {"ok": WEB_INDEX.is_file(), "platform": sys.platform, "resource": WEB_INDEX.name,
-                  "candidate": True, "entrypoint": "rdc_gui.pyw"}
+                  "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:
             raise SystemExit(1)
         return
+    if is_windows():
+        from rdc_webview import ensure_webview2
+        if not ensure_webview2():
+            return
     if len(sys.argv) >= 2 and sys.argv[1] == "--qa-preview":
         import argparse
         from rdc_preview import PreviewCore

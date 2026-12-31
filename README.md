@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [安装和升级](packaging/INSTALL.md) · [验收说明](docs/VALIDATION.md)
 
-> 2.0.0 RC3 候选版。RC1 三平台原生构建已通过；RC3 分栏布局、使用导航及账号额度扩展需要重新完成原生构建和真实 OAuth 验收，因此暂非正式发行。
+> 2.0.0 RC4 候选源码。RC3 三平台原生构建通过，Windows 独立预览窗口已启动；RC4 改进导航精确定位、真实构建版本和 WebView2 前置检查。真实账号 OAuth 与物理 Mac 验收尚未完成。
 
 ## 功能
 
@@ -19,6 +19,14 @@
 - 统一 HTTP(S) 代理设置；修改后对额度请求生效，托管客户端需要手动重启。
 - 运行诊断：日志日期、暂停跟随、完整日志及本机近7日统计；设置集中管理代理/保活、系统/浅/深主题与发布页。
 
+## 界面预览
+
+以下为 RC3 实际前端渲染，使用匿名演示数据，不是真实账号额度。
+
+![使用导航（浅色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.3/RDC-RC3-07-Guide-light-1180.png)
+
+![使用导航（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.3/RDC-RC3-07-Guide-dark-1180.png)
+
 ## 下载和安装
 
 [GitHub Releases](https://github.com/rizetngan/rdc-tools/releases) 中有候选包；完成验收后发布正式版：
@@ -30,7 +38,7 @@
 
 请核对 SHA-256；候选包未完成签名/公证时应按候选包处理，不关闭系统安全机制。安装程序不会自动启动远程客户端、杀进程或修改现有账户文件。
 
-官方 Node.js ≥22.12；明确配置代理时需 [Node.js 22.21+ 或 24.5+](https://nodejs.org/download/release/v22.21.0/docs/api/cli.html#--use-env-proxy)。Windows 使用 WebView2，macOS 使用 WKWebView。详细步骤见[安装和升级](packaging/INSTALL.md)。
+官方 Node.js ≥22.12；明确配置代理时需 [Node.js 22.21+ 或 24.5+](https://nodejs.org/download/release/v22.21.0/docs/api/cli.html#--use-env-proxy)。Windows 使用 [WebView2 Evergreen Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)，若未安装会提示下载并退出旧引擎；macOS 使用 WKWebView。详细步骤见[安装和升级](packaging/INSTALL.md)。
 
 ## 使用流程
 
