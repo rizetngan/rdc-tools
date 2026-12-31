@@ -1,0 +1,48 @@
+name: Publish verified RC5 assets
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc5]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52950719794
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: package-*
+          path: packages
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52950719794
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: ui-preview-demo
+          path: previews
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52950719794 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 52950719794 --json headSha --jq .headSha)" = dfe51211b90b0aaf8183f3c165ce6375cfc03c02
+          mkdir assets
+          for d in packages/package-windows-latest packages/package-macos-15 packages/package-macos-15-intel; do
+            test -d "$d"
+            (cd "$d" && for checksum in *.sha256; do sha256sum -c "$checksum"; done)
+            cp -n "$d"/* assets/
+          done
+          test -f assets/RDC-Tools-2.0.0-rc.5-windows-x64-setup.exe
+          test -f assets/RDC-Tools-2.0.0-rc.5-macos-arm64.dmg
+          test -f assets/RDC-Tools-2.0.0-rc.5-macos-x64.dmg
+          cp previews/RDC-RC5-*.png assets/
+          if gh release view v2.0.0-rc.5 >/dev/null 2>&1; then
+            test "$(gh api repos/$GH_REPO/commits/v2.0.0-rc.5 --jq .sha)" = dfe51211b90b0aaf8183f3c165ce6375cfc03c02
+            gh release upload v2.0.0-rc.5 assets/*macos* assets/RDC-RC5-*.png
+            gh release edit v2.0.0-rc.5 --prerelease --title "RDC Tools 2.0.0 RC5 · 使用导航" --notes "候选测试版：顶部使用导航含七项实时状态与快捷入口；账号额度独立读取，外部连接受保护；Windows、macOS Apple Silicon/Intel 原生构建、Windows 41项单元测试及打包程序中的12KB DPAPI往返通过，macOS 40项通过（1项Windows专属测试跳过），浏览器精确导航回归通过。修复Windows长OAuth授权记录保存失败；DPAPI当前用户加密存储，Mac Keychain不变。截图为匿名演示数据。Windows真实账号官方额度已核实18%，关闭重启后自动刷新，无需再次授权。物理Mac安装及签名/公证尚未验收，不作为稳定正式版。"
+          else
+          gh release create v2.0.0-rc.5 assets/* --target dfe51211b90b0aaf8183f3c165ce6375cfc03c02 --prerelease --title "RDC Tools 2.0.0 RC5 · 使用导航" --notes "候选测试版：顶部使用导航含七项实时状态与快捷入口；账号额度独立读取，外部连接受保护；Windows、macOS Apple Silicon/Intel 原生构建、Windows 41项单元测试及打包程序中的12KB DPAPI往返通过，macOS 40项通过（1项Windows专属测试跳过），浏览器精确导航回归通过。修复Windows长OAuth授权记录保存失败；DPAPI当前用户加密存储，Mac Keychain不变。截图为匿名演示数据。Windows真实账号官方额度已核实18%，关闭重启后自动刷新，无需再次授权。物理Mac安装及签名/公证尚未验收，不作为稳定正式版。"
+          fi
