@@ -21,6 +21,7 @@ from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
 from rdc_startup import configure_login
 from rdc_connections import ConnectionRecords
+from rdc_gpt_import import apply_connection_list, preview_connection_list
 from rdc_focus import bring_back, should_return
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
@@ -146,6 +147,23 @@ class Api:
             return {"ok": False, "error": str(exc)}
         except OSError:
             return {"ok": False, "error": "无法保存本地 GPT 连接记录。"}
+
+    def preview_gpt_import(self, text):
+        try:
+            known = [row.get("email") for row in self._app.quota_accounts()]
+            return {"ok": True, "rows": preview_connection_list(text, known, self._app.connections)}
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def import_gpt_connections(self, text, label, confirmed=False):
+        try:
+            known = [row.get("email") for row in self._app.quota_accounts()]
+            return apply_connection_list(text, known, self._core.register_account,
+                                         self._app.connections, label, confirmed)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        except OSError:
+            return {"ok": False, "error": "保存未全部完成；请刷新本地账号列表后重试。"}
 
     def set_quota_threshold(self, threshold):
         if isinstance(threshold, bool) or not isinstance(threshold, int) or not 1 <= threshold <= 100:

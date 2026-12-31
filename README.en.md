@@ -6,7 +6,7 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> **2.0.0 RC6 candidate (Windows x64, Apple Silicon and Intel Mac).** Windows and both Mac architecture builds and browser interaction regression passed. Actual Windows RC6 reused the existing RC5 grant and refreshed official usage without another login. Apple Silicon candidate assets have been appended and checksum-verified. Physical Mac installation, actual second-account device switch and real browser-to-app return still need acceptance.
+> **2.0.0 RC7 candidate (Windows x64, Apple Silicon and Intel Mac).** All native builds, rendered UI and anonymous browser fixture tests passed. Actual Windows install and reuse of prior official quota authorization (18% displayed) were verified. Physical Mac, live GPT-browser import, second-account switching and real authorization focus return still need acceptance.
 
 ## Interface preview
 
@@ -62,3 +62,10 @@ python rdc_gui.pyw
 ### Quick-start guide
 
 Open the guide at the top right for account authorization, device binding, remote connection, quota, startup and keepalive, proxy, and updates. Each row shows the verified status and navigates to existing controls without changing settings. Optional settings and external clients are not treated as failures.
+
+
+## RC7 candidate: import GPT connection metadata
+The optional Chromium extension reads the visible RDC account list on the user-opened ChatGPT plugin settings page only after an explicit user click. Review/copy and paste into RDC Tools, preview local matches, and confirm. No credentials, account switching, or device authorizations are imported. See [importer setup](browser-import/README.md).
+
+
+[RC7 candidate downloads](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.7) · [Browser importer](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-GPT-Importer-0.1.0.zip) · [RC6 candidate](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.6)
