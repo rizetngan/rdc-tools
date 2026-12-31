@@ -69,3 +69,7 @@ The optional Chromium extension reads the visible RDC account list on the user-o
 
 
 [RC7 candidate downloads](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.7) · [Browser importer](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-GPT-Importer-0.1.0.zip) · [RC6 candidate](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.6)
+
+
+## RC8 candidate (under validation): connect GPT and return metadata
+Open the official browser page, explicitly review and send visible RDC account email metadata through a one-use local native messaging bridge. First-time browser helper setup is required; manual import remains available. No GPT credentials or plugin bindings are accessed via OAuth.

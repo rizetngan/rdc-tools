@@ -14,7 +14,10 @@ MANIFEST=json.loads((ROOT/"browser-import/manifest.json").read_text(encoding="ut
 
 class ManifestTests(unittest.TestCase):
     def test_minimum_permissions(self):
-        self.assertEqual(set(MANIFEST["permissions"]),{"activeTab","scripting"})
+        self.assertEqual(set(MANIFEST["permissions"]),{"activeTab","scripting","nativeMessaging"})
+        import base64,hashlib
+        from rdc_bridge_identity import EXTENSION_ID
+        key=base64.b64decode(MANIFEST["key"]); identity="".join(chr(97+int(c,16)) for c in hashlib.sha256(key).hexdigest()[:32]); self.assertEqual(identity,EXTENSION_ID)
         for key in ("host_permissions","content_scripts","background","externally_connectable"):
             self.assertNotIn(key,MANIFEST)
 

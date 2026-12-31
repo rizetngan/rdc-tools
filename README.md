@@ -101,3 +101,7 @@ python rdc_gui.pyw --qa-preview --page Accounts --theme light
 
 
 [RC7 导入界面预览](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-RC7-10-GPT-import-light.png) · [RC6 历史候选版](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.6)
+
+
+## RC8 候选（验证中）：连接 GPT 后自动回传
+改为软件启动官方浏览器页面，用户在浏览器助手确认可见的 RDC 账号，专用本地 Native Messaging 桥接回传，不复制粘贴。首次需加载浏览器助手 0.2.0，仍保留手动导入。官方 GPT OAuth 不开放读取其他插件绑定权限；此功能不读取 GPT 凭证。详见 [浏览器助手](browser-import/README.md)。
