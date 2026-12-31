@@ -1,0 +1,36 @@
+name: Publish verified native QA artifacts
+on:
+  push:
+    branches: [qa-assets-v2.0.0]
+    paths: ['.github/workflows/publish-qa.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52938148802
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: package-*
+          path: packages
+      - name: Verify and collect assets
+        run: |
+          set -euo pipefail
+          mkdir assets
+          for platform in package-windows-latest package-macos-15 package-macos-15-intel; do
+            test -d "packages/$platform"
+            (cd "packages/$platform"; sha256sum -c *.sha256)
+            cp -n packages/"$platform"/* assets/
+          done
+          test -f assets/RDC-Tools-2.0.0-candidate-windows-x64-setup.exe
+          test -f assets/RDC-Tools-2.0.0-candidate-macos-arm64.dmg
+          test -f assets/RDC-Tools-2.0.0-candidate-macos-x64.dmg
+      - name: Create QA-only prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create v2.0.0-rc.1 assets/* --target aaf1f90152f1555f9e46663ccdbae14490b00965 --prerelease --title "RDC Tools 2.0.0 RC1 — QA only" --notes "QA candidate only; not a stable release. Windows x64, macOS arm64 and Intel builds, 30 unit tests, mock DOM tests and the packaged OAuth-import/entrypoint smoke test passed in Actions run 52938148802. Real user OAuth, actual desktop operation, screenshots, physical Mac testing, and final release are pending. Do not replace a production or maintenance connection with this candidate. Unsigned/unnotarized packages. SHA-256 files are provided."
