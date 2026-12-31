@@ -1,14 +1,11 @@
-"""Explicit one-shot Windows accessibility import; never accesses browser profiles.
+"""Explicit one-shot Windows accessibility import via a non-activating overlay.
 
-A temporary OS hotkey is registered only during an import. The user selects
-the browser page and presses it. A bounded child process reads accessibility
-labels from that foreground window only, after verifying the marked URL.
-No browser injection, debug protocol, clipboard or credential access.
+The overlay is visible only during an explicit import request. Its button
+starts the bounded foreground reader. No global key hook, browser profile,
+debug protocol, credentials, clipboard or background browser scan.
 """
 from __future__ import annotations
 
-import ctypes
-import ctypes.wintypes as wt
 import json
 import os
 from pathlib import Path
@@ -23,13 +20,12 @@ from rdc_gpt_bridge import GPT_URL, GPT_LIST_URL, TTL, validated_emails
 from rdc_gpt_import import HEADER
 
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-HOTKEY = "Ctrl + Alt + R"
 BROWSERS = {"chrome": "Chrome", "msedge": "Edge", "firefox": "Firefox",
             "brave": "Brave", "vivaldi": "Vivaldi", "opera": "Opera", "arc": "Arc"}
 ERRORS = {
-    "foreground": "请先切到本次打开的 Chrome、Edge、Firefox 或其他支持的浏览器，再按快捷键。",
+    "foreground": "请先切到本次打开的 Chrome、Edge、Firefox 或其他支持的浏览器，再点击读取浮窗。",
     "url": "当前页面不是本次打开的 RDC 详情页。请从软件重新打开详情，确认 GPT 账号与工作区后再读。",
-    "document": "浏览器尚未提供可读取的网页内容；请等待页面加载完毕，再按快捷键。",
+    "document": "浏览器尚未提供可读取的网页内容；请等待页面加载完毕，再点击读取浮窗。",
     "list": "无法完整识别 RDC 已连接账号列表。请确认详情页已加载，并使用浏览器助手或手动导入。",
     "changed": "读取时页面或账户列表发生变化，请确认当前 GPT 后重试。",
     "timeout": "浏览器界面读取超时。请重试，或使用备用导入方式。",
@@ -37,7 +33,7 @@ ERRORS = {
 }
 
 def supported():
-    return sys.platform == "win32" and (BASE / "native-import" / "ReadRdc.exe").is_file()
+    return sys.platform == "win32" and all((BASE/"native-import"/n).is_file() for n in ("ReadRdc.exe","ReaderOverlay.exe"))
 
 
 def installed_browsers():
@@ -75,17 +71,17 @@ def launch_browser(url, browser="default"):
     return True
 
 
-def _capture(flow, cancelled):
-    """Pass only the random request marker, never account info, to the child."""
+def _capture(flow, cancelled, deadline=None):
+    """Wait for the explicit overlay click; return only validated metadata."""
     if cancelled.is_set():
         return {"ok": False, "code": "changed"}
     try:
         with subprocess.Popen(
-            [str(BASE / "native-import" / "ReadRdc.exe"), flow],
+            [str(BASE / "native-import" / "ReaderOverlay.exe"), flow],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         ) as child:
-            deadline = time.monotonic() + 12
+            deadline = time.monotonic() + TTL if deadline is None else deadline
             while not cancelled.is_set() and time.monotonic() < deadline:
                 try:
                     raw, _ = child.communicate(timeout=.2)
@@ -94,6 +90,8 @@ def _capture(flow, cancelled):
                     payload = json.loads(raw.decode("utf-8-sig"))
                     if not isinstance(payload, dict):
                         raise ValueError("invalid response")
+                    if payload.get("code")=="cancelled":
+                        return {"ok":False,"code":"cancelled"}
                     if payload.get("ok") is True:
                         browser = BROWSERS.get(payload.get("browser"))
                         if not browser:
@@ -132,87 +130,43 @@ class NativeImportSession:
         previous = self.thread
         if previous and previous.is_alive():
             previous.join(1.0)
-        signal, ready = threading.Event(), threading.Event()
+        signal = threading.Event()
         flow = secrets.token_urlsafe(18)
         with self.lock:
             self.request, self.flow, self.signal, self.result = request, flow, signal, None
             self.status, self.expires = "waiting", time.monotonic()+TTL
-            self.notice = False
-            deadline = self.expires
-        self.thread = threading.Thread(target=self._listen, args=(request, flow, signal, ready, deadline),
-                         daemon=True, name="gpt-import-hotkey")
+            self.notice=False;deadline=self.expires
+        self.thread = threading.Thread(target=self._listen, args=(request,flow,signal,deadline),
+                                       daemon=True,name="gpt-import-overlay")
         self.thread.start()
-        if not ready.wait(3):
-            self.cancel(request)
-            raise ValueError("无法注册本次读取快捷键，请使用备用导入。")
-        with self.lock:
-            if self.request != request or self.status == "hotkey_error":
-                self.cancel(request)
-                raise ValueError("读取快捷键被其他软件占用，请使用备用导入。")
-        return (GPT_URL if target == "detail" else GPT_LIST_URL)+"#rdc-tools-import="+flow
+        return (GPT_URL if target=="detail" else GPT_LIST_URL)+"#rdc-tools-import="+flow
 
-    def _listen(self, request, flow, signal, ready, deadline):
-        registered = False
+    def _listen(self, request, flow, signal, deadline):
         try:
-            user32 = ctypes.WinDLL("user32", use_last_error=True)
-            hotkey_id = 0x5244
-            msg = wt.MSG()
-            user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, 0)
-            registered = bool(user32.RegisterHotKey(None, hotkey_id, 0x4000 | 0x0001 | 0x0002, ord("R")))
-            if not registered:
-                with self.lock:
-                    if self.request == request:
-                        self.status = "hotkey_error"
-                return
-            ready.set()
-            while not signal.is_set() and time.monotonic() < deadline:
-                if not user32.PeekMessageW(ctypes.byref(msg), None, 0x0312, 0x0312, 1):
-                    signal.wait(.08)
-                    continue
-                if msg.wParam != hotkey_id or signal.is_set():
-                    continue
-                with self.lock:
-                    if self.request != request:
-                        break
-                    self.status = "reading"
-                    self.notice = False
-                result = _capture(flow, signal)
-                with self.lock:
-                    if self.request != request or signal.is_set():
-                        break
-                    self.result = result
-                    self.status = "done" if result.get("ok") else "retry"
-                    self.notice = True
-                if result.get("ok"):
-                    break
-            with self.lock:
-                if self.request == request and self.status not in ("done", "hotkey_error") and not signal.is_set():
-                    self.status = "expired"
+            result=_capture(flow,signal,deadline)
         except Exception:
-            with self.lock:
-                if self.request == request and not signal.is_set():
-                    self.status = "hotkey_error"
-        finally:
-            if registered:
-                user32.UnregisterHotKey(None, hotkey_id)
-            ready.set()
+            result={"ok":False,"code":"unsupported"}
+        with self.lock:
+            if self.request!=request or signal.is_set():
+                return
+            self.result=result
+            self.status="done" if result.get("ok") else "failed"
 
     def poll(self, request):
         with self.lock:
             if not request or request != self.request:
                 return {"ok": False, "error": "没有正在等待的免扩展导入。"}
-            if self.status in ("expired", "hotkey_error") or time.monotonic() >= self.expires:
+            if time.monotonic()>=self.expires:
                 self.cancel(request)
-                return {"ok": False, "error": "读取请求已过期或快捷键不可用，请重新打开详情。"}
+                return {"ok":False,"error":"读取请求已过期，请重新打开详情。"}
+            if self.status=="failed":
+                code=self.result.get("code")
+                self.cancel(request)
+                return {"ok":False,"error":"本次读取已取消。" if code=="cancelled" else ERRORS.get(code,ERRORS["unsupported"])}
             if self.status == "done":
                 result = dict(self.result)
                 self.cancel(request)
                 return {**result, "pending": False}
-            if self.status == "retry":
-                notify = self.notice
-                self.notice = False
-                return {"ok": True, "pending": True, "native_state": "retry", "notify": notify,
-                        "hint": ERRORS.get(self.result.get("code"), ERRORS["unsupported"])}
             return {"ok": True, "pending": True, "native_state": self.status}
 
     def cancel(self, request=None):

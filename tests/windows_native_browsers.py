@@ -47,10 +47,44 @@ def compile_fixture(folder):
     refs=[]
     for name in ("UIAutomationClient","UIAutomationTypes","WindowsBase"):
         refs.append("/reference:"+str(next((windir/"Microsoft.NET/assembly/GAC_MSIL"/name).rglob(name+".dll"))))
-    exe=folder/"ReadRdcFixture.exe"
+    exe=folder/"ReadRdc.exe"
     subprocess.run([str(csc),"/nologo","/target:exe","/platform:anycpu","/define:UIA_FIXTURE","/codepage:65001",
                     "/out:"+str(exe),*refs,str(ROOT/"native-import/ReadRdc.cs")],check=True)
-    return exe
+    overlay=folder/"ReaderOverlay.exe"
+    subprocess.run([str(csc),"/nologo","/target:exe","/platform:anycpu","/codepage:65001",
+                    "/out:"+str(overlay),str(ROOT/"native-import/ReaderOverlay.cs")],check=True)
+    return exe, overlay
+
+def overlay_click(overlay,flow,expected_hwnd):
+    # Real mouse click on the dedicated overlay on the isolated CI desktop.
+    # The browser must retain foreground identity after the click.
+    u=ctypes.WinDLL("user32",use_last_error=True)
+    u.GetForegroundWindow.restype=wt.HWND
+    u.GetWindowRect.argtypes=[wt.HWND,ctypes.POINTER(wt.RECT)]
+    u.FindWindowW.argtypes=[wt.LPCWSTR,wt.LPCWSTR];u.FindWindowW.restype=wt.HWND
+    u.FindWindowExW.argtypes=[wt.HWND,wt.HWND,wt.LPCWSTR,wt.LPCWSTR];u.FindWindowExW.restype=wt.HWND
+    p=subprocess.Popen([str(overlay),flow],stdout=subprocess.PIPE,stderr=subprocess.PIPE,creationflags=subprocess.CREATE_NO_WINDOW)
+    try:
+        end=time.monotonic()+15
+        while time.monotonic()<end:
+            hwnd=u.FindWindowW(None,"RDC Tools · 读取连接")
+            if hwnd:
+                button=u.FindWindowExW(hwnd,None,None,"读取当前 RDC 页面")
+                if button:
+                    rect=wt.RECT();assert u.GetWindowRect(button,ctypes.byref(rect))
+                    assert u.GetForegroundWindow()==expected_hwnd,"overlay activated before click"
+                    u.SetCursorPos((rect.left+rect.right)//2,(rect.top+rect.bottom)//2)
+                    u.mouse_event(2,0,0,0,0);u.mouse_event(4,0,0,0,0)
+                    time.sleep(.15)
+                    assert u.GetForegroundWindow()==expected_hwnd,"overlay stole foreground"
+                    raw,_=p.communicate(timeout=20)
+                    result=json.loads(raw.decode("utf-8-sig"))
+                    assert result.get("ok") and result.get("emails")==["one@example.test","two@example.test"],result
+                    return
+            time.sleep(.2)
+        raise RuntimeError("overlay button not visible")
+    finally:
+        if p.poll() is None:p.kill();p.communicate()
 
 def foreground_fixture(name, timeout=30):
     # Find the dedicated synthetic test window, not any other browser window.
@@ -82,7 +116,7 @@ def main():
     threading.Thread(target=server.serve_forever,daemon=True).start()
     results={}
     with tempfile.TemporaryDirectory(prefix="rdc-uia-ci-",ignore_cleanup_errors=True) as path:
-        folder=Path(path);exe=compile_fixture(folder)
+        folder=Path(path);exe,overlay=compile_fixture(folder)
         for name in ("chrome","msedge","firefox"):
             flow=secrets.token_urlsafe(18);profile=folder/name;profile.mkdir()
             url=f"http://127.0.0.1:{server.server_port}{PATH}#rdc-tools-import={flow}"
@@ -106,7 +140,8 @@ def main():
                 if not (out and out.get("ok") and out.get("browser")==name and out.get("emails")==["one@example.test","two@example.test"]):
                     print(name+" fixture diagnostics: "+r.stderr.decode("utf-8",errors="replace")[-12000:])
                     raise AssertionError(out)
-                results[name]="PASS: exact marked fixture, bounded list"
+                overlay_click(overlay,flow,hwnd)
+                results[name]="PASS: exact marked fixture, bounded list, non-activating overlay click"
             except Exception as e:
                 results[name]="FAIL: "+str(e)
             finally:

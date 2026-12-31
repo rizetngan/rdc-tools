@@ -10,8 +10,7 @@ import rdc_native_import as m
 class TestNativeImport(unittest.TestCase):
     def test_explicit_session_marker_and_cancel(self):
         session = m.NativeImportSession()
-        def listen(request, flow, signal, ready, deadline):
-            ready.set()
+        def listen(request, flow, signal, deadline):
             signal.wait(1)
         with mock.patch.object(m, "supported", return_value=True), mock.patch.object(session, "_listen", side_effect=listen):
             url=session.open("request")
@@ -24,12 +23,9 @@ class TestNativeImport(unittest.TestCase):
             session.cancel("request")
             self.assertFalse(session.poll("request")["ok"])
 
-    def test_result_consumed_once_and_retry_notifies_once(self):
+    def test_result_consumed_once(self):
         session=m.NativeImportSession()
         session.request="r"; session.signal=threading.Event(); session.expires=time.monotonic()+600
-        session.status="retry"; session.result={"ok":False,"code":"url"}; session.notice=True
-        self.assertTrue(session.poll("r")["notify"])
-        self.assertFalse(session.poll("r")["notify"])
         session.status="done"; session.result={"ok":True,"count":1,"text":"example@example.test"}
         self.assertFalse(session.poll("r")["pending"])
         self.assertFalse(session.poll("r")["ok"])

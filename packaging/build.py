@@ -68,7 +68,11 @@ def build_native_reader():
     probe = subprocess.run([str(exe), "--self-test"], capture_output=True, check=True, timeout=15)
     if not json.loads(probe.stdout.decode("utf-8-sig")).get("ok"):
         raise RuntimeError("Native UIA reader self-test failed")
-    return exe
+    overlay=exe.parent/"ReaderOverlay.exe"
+    subprocess.run([str(csc), "/nologo", "/target:exe", "/platform:anycpu", "/optimize+",
+                    "/codepage:65001", "/out:"+str(overlay),str(ROOT/"native-import"/"ReaderOverlay.cs")],
+                   check=True,timeout=60)
+    return exe, overlay
 
 
 def build(version: str):
@@ -91,8 +95,8 @@ def build(version: str):
         "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build"),
     ]
     if system == "Windows":
-        reader = build_native_reader()
-        command += ["--add-data", f"{reader}{os.pathsep}native-import"]
+        reader, overlay = build_native_reader()
+        command += ["--add-data", f"{reader}{os.pathsep}native-import", "--add-data", f"{overlay}{os.pathsep}native-import"]
     if system == "Darwin":
         command += ["--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
     command.append(str(ROOT / "rdc_gui.pyw"))

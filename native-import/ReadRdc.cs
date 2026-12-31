@@ -6,6 +6,8 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 using System.Windows.Automation;
+using System.Windows.Automation.Text;
+using Accessibility;
 using System.Threading;
 
 // One-shot native Windows accessibility reader. User explicitly selects a
@@ -110,7 +112,10 @@ internal static class ReadRdc {
                 stack.Push(new OuterItem(child, toolbar)); if (stack.Count > 800) return null;
             }
         }
-        if (matches > 1) return null;
+        var webDocs=docs.Where(d=>d.Current.AutomationId=="RootWebArea").ToList();
+        if (webDocs.Count==1) docs=webDocs;
+        if (matches > 1 && docs.Count!=1) return null;
+        if(matches>1)matches=1;
         // Some Firefox versions expose the selected document's canonical URL
         // as its ValuePattern rather than on the address Edit. This is URL
         // metadata only, and the exact per-request URL must still match.
@@ -127,6 +132,7 @@ internal static class ReadRdc {
         string last = "";
         bool failed;
         readonly List<string> values = new List<string>();
+        readonly List<string> aggregateHints=new List<string>();
         public void Feed(string name, bool emailAllowed) {
             if (failed || String.IsNullOrWhiteSpace(name) || name.Length > 1024) return;
             name = Regex.Replace(name, @"\s+", " ").Trim();
@@ -138,6 +144,8 @@ internal static class ReadRdc {
             } else if (Ends.Contains(name)) {
                 if (!String.Equals(last,name,StringComparison.OrdinalIgnoreCase)) ends++;
                 if (starts != 1 || ends > 1) failed = true;
+            } else if (starts == 1 && ends == 0 && !emailAllowed && name.Contains("@")) {
+                if(aggregateHints.Count<300)aggregateHints.Add(name.ToLowerInvariant());else failed=true;
             } else if (starts == 1 && ends == 0 && emailAllowed) {
                 // A complete atomic label, never an email-looking substring
                 // of an aggregate accessible name (e.g. user@domainPrimary).
@@ -150,8 +158,56 @@ internal static class ReadRdc {
             last = name;
         }
         public string[] Finish() {
-            return !failed && titles > 0 && starts == 1 && ends == 1 && values.Count > 0 ? values.ToArray() : null;
+            return !failed && titles > 0 && starts == 1 && ends == 1 && values.Count > 0 &&
+                aggregateHints.All(h=>values.Any(e=>h.Contains(e))) ? values.ToArray() : null;
         }
+    }
+    static TextPatternRange SingleText(TextPatternRange whole, IEnumerable<string> names) {
+        TextPatternRange found=null;
+        foreach(string name in names) {
+            var hit=whole.FindText(name,false,true);
+            if(hit==null)continue;
+            if(found!=null && found.CompareEndpoints(TextPatternRangeEndpoint.Start,hit,TextPatternRangeEndpoint.Start)!=0)
+                return null;
+            if(found==null || hit.GetText(100).Length>found.GetText(100).Length)found=hit;
+        }
+        if(found==null)return null;
+        var tail=whole.Clone();
+        tail.MoveEndpointByRange(TextPatternRangeEndpoint.Start,found,TextPatternRangeEndpoint.End);
+        if(names.Any(n=>tail.FindText(n,false,true)!=null))return null;
+        return found;
+    }
+    static string[] BoundedText(Target target) {
+        object raw;
+        if(target==null || target.Document==null || !target.Document.TryGetCurrentPattern(TextPattern.Pattern,out raw))return null;
+        var whole=((TextPattern)raw).DocumentRange;
+        var title=whole.FindText("Remote Desktop Commander",false,true);
+        var start=SingleText(whole,Starts);var end=SingleText(whole,Ends);
+        if(title==null||start==null||end==null||
+           title.CompareEndpoints(TextPatternRangeEndpoint.End,start,TextPatternRangeEndpoint.Start)>0||
+           start.CompareEndpoints(TextPatternRangeEndpoint.End,end,TextPatternRangeEndpoint.Start)>0)return null;
+        var range=whole.Clone();
+        range.MoveEndpointByRange(TextPatternRangeEndpoint.Start,start,TextPatternRangeEndpoint.End);
+        range.MoveEndpointByRange(TextPatternRangeEndpoint.End,end,TextPatternRangeEndpoint.Start);
+        // The text range contains only the verified connected-account section.
+        string text=range.GetText(30001);
+        if(String.IsNullOrEmpty(text)||text.Length>30000)return null;
+#if UIA_FIXTURE
+        Console.Error.WriteLine("bounded fixture text: "+text.Replace("\r","<CR>").Replace("\n","<LF>"));
+#endif
+        var values=new List<string>();
+        foreach(string line in Regex.Split(text,@"[\r\n]+")) {
+            // Do not parse a substring of an unsegmented label. Whitespace
+            // separated visible label tokens preserve real email boundaries.
+            foreach(string token in Regex.Split(line.Trim(),@"\s+")) {
+                if(token.Length<=254&&Email.IsMatch(token)) {
+                    if(Regex.IsMatch(token,@"[A-Za-z0-9](?:Primary|Personal)$"))return null;
+                    string e=token.ToLowerInvariant();if(!values.Contains(e))values.Add(e);
+                }
+            }
+            if(values.Count>100)return null;
+        }
+        return values.Count>0?values.ToArray():null;
     }
     static string[] ReadList(Target target) {
         if (target == null || target.Document == null) return null;
@@ -180,7 +236,88 @@ internal static class ReadRdc {
                 stack.Push(child); if (stack.Count > 6000) return null;
             }
         }
+        var atomic=parser.Finish();
+        // Browser accessibility may collapse entire ListItem labels, so use
+        // the document's true bounded text range when available, not the
+        // concatenated accessible name. Prefer complete text range; compare
+        // against any atomic labels we did find.
+        var text=BoundedText(target);
+        if(text!=null && (atomic==null||atomic.All(e=>text.Contains(e))))return text;
+        return atomic;
+    }
+    [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr hwnd,uint id,ref Guid iid,[MarshalAs(UnmanagedType.Interface)]out IAccessible accessible);
+    [DllImport("oleacc.dll")] static extern int AccessibleChildren(IAccessible container,int start,int count,[Out,MarshalAs(UnmanagedType.LPArray,SizeParamIndex=2)]object[] children,out int obtained);
+    sealed class AccNode {
+        public IAccessible Obj; public object Id;
+        public AccNode(IAccessible obj,object id) {Obj=obj;Id=id;}
+        public int Role {get {try{return Convert.ToInt32(Obj.get_accRole(Id));}catch{return -1;}}}
+        public int State {get {try{return Convert.ToInt32(Obj.get_accState(Id));}catch{return 0;}}}
+        public string Name {get {try{return Obj.get_accName(Id)??"";}catch{return "";}}}
+        public string Value {get {try{return Obj.get_accValue(Id)??"";}catch{return "";}}}
+        public List<AccNode> Children() {
+            var result=new List<AccNode>();
+            if(!Id.Equals(0))return result;
+            try {
+                int n=Obj.accChildCount;if(n<1||n>6000)return result;
+                object[] children=new object[n];int read;
+                if(AccessibleChildren(Obj,0,n,children,out read)<0)return result;
+                for(int i=0;i<read;i++) {
+                    var acc=children[i] as IAccessible;
+                    if(acc!=null)result.Add(new AccNode(acc,0));
+                    else if(children[i] is int)result.Add(new AccNode(Obj,children[i]));
+                }
+            } catch {}
+            return result;
+        }
+    }
+    static AccNode FirefoxDocument(IntPtr hwnd,string flow) {
+        if(GetForegroundWindow()!=hwnd)return null;
+        Guid iid=new Guid("618736E0-3C3D-11CF-810C-00AA00389B71");
+        IAccessible acc;
+        if(AccessibleObjectFromWindow(hwnd,unchecked((uint)-4),ref iid,out acc)!=0 || acc==null)return null;
+        var stack=new Stack<AccNode>();stack.Push(new AccNode(acc,0));
+        var found=new List<AccNode>();int visited=0;
+        while(stack.Count>0) {
+            var node=stack.Pop(); if(++visited>1500)return null;
+            // Role 15 is document. Its URL value is safe metadata, not page content.
+            // If this is only an unnamed Firefox wrapper accessible, traverse its
+            // UI structure looking for the real document, not collecting text.
+            if(node.Role==15) {
+                if((node.State&0x8000)==0 && Expected(node.Value,flow)) {found.Add(node);continue;}
+                // A document which has an unrelated URL is not traversed.
+                if(!String.IsNullOrEmpty(node.Value))continue;
+            }
+            if((node.State&0x8000)!=0)continue;
+            var children=node.Children();
+            for(int i=children.Count-1;i>=0;i--)stack.Push(children[i]);
+        }
+        return found.Count==1?found[0]:null;
+    }
+    static string[] FirefoxList(AccNode doc) {
+        if(doc==null)return null;
+        var stack=new Stack<AccNode>();stack.Push(doc);
+        var parser=new ListParser();int seen=0;
+        while(stack.Count>0) {
+            var node=stack.Pop(); if(++seen>6000)return null;
+            int role=node.Role;
+            // exclude hidden, protected, input and embedded-document nodes.
+            if((node.State&(0x8000|0x20000000))!=0||role==42||role==46||(role==15&&!Object.ReferenceEquals(node,doc)))continue;
+            var children=node.Children();
+            bool leaf=children.Count==0;
+            bool emailAllowed=leaf && (role==41||role==30||role==43);
+            if(role==41||role==30||role==43||role==33||role==20||role==10||role==35)parser.Feed(node.Name,emailAllowed);
+#if UIA_FIXTURE
+            Console.Error.WriteLine("fixture MSAA role="+role+" leaf="+leaf+" name="+node.Name);
+#endif
+            for(int i=children.Count-1;i>=0;i--)stack.Push(children[i]);
+        }
         return parser.Finish();
+    }
+    static string[] FirefoxCapture(IntPtr hwnd,string flow) {
+        var doc=FirefoxDocument(hwnd,flow);var a=FirefoxList(doc);
+        if(a==null)return null;
+        Thread.Sleep(180);var b=FirefoxList(FirefoxDocument(hwnd,flow));
+        return b!=null&&a.SequenceEqual(b)&&GetForegroundWindow()==hwnd?b:null;
     }
     static void Assert(bool value) { if (!value) throw new Exception("fixture failed"); }
     static string[] ParseFixture(params string[] labels) {
@@ -224,6 +361,10 @@ internal static class ReadRdc {
             if (target==null || target.Document==null) {
                 var raw=GetTarget(hwnd,flow,TreeWalker.RawViewWalker);
                 if (raw!=null && raw.Document!=null) target=raw;
+            }
+            if ((target==null||target.Document==null)&&browser=="firefox") {
+                var legacy=FirefoxCapture(hwnd,flow);
+                if(legacy!=null){Print(new {ok=true,browser=browser,emails=legacy});return 0;}
             }
             if (target==null) { Fail("url"); return 0; }
             if (target.Document==null) { Fail("document"); return 0; }
