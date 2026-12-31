@@ -1,0 +1,42 @@
+name: Publish verified RC4 assets
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc4]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52948348361
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          pattern: package-*
+          path: packages
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52948348361
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: ui-preview-demo
+          path: previews
+      - name: Verify and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52948348361 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 52948348361 --json headSha --jq .headSha)" = 85bf33d83a7491620c006e914a3a9cb1030ae011
+          mkdir assets
+          for d in packages/package-windows-latest packages/package-macos-15 packages/package-macos-15-intel; do
+            test -d "$d"
+            (cd "$d" && for checksum in *.sha256; do sha256sum -c "$checksum"; done)
+            cp -n "$d"/* assets/
+          done
+          test -f assets/RDC-Tools-2.0.0-rc.4-windows-x64-setup.exe
+          test -f assets/RDC-Tools-2.0.0-rc.4-macos-arm64.dmg
+          test -f assets/RDC-Tools-2.0.0-rc.4-macos-x64.dmg
+          cp previews/RDC-RC4-*.png assets/
+          gh release create v2.0.0-rc.4 assets/* --target 85bf33d83a7491620c006e914a3a9cb1030ae011 --prerelease --title "RDC Tools 2.0.0 RC4 · 使用导航" --notes "候选测试版：顶部使用导航含七项实时状态与快捷入口；账号额度独立读取，外部连接受保护；Windows、macOS Apple Silicon/Intel 原生构建、34项单元测试与浏览器导航精确焦点/不变更回归通过。截图使用匿名演示数据。真实OAuth及物理Mac验收尚未完成，不作为正式版。"
