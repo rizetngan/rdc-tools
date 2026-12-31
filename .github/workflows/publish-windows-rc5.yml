@@ -1,0 +1,29 @@
+name: Publish verified RC5 Windows test assets
+on:
+  push:
+    branches: [qa-windows-v2.0.0-rc5]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 52950719794
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          name: package-windows-latest
+          path: packages
+      - name: Verify Windows QA and publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 52950719794 --json headSha --jq .headSha)" = dfe51211b90b0aaf8183f3c165ce6375cfc03c02
+          test "$(gh api repos/$GH_REPO/actions/jobs/163939422307 --jq .conclusion)" = success
+          (cd packages && for checksum in *.sha256; do sha256sum -c "$checksum"; done)
+          test -f packages/RDC-Tools-2.0.0-rc.5-windows-x64.zip
+          test -f packages/RDC-Tools-2.0.0-rc.5-windows-x64-setup.exe
+          gh release create v2.0.0-rc.5 packages/* --target dfe51211b90b0aaf8183f3c165ce6375cfc03c02 --prerelease --title "RDC Tools 2.0.0 RC5 · Windows 授权修复测试" --notes "仅 Windows RC5 测试包；41项Windows单测和打包程序12KB DPAPI原生往返通过。真实账号重新授权与重启复用仍待验证。macOS构建尚未完成，之后追加对应架构；不是稳定正式版。"
