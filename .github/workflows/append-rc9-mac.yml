@@ -1,0 +1,51 @@
+name: Append RC9 verified Mac packages
+on:
+  push:
+    branches: [qa-assets-v2.0.0-rc9-mac]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify exact source and successful jobs
+        run: |
+          test "$(gh api repos/$GH_REPO/actions/runs/52972214307 --jq .head_sha)" = "d8e2b0661b28ed185ac32d91cab4f7194f656f31"
+          gh api repos/$GH_REPO/actions/runs/52972214307/jobs --jq '.jobs[] | [.name,.conclusion] | @tsv' > jobs.tsv
+          grep -Fx $'build (macos-15)\tsuccess' jobs.tsv
+          grep -Fx $'build (macos-15-intel)\tsuccess' jobs.tsv
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-macos-15
+          path: arm
+          run-id: 52972214307
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-macos-15-intel
+          path: intel
+          run-id: 52972214307
+          github-token: ${{ github.token }}
+      - name: Verify packages and append to exact candidate
+        run: |
+          set -euo pipefail
+          for d in arm intel; do (cd "$d"; for f in *.sha256; do sha256sum -c "$f"; done); done
+          for i in $(seq 1 24); do
+            if test "$(gh api repos/$GH_REPO/actions/runs/52973263082 --jq .conclusion)" = success; then break; fi
+            sleep 5
+          done
+          test "$(gh api repos/$GH_REPO/actions/runs/52973263082 --jq .conclusion)" = success
+          test "$(gh api repos/$GH_REPO/commits/v2.0.0-rc.9 --jq .sha)" = "d8e2b0661b28ed185ac32d91cab4f7194f656f31"
+          gh release view v2.0.0-rc.9 --json assets --jq '.assets[].name' > existing.txt
+          for f in arm/* intel/*; do
+            if ! grep -Fxq "$(basename "$f")" existing.txt; then gh release upload v2.0.0-rc.9 "$f"; fi
+          done
+          gh release view v2.0.0-rc.9 --json assets --jq '.assets[].name' > final.txt
+          for f in arm/* intel/*; do grep -Fx "$(basename "$f")" final.txt; done
+          gh release view v2.0.0-rc.9 --json body --jq .body | sed 's/Windows x64 native package and browser interaction\/visual regression passed. macOS builds pending and will be appended only after verification./Windows x64, Intel Mac and Apple Silicon native packages and browser interaction\/visual regression passed./' > notes.md
+          gh release edit v2.0.0-rc.9 --notes-file notes.md
+          gh release view v2.0.0-rc.9 --json assets,url
