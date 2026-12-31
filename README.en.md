@@ -6,15 +6,15 @@ A lightweight Desktop Commander Remote manager for your own authorized connectio
 
 [简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
 
-> **2.0.0 RC6 candidate source.** RC5 passed a live Windows OAuth grant and no-prompt restart. RC6 introduces account-first quota cards, explicit manual connection selection and manual GPT connection records; native and UI acceptance are pending. The links below remain RC5 until RC6 is built.
+> **2.0.0 RC6 candidate (Windows x64 and Intel Mac).** Windows and Intel Mac builds and browser interaction regression passed. Actual Windows RC6 reused the existing RC5 grant and refreshed official usage without another login. Apple Silicon build is pending; RC5 remains available for that architecture. Physical Mac installation, actual second-account device switch and real browser-to-app return still need acceptance.
 
 ## Interface preview
 
-RC5 rendered UI with anonymized demo data, not real account quotas.
+RC6 rendered UI with anonymized demo data, not real account quotas.
 
-![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-07-Guide-light-1180.png)
+![Quick-start guide](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-07-Guide-light-1180.png)
 
-[Overview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-01-Overview-light-1180.png) · [Accounts](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-02-Accounts-light-1180.png) · [Diagnostics](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-03-Diagnostics-light-1180.png) · [Settings](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-04-Settings-light-1180.png)
+[Overview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-01-Overview-light-1180.png) · [Accounts](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-02-Accounts-light-1180.png) · [Diagnostics](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-03-Diagnostics-light-1180.png) · [Settings](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-04-Settings-light-1180.png)
 
 ## Features
 

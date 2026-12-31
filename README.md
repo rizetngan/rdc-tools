@@ -6,7 +6,7 @@
 
 [English](README.en.md) · [安装和升级](packaging/INSTALL.md) · [验收说明](docs/VALIDATION.md)
 
-> **2.0.0 RC6 候选源码**。RC5 真机额度授权与重启复用已核实；RC6 将账号切换、额度和人工 GPT 连接记录放到首要位置。RC6 构建及真机验收待完成，下方链接暂为 RC5 候选包。
+> **2.0.0 RC6 候选版**（Windows x64 / Intel Mac）。53 项 Windows 测试、Intel Mac 构建及匿名浏览器回归通过。用户真实 Windows 账号已读取官方额度并验证复用 RC5 授权；Apple Silicon 构建仍待完成，暂可下载 RC5。物理 Mac、第二账号实际切换和浏览器授权回跳仍需对应场景验收。
 
 ## 功能
 
@@ -23,13 +23,15 @@
 
 ## 界面预览
 
-以下为 RC5 实际前端渲染，使用匿名演示数据，不是真实账号额度。
+以下为 RC6 实际前端渲染，使用匿名演示数据，不是真实账号额度。
 
-![使用导航（浅色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-07-Guide-light-1180.png)
+![使用导航（浅色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-07-Guide-light-1180.png)
 
-![使用导航（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-07-Guide-dark-1180.png)
+![使用导航（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-07-Guide-dark-1180.png)
 
-**其他页面：** [总览](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-01-Overview-light-1180.png) · [账号与设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-02-Accounts-light-1180.png) · [展开设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-06-Devices-expanded-light.png) · [运行诊断](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-03-Diagnostics-light-1180.png) · [设置](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-04-Settings-light-1180.png) · [新增授权](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-RC5-05-Authorization-light.png)
+**其他页面：** [总览](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-01-Overview-light-1180.png) · [账号与设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-02-Accounts-light-1180.png) · [展开设备](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-06-Devices-expanded-light.png) · [运行诊断](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-03-Diagnostics-light-1180.png) · [设置](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-04-Settings-light-1180.png) · [新增授权](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-05-Authorization-light.png)
+
+**RC6 新操作：** [GPT 连接记录](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-08-GPT-connection-light.png) · [登记账号](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-RC6-09-Register-account-light.png)
 
 ## 下载和安装
 
@@ -37,9 +39,9 @@
 
 | 系统 | 安装方式 |
 |---|---|
-| Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-windows-x64.zip) |
-| macOS Apple Silicon | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-arm64.zip) |
-| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-x64.zip) |
+| Windows x64 | [Setup EXE（推荐）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-windows-x64-setup.exe) · [便携 ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-windows-x64.zip) |
+| macOS Apple Silicon（RC5，RC6 排队中） | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-arm64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.5/RDC-Tools-2.0.0-rc.5-macos-arm64.zip) |
+| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-macos-x64.dmg) · [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.6/RDC-Tools-2.0.0-rc.6-macos-x64.zip) |
 
 请核对 SHA-256；候选包未完成签名/公证时应按候选包处理，不关闭系统安全机制。安装程序不会自动启动远程客户端、杀进程或修改现有账户文件。
 
