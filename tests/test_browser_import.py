@@ -10,7 +10,7 @@ except ImportError:
 
 ROOT=Path(__file__).resolve().parents[1]
 CAPTURE=(ROOT/"browser-import/capture.js").read_text(encoding="utf-8")
-MANIFEST=json.loads((ROOT/"browser-import/manifest.json").read_text())
+MANIFEST=json.loads((ROOT/"browser-import/manifest.json").read_text(encoding="utf-8"))
 
 class ManifestTests(unittest.TestCase):
     def test_minimum_permissions(self):
@@ -30,7 +30,7 @@ class BrowserCaptureTests(unittest.TestCase):
     def check_fixture(self, content, hostname="chatgpt.com"):
         page=self.browser.new_page()
         url="https://"+hostname+"/settings/plugins/fixture"
-        page.route(url,lambda route:route.fulfill(body=content,content_type="text/html"))
+        page.route(url,lambda route:route.fulfill(body=content,content_type="text/html; charset=utf-8"))
         try:
             page.goto(url)
             page.add_script_tag(content=CAPTURE)
@@ -42,7 +42,7 @@ class BrowserCaptureTests(unittest.TestCase):
         <h1>Remote Desktop Commander</h1><p>权限 before@example.test</p><section>
         <h2>已连接的账户</h2><div><span>A@example.test</span><span>个人</span></div>
         <div><span>b@example.test</span></div><div hidden>hidden@example.test</div>
-        <span style='visibility:hidden'>invisible@example.test</span><div aria-hidden='true'>sr@example.test</div>
+        <span style='visibility:hidden'>invisible@example.test</span><div style='opacity:0'><span>opacity@example.test</span></div><div aria-hidden='true'>sr@example.test</div>
         <input value='secret@example.test'><div><button>连接另一个帐户</button></div></section>
         <p>about@example.test</p></main></body></html>"""
         self.assertEqual(self.check_fixture(content),{"ok":True,"emails":["a@example.test","b@example.test"]})

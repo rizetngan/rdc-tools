@@ -6,8 +6,10 @@ function captureRdcVisibleAccounts() {
   const normalize=s=>String(s||'').replace(/\s+/g,' ').trim();
   const visible=el=>{
     if(!el||el.closest('[hidden],[aria-hidden=true],[inert],script,style,input,textarea,template'))return false;
-    const style=getComputedStyle(el);
-    if(style.display==='none'||style.visibility!=='visible'||style.opacity==='0')return false;
+    for(let node=el;node;node=node.parentElement){
+      const style=getComputedStyle(node);
+      if(style.display==='none'||style.visibility!=='visible'||Number(style.opacity)===0||style.contentVisibility==='hidden')return false;
+    }
     return [...el.getClientRects()].some(r=>r.width>1&&r.height>1);
   };
   const names=['Remote Desktop Commander'];
