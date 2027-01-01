@@ -1,3 +1,5 @@
+<p><img src="web/assets/rdc-icon.png" width="72" alt="RDC Tools"></p>
+
 # RDC Tools
 
 A lightweight Desktop Commander Remote manager for your own authorized connections, device status and official quota.
@@ -86,3 +88,8 @@ Separate local RDC access account, scoped GPT connection records, and physical/d
 ## RC10 GPT navigation & import
 
 [Browser helper 0.3.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-GPT-Importer-0.3.0.zip) · [Setup and flow](browser-import/README.md) · [Validation boundaries](docs/RC10-GPT-NAVIGATION.md). Load the bundled helper once, verify your current GPT account/workspace, open the official RDC detail or locate the unique visible RDC link in plugin settings, confirm the visible list and return to the app. Tests use isolated synthetic account fixtures rather than real authenticated accounts.
+
+
+## Agent 安装 / Agent installation
+
+[安装包与 Agent 安装指令 / Packages and Agent instructions](docs/AGENT-INSTALL.md)
