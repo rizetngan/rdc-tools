@@ -49,9 +49,9 @@ window.pywebview={api:{
  apply_app_update:async()=>{throw Error('failed preparation must never apply')},
  open_update_page:async()=>({ok:true}),
 
- native_import_available:async()=>({ok:true,available:true,browsers:[{id:"chrome",name:"Chrome"},{id:"msedge",name:"Edge"},{id:"firefox",name:"Firefox"}]}),
- begin_native_gpt_import:async(id,target,browser)=>{window.bridgeActive=id;window.bridgePolls=0;window.nativeTarget=target;window.nativeBrowser=browser;return {ok:true,expires_in:600}},
- poll_native_gpt_import:async(id)=>{if(window.bridgeActive!==id)return {ok:false,error:"inactive"};window.bridgePolls++;if(window.bridgePolls<2)return {ok:true,pending:true,native_state:"waiting"};window.bridgeActive=false;return {ok:true,pending:false,browser:"Chrome",count:2,text:"RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com"}},
+ native_import_available:async()=>({ok:true,available:true,browsers:[{id:"chrome",name:"Chrome",native:true},{id:"msedge",name:"Edge",native:true},{id:"ego",name:"EgoLite",native:true}]}),
+ begin_native_gpt_import:async(id,target,browser)=>{window.bridgeActive=id;window.bridgePolls=0;window.nativeTarget=target;window.nativeBrowser=browser;window.readMode="native";return {ok:true,expires_in:600}},
+ poll_native_gpt_import:async(id)=>{if(window.bridgeActive!==id)return {ok:false,error:"inactive"};window.bridgePolls++;if(window.bridgePolls<2)return {ok:true,pending:true,native_state:"waiting"};window.bridgeActive=false;return {ok:true,pending:false,browser:"Chrome",count:2,text:"RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com",identity:{email:"gpt-new@example.test",workspace:"GPT 个人工作区（演示）",workspace_visible:true}}},
  cancel_native_gpt_import:async(id)=>{if(window.bridgeActive===id)window.bridgeActive=false;return {ok:true}},
  begin_gpt_bridge:async(id,target,browser)=>{window.nativeTarget=target;window.nativeBrowser=browser;window.bridgeActive=id;window.bridgePolls=0;return {ok:true,expires_in:600}},
  poll_gpt_bridge:async(id)=>{if(window.bridgeActive!==id)return {ok:false,error:"inactive"};window.bridgePolls++;if(window.bridgePolls<2)return {ok:true,pending:true};window.bridgeActive=false;return {ok:true,pending:false,count:2,text:"RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com",identity:{email:"gpt-new@example.test",workspace:"GPT 个人工作区（演示）",workspace_visible:true}}},
@@ -308,6 +308,8 @@ with sync_playwright() as p:
    assert '2 个 RDC 账号' in page.locator('#bridgeStatus').inner_text()
    assert page.evaluate('window.nativeBrowser')=='chrome'
    assert page.evaluate('window.nativeTarget')=='identity'
+   assert page.evaluate('window.readMode')=='native'
+   assert page.locator('#nativeBrowser option[value="ego"]').count()==1
    assert 'import-demo@example.com' in page.locator('#importRows').inner_text()
    assert page.evaluate('Object.keys(window.records).length')==0
    page.locator('#importPreview').wait_for(state='visible')

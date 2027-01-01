@@ -31,6 +31,7 @@ from rdc_archive import RecordArchive, catalog, visible_snapshot, record_id
 from rdc_gpt_import import parse_connection_list
 from rdc_focus import bring_back, should_return
 from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme, apply_window_icon
+from rdc_combined_import import CombinedImportSession, available_browsers, flow_supported
 from rdc_native_import import (NativeImportSession, supported as native_import_supported,
                                installed_browsers, launch_browser, BROWSERS, PRIVATE_FLAGS)
 
@@ -265,16 +266,17 @@ class Api:
             return {"ok": False, "error": "无法保存本地 GPT 连接记录。"}
 
     def native_import_available(self):
-        return {"ok": True, "available": native_import_supported(),
-                "browsers": [{"id": name, "name": BROWSERS[name]} for name in installed_browsers()]}
+        rows=available_browsers()
+        return {"ok": True, "available": any(row["native"] for row in rows), "browsers":rows}
 
     def begin_native_gpt_import(self, request_id, target="detail", browser="default"):
         if self._app.preview:
             return {"ok": False, "error": "预览不读取用户浏览器。"}
         try:
             self._app.gpt_bridge.cancel()
-            url = self._app.native_import.open(request_id, target)
-            if not launch_browser(url, browser):
+            self._app.last_visible_import = None
+            url = self._app.native_import.open(request_id, target, browser)
+            if browser!="ego" and not launch_browser(url, browser):
                 raise OSError("browser not opened")
             return {"ok": True, "expires_in": 600}
         except ValueError as exc:
@@ -286,8 +288,11 @@ class Api:
 
     def poll_native_gpt_import(self, request_id):
         result = self._app.native_import.poll(request_id)
-        if result.get("ok") and (result.get("pending") is False or result.get("notify")) and not self._app._quitting:
-            bring_back(self._app.window)
+        if result.get("ok") and result.get("pending") is False:
+            self._app.last_visible_import = None
+            if result.get("identity"):
+                self._app.last_visible_import={"identity":dict(result["identity"]),"text":result["text"],"identity_only":result.get("identity_only") is True,"expires":time.monotonic()+600}
+            if not self._app._quitting:bring_back(self._app.window)
         return result
 
     def cancel_native_gpt_import(self, request_id):
@@ -595,7 +600,7 @@ class RDCApp:
         self.core = core if core is not None else RDCore()
         self.preview = core is not None
         self.gpt_bridge = BridgeSession()
-        self.native_import = NativeImportSession()
+        self.native_import = CombinedImportSession()
         self.instance = instance
         self._tray_ready = False
         self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
@@ -941,7 +946,7 @@ def main():
                   "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
                   "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
                   "update_worker": (BASE_DIR / "native-import" / "UpdateWorker.exe").is_file(),
-                  "native_reader": native_import_supported(), "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
+                  "native_reader": native_import_supported(), "native_flow": flow_supported(), "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:
             raise SystemExit(1)

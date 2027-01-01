@@ -48,7 +48,7 @@ def smoke_test(executable: Path, version: str):
         raise RuntimeError("Bundled browser helper missing or wrong version")
     if platform.system() == "Windows" and result.get("update_worker") is not True:
         raise RuntimeError("Packaged update worker missing")
-    if platform.system() == "Windows" and result.get("native_reader") is not True:
+    if platform.system() == "Windows" and (result.get("native_reader") is not True or result.get("native_flow") is not True):
         raise RuntimeError("Packaged UIA native reader missing")
     if platform.system() == "Windows" and result.get("vault_smoke") != "DPAPI synthetic roundtrip":
         raise RuntimeError("Packaged DPAPI smoke test missing")
@@ -83,7 +83,11 @@ def build_native_reader():
                     "/reference:System.Web.Extensions.dll","/reference:System.Windows.Forms.dll",
                     "/out:"+str(updater),str(ROOT/"native-import"/"UpdateWorker.cs")],check=True,timeout=60)
     subprocess.run([str(updater),"--self-test"],check=True,timeout=30)
-    return exe, overlay, updater
+    flow=exe.parent/"ReadGptFlow.exe"
+    flow_overlay=exe.parent/"GptFlowOverlay.exe"
+    subprocess.run([str(csc),"/nologo","/target:exe","/platform:anycpu","/optimize+","/codepage:65001","/out:"+str(flow),*refs,str(ROOT/"native-import"/"ReadGptFlow.cs")],check=True,timeout=60)
+    subprocess.run([str(csc),"/nologo","/target:exe","/platform:anycpu","/optimize+","/codepage:65001","/out:"+str(flow_overlay),str(ROOT/"native-import"/"GptFlowOverlay.cs")],check=True,timeout=60)
+    return exe, overlay, updater, flow, flow_overlay
 
 
 def build(version: str):
@@ -106,8 +110,8 @@ def build(version: str):
         "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build"),
     ]
     if system == "Windows":
-        reader, overlay, updater = build_native_reader()
-        command += ["--icon", str(ROOT/"web/assets/rdc-icon.ico"), "--add-data", f"{reader}{os.pathsep}native-import", "--add-data", f"{overlay}{os.pathsep}native-import", "--add-data", f"{updater}{os.pathsep}native-import"]
+        reader, overlay, updater, flow, flow_overlay = build_native_reader()
+        command += ["--icon", str(ROOT/"web/assets/rdc-icon.ico"), "--add-data", f"{reader}{os.pathsep}native-import", "--add-data", f"{overlay}{os.pathsep}native-import", "--add-data", f"{updater}{os.pathsep}native-import", "--add-data", f"{flow}{os.pathsep}native-import", "--add-data", f"{flow_overlay}{os.pathsep}native-import"]
     if system == "Darwin":
         command += ["--icon", str(ROOT/"web/assets/rdc-icon.icns"), "--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
     command.append(str(ROOT / "rdc_gui.pyw"))
