@@ -1,0 +1,110 @@
+name: Verify 2.0.1 distribution and stage draft
+on:
+  push:
+    branches: ["stage/2.0.1-draft"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-${{ matrix.runner }}
+          path: files
+          run-id: 53106396098
+          github-token: ${{ github.token }}
+      - name: Verify extracted DMG and ZIP signatures and native entrypoints
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd files
+          prefix="RDC-Tools-2.0.1-macos-${{ matrix.arch }}"
+          shasum -a 256 -c "$prefix.dmg.sha256"
+          shasum -a 256 -c "$prefix.zip.sha256"
+          mount_dir="$(mktemp -d)"
+          zip_dir="$(mktemp -d)"
+          temp_report="$(mktemp -d)"
+          cleanup() { hdiutil detach "$mount_dir" >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" "$prefix.dmg"
+          app="$mount_dir/RDC Tools.app"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/RDC Tools" --smoke-test "$temp_report/dmg.json"
+          ditto -x -k "$prefix.zip" "$zip_dir"
+          app="$zip_dir/RDC Tools.app"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/RDC Tools" --smoke-test "$temp_report/zip.json"
+          python3 -c 'import json,sys; a=[json.load(open(p)) for p in sys.argv[1:]]; assert all(x.get("ok") and x.get("version")=="2.0.1" and x.get("helper_version")=="0.3.1" for x in a); print("Both distribution entrypoints verified")' "$temp_report/dmg.json" "$temp_report/zip.json"
+  draft:
+    needs: verify-mac
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify build source and result
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh run view 53106396098 --repo "$GITHUB_REPOSITORY" --json headSha --jq .headSha)" = "13552f6c8b915381657e3fbca5927a6f98d3e113"
+          test "$(gh run view 53106396098 --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" = "success"
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          run-id: 53106396098
+          github-token: ${{ github.token }}
+      - name: Assemble the six installers, checksums, helper, and anonymous previews
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir stage
+          for pair in \
+            "package-windows-latest RDC-Tools-2.0.1-windows-x64-setup.exe" \
+            "package-windows-latest RDC-Tools-2.0.1-windows-x64.zip" \
+            "package-macos-15 RDC-Tools-2.0.1-macos-arm64.dmg" \
+            "package-macos-15 RDC-Tools-2.0.1-macos-arm64.zip" \
+            "package-macos-15-intel RDC-Tools-2.0.1-macos-x64.dmg" \
+            "package-macos-15-intel RDC-Tools-2.0.1-macos-x64.zip" \
+            "browser-importer RDC-GPT-Importer-0.3.1.zip"; do
+            read -r folder file <<< "$pair"
+            cp "artifacts/$folder/$file" "stage/$file"
+            cp "artifacts/$folder/$file.sha256" "stage/$file.sha256"
+            (cd stage && sha256sum -c "$file.sha256")
+          done
+          for base in 01-Overview-light-1180 02-Accounts-dark-1180 11-Devices-light-1180 12-Relations-light-1180 04-Settings-light-1180; do
+            cp "artifacts/ui-preview-demo/RDC-RC15-$base.png" "stage/RDC-2.0.1-$base.png"
+          done
+          test "$(find stage -type f | wc -l | tr -d ' ')" = "19"
+          file stage/*.png
+      - name: Stage only a verified draft; never publish from this workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; inspect rather than clobber"
+            exit 1
+          fi
+          gh release create v2.0.1 --repo "$GITHUB_REPOSITORY" --draft --target "13552f6c8b915381657e3fbca5927a6f98d3e113" --title "RDC Tools 2.0.1" --notes-file docs/STAGED-RELEASE-2.0.1.md stage/*
+          gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,assets --jq '{draft:.isDraft,tag:.tagName,names:[.assets[].name]}'
+          test "$(gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = "true"
+          mkdir downloaded
+          gh release download v2.0.1 --repo "$GITHUB_REPOSITORY" --dir downloaded --pattern '*'
+          test "$(find downloaded -type f | wc -l | tr -d ' ')" = "19"
+          for f in stage/*; do cmp "$f" "downloaded/$(basename "$f")"; done
+          echo "19 draft assets downloaded and byte-verified"
