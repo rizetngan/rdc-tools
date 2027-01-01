@@ -156,6 +156,7 @@ class RDCore:
         self.config.setdefault("desired_running", False)
         self.config.setdefault("agent_version", "latest")
         self.config.setdefault("autostart_agent", False)
+        self.config.setdefault("startup_minimized", True)
         self.config.setdefault("theme", "system")
         self.config.setdefault("quota_warning_threshold", 20)
         self.config.setdefault("data_dir", str(self.data_dir))

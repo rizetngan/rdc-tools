@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 from rdc_update import UpdateChecker
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
-from rdc_startup import configure_login
+from rdc_startup import configure_login, hide_on_login
 from rdc_connections import ConnectionRecords
 from rdc_gpt_identity import GPTIdentityStore, identity_label, normalize_identity
 from rdc_gpt_import import apply_connection_list, preview_connection_list
@@ -191,6 +191,18 @@ class Api:
         self._core.config["autostart_agent"] = bool(enabled)
         self._core.save_config()
         return {"ok": True, "enabled": bool(enabled)}
+
+    def set_startup_minimized(self, enabled):
+        if not isinstance(enabled, bool):
+            return {"ok": False, "error": "启动显示选项无效"}
+        old = self._core.config.get("startup_minimized", True)
+        self._core.config["startup_minimized"] = enabled
+        try:
+            self._core.save_config()
+        except OSError:
+            self._core.config["startup_minimized"] = old
+            return {"ok": False, "error": "无法保存启动显示选项，请重试。"}
+        return {"ok": True, "enabled": enabled}
 
     # ---------------------------------------------------------- 运行控制
 
@@ -814,6 +826,7 @@ class RDCApp:
             self.sync_window_frame(effective_theme(self.core.config.get("theme", "system")))
 
     def run(self, background=False):
+        start_hidden = hide_on_login(background, self.core.config)
         self.window = webview.create_window(
             "RDC Tools · 独立测试预览" if self.preview else "RDC Tools · 账号与设备管理",
             str(WEB_INDEX),
@@ -821,7 +834,7 @@ class RDCApp:
             width=1180,
             height=820,
             min_size=(880, 620),
-            hidden=bool(background),
+            hidden=start_hidden,
             background_color="#15191d" if effective_theme(self.core.config.get("theme", "system")) == "dark" else "#f1f3f5",
             text_select=True,
         )
@@ -830,8 +843,13 @@ class RDCApp:
             self.window.events.before_show += self._prepare_window_frame
         self.build_tray()
         def on_ready():
-            if background and not self._tray_ready:
-                self.window.show()
+            if start_hidden:
+                deadline = time.monotonic() + 3
+                while self._tray_ready and self.tray and not self.tray.visible and time.monotonic() < deadline and not self._quitting:
+                    time.sleep(0.1)
+                if not self._quitting and not (self._tray_ready and self.tray and self.tray.visible):
+                    self.window.show()
+                    self.window.restore()
             while not self._quitting and self.instance:
                 if self.instance.poll_show():
                     self.window.show()
@@ -883,11 +901,14 @@ def main():
         parser.add_argument("account", nargs="?")
         parser.add_argument("--page", choices=("Overview", "Devices", "Accounts", "Relations", "Diagnostics", "Settings"), default="Overview")
         parser.add_argument("--theme", choices=("system", "light", "dark"), default="system")
+        parser.add_argument("--background", action="store_true")
+        parser.add_argument("--startup-visible", action="store_true")
         args = parser.parse_args()
         preview = PreviewCore(args.account)
         preview.config["preview_page"] = args.page
         preview.config["theme"] = args.theme
-        RDCApp(preview).run()
+        preview.config["startup_minimized"] = not args.startup_visible
+        RDCApp(preview).run(background=args.background)
         return
     lock = InstanceLock(default_data_dir())
     if not lock.acquire():

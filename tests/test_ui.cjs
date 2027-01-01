@@ -27,6 +27,7 @@ const api={
  sync_window_theme:async(mode)=>{frameCalls.push(mode);return {ok:true,supported:true,applied:true}},
  get_config:async()=>({config:{autostart_agent:true,desired_running:false},version:'2.0.0-rc.6'}),
  set_keepalive:async()=>({ok:true}),
+ set_startup_minimized:async()=>({ok:true}),
  get_overview:async()=>({runtime:{running:true,state:'external',external:true,email:'a@example.test',device_id:'id1'},device:{name:'Test host',device_id:'id1'},quota,usage:{by_day:{x:3,y:9}}}),
  get_accounts:async()=>({accounts:[{email:'a@example.test',devices:[],bound:[],quota},{email:'b@example.test',devices:[],bound:[],quota:secondary}]}),
  get_devices:async()=>({devices:[{email:'a@example.test',device_id:'id1',name:'host',is_active:true,status:'authorized'},{email:'a@example.test',device_id:'id2',name:'host2',status:'authorized'}]}),
@@ -77,6 +78,9 @@ const run=s=>vm.runInContext(s,context);
  run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起/);
 
  assert(els.keepalive.checked&&els.keepalive.disabled);
+ assert(els.startupMinimized.checked&&!els.startupMinimized.disabled);
+ run("guideConfig.autostart_agent=false;renderControls()");assert(els.startupMinimized.disabled);
+ run("guideConfig.autostart_agent=true;renderControls()");assert(!els.startupMinimized.disabled);
  // Homepage fresh/partial progress is derived from the selected real relation.
  run("openGuide()");assert(!els.guideModal.hidden);run("closeGuide()");assert(els.guideModal.hidden);
  run("workspaceRecords=[{label:'GPT A',identity:{email:'gpt-a@example.test',confirmed:true},latest:['a@example.test','b@example.test'],historical:[]}];workspaceScope='GPT A';rt={email:'a@example.test',state:'online',running:true,managed:true};overviewKnown=true;quotaCurrent={official_ok:true,account_email:'a@example.test',remaining_percent:0};accounts[1].quota.auth_required=true;renderSetup()");

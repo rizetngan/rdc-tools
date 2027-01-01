@@ -14,14 +14,15 @@ const i="11111111-1111-4111-8111-111111111111",j="22222222-2222-4222-8222-222222
 const devices=[{email:a,device_id:i,name:"Windows 工作电脑（演示）",is_active:true,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"},{email:b,device_id:j,name:"MacBook（演示）",is_active:false,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"}];
 const q=(email,remaining,stale=false)=>({official_ok:true,account_email:email,remaining_percent:remaining,plan:"",resets_at:"每月1日 08:00 (UTC+8)",fetched_at:"演示数据",stale,demo:true,reason:"演示额度，不是真实账户用量。"});
 let theme="system";window.frameThemes=[];
-window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;window.removed=[];window.refreshedScope=null;
+window.startupMinimized=true;window.startupSaves=[];window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;window.removed=[];window.refreshedScope=null;
 const rec=(kind,key,label,protectedRecord=false,workspace="")=>({id:JSON.stringify([kind,key,workspace]),kind,key,label,protected:protectedRecord,workspace});
 const availableRecords=[rec("account",a,a,true),rec("account",b,b),rec("account",c,c),rec("device",a+"|"+i,"Windows / "+a,true),rec("device",b+"|"+j,"MacBook / "+b),rec("workspace","GPT 演示工作区","GPT 演示工作区"),rec("relation",b,"GPT 演示工作区 / "+b,false,"GPT 演示工作区")];
 window.pywebview={api:{
- get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.15"}),
+ get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false,startup_minimized:window.startupMinimized},version:"2.0.0-rc.15"}),
  set_theme:async(mode)=>{theme=mode;return {ok:true}},
  sync_window_theme:async(mode)=>{window.frameThemes.push(mode);return {ok:true,supported:true,applied:true}},
  set_keepalive:async()=>{window.guideMutations++;return {ok:true}},
+ set_startup_minimized:async(enabled)=>{window.startupMinimized=enabled;window.startupSaves.push(enabled);return {ok:true}},
  get_overview:async()=>({runtime:{running:true,state:window.fixtureExternal?"external":"ready",external:window.fixtureExternal,managed:!window.fixtureExternal,email:a,device_id:i,proxy_ok:true,updated_at:"演示数据",data_dir:"独立测试数据"},device:{name:devices[0].name,device_id:i},quota:window.guideQuotaMode==="stale"?{...q(a,68,true),demo:false}:window.guideQuotaMode==="auth"?{account_email:a,auth_required:true}:q(a,68),usage:{by_day:{x:3,y:9}}}),
  get_devices:async()=>({devices:devices.filter(d=>!window.removed.includes(rec("device",d.email+"|"+d.device_id,"").id)&&!window.removed.includes(rec("account",d.email,"").id))}),
  get_record_catalog:async()=>({ok:true,records:availableRecords.filter(r=>!window.removed.includes(r.id)),removed:availableRecords.filter(r=>window.removed.includes(r.id))}),
@@ -160,6 +161,14 @@ with sync_playwright() as p:
     page.wait_for_function("window.frameThemes.at(-1)===(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')")
    assert not errors, errors
   assert page.locator('#workspaceSelect option[value=""]').text_content()=='选择 GPT'
+  page.locator('#navSettings').click()
+  assert page.locator('#startupMinimized').is_checked()
+  page.locator('#startupMinimized').uncheck()
+  page.wait_for_function('window.startupSaves.length===1 && !document.querySelector("#startupMinimized").disabled')
+  assert not page.locator('#startupMinimized').is_checked()
+  page.locator('#startupMinimized').check()
+  page.wait_for_function('window.startupSaves.length===2 && !document.querySelector("#startupMinimized").disabled')
+  assert page.evaluate('window.startupSaves')==[False,True]
   # Help describes situations, homepage owns one live checklist.
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
