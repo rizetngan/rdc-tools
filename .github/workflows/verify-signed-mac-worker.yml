@@ -1,0 +1,41 @@
+name: Verify shipped signed macOS update worker
+on:
+  push:
+    branches: ["verify/mac-worker-53111226832"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  signed-worker:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+            signature: 'yIUFgZWdYojn4IHqNUc2PSy0DFDDQ8aWPdCZ4PxsXr7YCFSzSgIwu8OiM+kXMvgSxm/S3pwLqvdnbrWqEwLEDg=='
+          - os: macos-15-intel
+            arch: x64
+            signature: 'BoQxZ+s9xhaCLNumca5COFWM/wfc2qUWQvOs5G23UbJiu8QBjYSuCgIJZa37MSH+ZqZ4lpN/hwdoBkNAjPutAA=='
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'cryptography>=44,<49' 'psutil>=5.9,<8'
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-${{ matrix.os }}
+          path: staged-artifact
+          run-id: 53111226832
+          github-token: ${{ github.token }}
+      - name: Actual signed worker end-to-end
+        env:
+          VERSION: '2.0.2-rc.1'
+          ARCH: ${{ matrix.arch }}
+          SIGNATURE: ${{ matrix.signature }}
+        run: |
+          printf '%s\n' "$SIGNATURE" > "staged-artifact/RDC-Tools-$VERSION-macos-$ARCH.app.tar.gz.sig"
+          python tests/mac_signed_worker_e2e.py
