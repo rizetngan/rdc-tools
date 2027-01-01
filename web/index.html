@@ -780,9 +780,12 @@ async function pollQuotaReadback(id,login){
   if(!status||status.operation_id!==id||typeof status.running!=='boolean')throw Error('授权进度不可用');
   if(!status.running){await completeQuotaReadback(status);return}
   if(status.verified===true){
-   if(quotaReadbackVerifiedId!==id){quotaReadbackVerifiedId=id;try{await refreshOverview();await refreshRelations();if(status.kind==='new'){showPage('Accounts');$('accountSearch').value='';$('accountRdc').value='';$('accountFilter').value='all';buildRows()}}catch(e){}}
-   if(id!==quotaReadbackId)return;
+   // Feedback must not wait for unrelated overview/list rendering or network reads.
    message((status.kind==='new'?'已授权 '+status.email:'账号额度已核实')+'，正在后台同步设备。','success');
+   if(quotaReadbackVerifiedId!==id){
+    quotaReadbackVerifiedId=id;
+    (async()=>{try{await refreshOverview();await refreshRelations();if(id!==quotaReadbackId)return;if(status.kind==='new'){showPage('Accounts');$('accountSearch').value='';$('accountRdc').value='';$('accountFilter').value='all';buildRows()}}catch(e){}})();
+   }
   }else{
   const labels={starting:login?'正在准备官方授权…':'正在查询官方额度…',browser:'请在浏览器完成 RDC 授权。',verifying:'浏览器授权已返回，正在核对 RDC 账号…',devices:'账号已核对，正在查询设备…'};
   message(labels[status.phase]||'正在读取官方账号信息…','busy')
