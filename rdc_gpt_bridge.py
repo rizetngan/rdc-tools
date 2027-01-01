@@ -4,9 +4,11 @@ import json, os, secrets, struct, sys, time, tempfile, threading
 from pathlib import Path
 from rdc_bridge_identity import HOST_NAME, ALLOWED_ORIGIN
 from rdc_gpt_import import parse_connection_list, HEADER
+from rdc_gpt_identity import normalize_identity
 
 MAX_MESSAGE = 32_000
 TTL = 600
+GPT_ACCOUNT_URL = "https://chatgpt.com/settings/account"
 GPT_LIST_URL = "https://chatgpt.com/settings/plugins-settings"
 GPT_URL = GPT_LIST_URL + "/plugin_asdk_app_6a057d268ebc81919918d37eec718425"
 
@@ -68,6 +70,14 @@ def _session(path, now=None):
     return data
 
 
+def validated_identity(value):
+    if not isinstance(value,dict) or set(value)!={"email","workspace","workspace_visible"} or type(value.get("workspace_visible")) is not bool:
+        raise ValueError("invalid GPT identity")
+    email,workspace=normalize_identity(value.get("email"),value.get("workspace"))
+    if bool(workspace)!=value["workspace_visible"]:
+        raise ValueError("invalid workspace evidence")
+    return {"email":email,"workspace":workspace,"workspace_visible":value["workspace_visible"]}
+
 def validated_emails(values):
     if not isinstance(values, list) or not 1 <= len(values) <= 100 or any(not isinstance(x,str) or '\n' in x or '\r' in x for x in values):
         raise ValueError("invalid email payload")
@@ -101,9 +111,9 @@ class BridgeSession:
         with self.lock:
             if request_id != self.request_id or not self.flow or time.time() >= self.expires:
                 raise ValueError("连接请求已过期。")
-            if target not in ("detail","list"):
+            if target not in ("detail","list","identity"):
                 raise ValueError("无效跳转目标。")
-            return (GPT_URL if target == "detail" else GPT_LIST_URL) + "#rdc-tools-import=" + self.flow
+            return (GPT_ACCOUNT_URL if target == "identity" else GPT_URL if target == "detail" else GPT_LIST_URL) + "#rdc-tools-import=" + self.flow
 
     def poll(self, request_id=None):
         with self.lock:
@@ -120,10 +130,11 @@ class BridgeSession:
                 if data.get("nonce") != self.nonce:
                     raise ValueError("mismatched callback")
                 emails = validated_emails(data.get("emails"))
+                identity = validated_identity(data["identity"]) if "identity" in data else None
             except (OSError,ValueError):
                 return {"ok":True,"pending":True}
             self.cancel()
-            return {"ok":True,"pending":False,"text":HEADER+"\n"+"\n".join(emails),"count":len(emails)}
+            return {"ok":True,"pending":False,"text":HEADER+"\n"+"\n".join(emails),"count":len(emails),"identity":identity}
 
     def cancel(self, request_id=None):
         with self.lock:
@@ -168,10 +179,11 @@ def receive(message, origin, root=None):
         except OSError:
             return {"ok":False,"error":"无法确认浏览器助手。"}
         return {"ok":True,"nonce":data["nonce"]}
-    if set(message)!={"kind","nonce","emails"} or message.get("kind")!="submit" or not isinstance(message.get("nonce"),str) or not secrets.compare_digest(message["nonce"],data["nonce"]):
+    if set(message) not in ({"kind","nonce","emails"},{"kind","nonce","emails","identity"}) or message.get("kind")!="submit" or not isinstance(message.get("nonce"),str) or not secrets.compare_digest(message["nonce"],data["nonce"]):
         return {"ok":False,"error":"连接请求不匹配，请重新打开。"}
     try:
         emails = validated_emails(message["emails"])
+        identity = validated_identity(message["identity"]) if "identity" in message else None
     except ValueError:
         return {"ok":False,"error":"仅接受已连接 RDC 邮箱列表。"}
     nonce=data["nonce"]
@@ -186,7 +198,7 @@ def receive(message, origin, root=None):
         fresh=_session(root)
         if fresh["nonce"]!=nonce:
             raise ValueError("expired or superseded")
-        _write_atomic(result,{"nonce":nonce,"emails":emails})
+        _write_atomic(result,{"nonce":nonce,"emails":emails,**({"identity":identity} if identity else {})})
     except (OSError,ValueError):
         claim.unlink(missing_ok=True)
         return {"ok":False,"error":"回传失败，请重新打开连接。"}

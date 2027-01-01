@@ -294,7 +294,7 @@ class Api:
         self._app.native_import.cancel(request_id)
         return {"ok": True}
 
-    def begin_gpt_bridge(self, request_id, target="detail"):
+    def begin_gpt_bridge(self, request_id, target="identity", browser="default"):
         if self._app.preview:
             return {"ok": False, "error": "独立预览不注册浏览器桥接。"}
         try:
@@ -302,17 +302,18 @@ class Api:
             if not isinstance(request_id, str) or not 1 <= len(request_id) <= 80:
                 raise ValueError("invalid bridge request")
             self._app.native_import.cancel()
+            self._app.last_visible_import = None
             register_native_host(host)
             result = self._app.gpt_bridge.open(request_id)
-            if not webbrowser.open(self._app.gpt_bridge.url(request_id, target)):
+            if not launch_browser(self._app.gpt_bridge.url(request_id, target), browser):
                 self._app.gpt_bridge.cancel(request_id)
                 return {"ok": False, "error": "浏览器未打开，请检查系统默认浏览器。"}
             return result
         except (OSError, ValueError):
             self._app.gpt_bridge.cancel(request_id)
-            return {"ok": False, "error": "无法启动浏览器桥接；请确认完整安装包及浏览器权限。也可继续手动导入。"}
+            return {"ok": False, "error": "无法启动浏览器桥接；请确认完整安装包及浏览器权限。请重新打开账户页。"}
 
-    def reopen_gpt_bridge(self, request_id, target="detail"):
+    def reopen_gpt_bridge(self, request_id, target="detail", browser="default"):
         if self._app.preview:
             return {"ok": False, "error": "预览不打开浏览器。"}
         try:
@@ -342,8 +343,11 @@ class Api:
     def poll_gpt_bridge(self, request_id):
         try:
             result = self._app.gpt_bridge.poll(request_id)
-            if result.get("ok") and result.get("pending") is False and not self._app._quitting:
-                bring_back(self._app.window)
+            if result.get("ok") and result.get("pending") is False:
+                self._app.last_visible_import = None
+                if result.get("identity"):
+                    self._app.last_visible_import = {"identity":dict(result["identity"]),"text":result["text"],"expires":time.monotonic()+600}
+                if not self._app._quitting: bring_back(self._app.window)
             return result
         except (OSError, ValueError):
             return {"ok": False, "error": "读取回传失败，请重新连接 GPT。"}
@@ -372,7 +376,28 @@ class Api:
         except (ValueError,OSError,TypeError) as exc:
             return {"ok":False,"error":str(exc)}
 
-    def import_gpt_connections(self, text, label, confirmed=False, identity_email="", workspace=""):
+    def import_visible_gpt_connections(self, text, label, confirmed=False):
+        """Only a fresh browser-verified identity and list can update official associations."""
+        try:
+            receipt = getattr(self._app,"last_visible_import",None)
+            if not receipt or receipt["expires"]<=time.monotonic() or receipt["text"]!=text:
+                raise ValueError("读取记录已过期或发生变化，请重新读取 GPT。")
+            if confirmed is not True:
+                raise ValueError("请确认当前 GPT 登录和关联信息。")
+            identity=receipt["identity"]
+            # The UI derives a matching existing record; reject a selected mismatched account.
+            if not identity["workspace_visible"]:
+                scopes=[w for w in self._app.inventory_snapshot()["workspaces"] if w.get("identity",{}).get("email")==identity["email"]]
+                if any(w.get("identity",{}).get("workspace") for w in scopes):
+                    raise ValueError("该 GPT 有工作区记录，但浏览器本次未显示工作区。请重新读取，避免关联到其他工作区。")
+            result=self.import_gpt_connections(text,label,True,identity["email"],identity["workspace"],"browser_visible",identity["workspace_visible"])
+            if result.get("ok"):
+                self._app.last_visible_import=None
+            return result
+        except (ValueError,TypeError) as exc:
+            return {"ok":False,"error":str(exc)}
+
+    def import_gpt_connections(self, text, label, confirmed=False, identity_email="", workspace="", source="legacy_manual", workspace_visible=False):
         try:
             if identity_email:
                 identity_email,workspace=normalize_identity(identity_email,workspace)
@@ -386,7 +411,7 @@ class Api:
             result = apply_connection_list(text, known, self._core.register_account,
                                            self._app.connections, label, confirmed)
             if identity_email:
-                self._app.gpt_identities.confirm(label.strip(),identity_email,workspace,confirmed)
+                self._app.gpt_identities.confirm(label.strip(),identity_email,workspace,confirmed,source,workspace_visible)
             result["label"]=label.strip()
             emails = parse_connection_list(text)
             self._app.archive.reinstate([record_id("workspace",label.strip())]+

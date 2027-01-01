@@ -39,6 +39,14 @@ def supported():
 
 def installed_browsers():
     """Read only standard executable registration, never browser profile settings."""
+    if sys.platform=="darwin":
+        names={"chrome":"Google Chrome","msedge":"Microsoft Edge"}
+        found={}
+        for key,name in names.items():
+            for root in (Path("/Applications"),Path.home()/"Applications"):
+                app=root/(name+".app")
+                if app.is_dir():found[key]=app;break
+        return found
     if sys.platform != "win32":
         return {}
     import winreg
@@ -71,6 +79,10 @@ def launch_browser(url, browser="default"):
     path = installed_browsers().get(name)
     if path is None:
         raise ValueError("所选浏览器未找到，请选择系统默认浏览器。")
+    if sys.platform=="darwin":
+        if private: raise ValueError("请在浏览器中选择所需的登录环境。")
+        subprocess.Popen(["open","-a",str(path),url],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        return True
     subprocess.Popen([str(path), *([PRIVATE_FLAGS[name]] if private else []), url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL)
     return True

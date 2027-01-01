@@ -5,7 +5,7 @@ on:
       version:
         required: true
         description: Package version
-        default: '2.0.0'
+        default: '2.0.1-rc.1'
   push:
     branches: [main, "qa/**", "release/**"]
   pull_request:
@@ -53,14 +53,14 @@ jobs:
           }
       - name: Build native archive
         env:
-          VERSION: ${{ inputs.version || '2.0.0' }}
+          VERSION: ${{ inputs.version || '2.0.1-rc.1' }}
         run: python packaging/build.py --version "$VERSION"
         shell: bash
       - name: Full native in-app update integration (disposable Windows runner)
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          VERSION: ${{ inputs.version || '2.0.0' }}
+          VERSION: ${{ inputs.version || '2.0.1-rc.1' }}
         run: ./tests/windows_update_e2e.ps1
       - uses: actions/upload-artifact@v4
         with:
@@ -96,8 +96,8 @@ jobs:
       - name: Package optional browser importer
         run: |
           mkdir -p browser-dist
-          zip -r browser-dist/RDC-GPT-Importer-0.3.0.zip browser-import
-          (cd browser-dist && sha256sum RDC-GPT-Importer-0.3.0.zip > RDC-GPT-Importer-0.3.0.zip.sha256)
+          zip -r browser-dist/RDC-GPT-Importer-0.3.1.zip browser-import
+          (cd browser-dist && sha256sum RDC-GPT-Importer-0.3.1.zip > RDC-GPT-Importer-0.3.1.zip.sha256)
       - uses: actions/upload-artifact@v4
         with:
           name: browser-importer

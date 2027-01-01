@@ -14,11 +14,11 @@ MANIFEST=json.loads((ROOT/"browser-import/manifest.json").read_text(encoding="ut
 
 class ManifestTests(unittest.TestCase):
     def test_minimum_permissions(self):
-        self.assertEqual(set(MANIFEST["permissions"]),{"activeTab","scripting","nativeMessaging"})
+        self.assertEqual(set(MANIFEST["permissions"]),{"activeTab","scripting","nativeMessaging","storage"})
         import base64,hashlib
         from rdc_bridge_identity import EXTENSION_ID
         key=base64.b64decode(MANIFEST["key"]); identity="".join(chr(97+int(c,16)) for c in hashlib.sha256(key).hexdigest()[:32]); self.assertEqual(identity,EXTENSION_ID)
-        self.assertEqual(MANIFEST["content_scripts"][0]["matches"],["https://chatgpt.com/settings/plugins-settings*","https://chatgpt.com/settings/apps*","https://chatgpt.com/settings/plugins*"])
+        self.assertEqual(MANIFEST["content_scripts"][0]["matches"],["https://chatgpt.com/settings/plugins-settings*","https://chatgpt.com/settings/apps*","https://chatgpt.com/settings/plugins*","https://chatgpt.com/settings/account*"])
         self.assertFalse(MANIFEST["content_scripts"][0]["all_frames"])
         self.assertEqual(MANIFEST["background"]["service_worker"],"bridge-worker.js")
         for key in ("host_permissions","externally_connectable"):
@@ -58,3 +58,17 @@ class BrowserCaptureTests(unittest.TestCase):
                   "<main><h1>Remote Desktop Commander</h1><h2>Connected accounts</h2><p>a@example.test</p></main>",
                   "<main><h1>Remote Desktop Commander</h1><h2>Connected accounts</h2><h2>Connected accounts</h2><p>a@example.test</p><button>Connect another account</button></main>"):
             self.assertFalse(self.check_fixture(c)["ok"])
+
+    def test_identity_scope_and_disambiguation(self):
+        page=self.browser.new_page()
+        try:
+            url="https://chatgpt.com/settings/account"
+            fixture="<main><h1>Account</h1><div><span>Email</span><span>gpt@example.test</span></div><div><span>Workspace</span><span>Personal</span></div><div hidden>not-visible@example.test</div></main>"
+            page.route(url,lambda route:route.fulfill(body=fixture,content_type="text/html"))
+            page.goto(url);page.add_script_tag(content=CAPTURE)
+            self.assertEqual(page.evaluate("captureGptVisibleIdentity()"),{"ok":True,"email":"gpt@example.test","workspace":"Personal","workspace_visible":True})
+            page.locator("main div").first.evaluate("(e)=>e.insertAdjacentHTML('beforeend','<span>other@example.test</span>')")
+            self.assertFalse(page.evaluate("captureGptVisibleIdentity()")["ok"])
+            page.locator("main").evaluate("(e)=>e.innerHTML='<h1>Account</h1><p>other@example.test</p><div><span>Email</span><input type=password value=secret@example.test></div>'")
+            self.assertFalse(page.evaluate("captureGptVisibleIdentity()")["ok"])
+        finally:page.close()

@@ -44,7 +44,7 @@ def smoke_test(executable: Path, version: str):
         raise RuntimeError("Packaged entrypoint smoke test failed")
     if result.get("brand_icon") != "rdc-icon":
         raise RuntimeError("Packaged brand icon missing")
-    if result.get("helper_version") != "0.3.0":
+    if result.get("helper_version") != "0.3.1":
         raise RuntimeError("Bundled browser helper missing or wrong version")
     if platform.system() == "Windows" and result.get("update_worker") is not True:
         raise RuntimeError("Packaged update worker missing")

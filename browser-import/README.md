@@ -1,13 +1,5 @@
-# RDC GPT 浏览器助手 0.3.0（候选测试版）
+# RDC GPT browser companion 0.3.1
 
-## 首次使用
-1. 安装 RC10 完整候选包。在软件「连接 GPT」中展开首次使用，点击打开配套助手文件夹。
-2. 在 Chrome/Edge 对应浏览器的扩展管理页面（`chrome://extensions` 或 `edge://extensions`）开启开发者模式，选择加载已解压的扩展，选择包含 manifest.json 的文件夹。已有旧版助手如从其他目录加载，请移除旧助手并加载新版，或替换旧目录并重新加载。应用不会安装扩展或改变浏览器策略。
-3. 确认浏览器当前 GPT 登录账号及工作区；返回 RDC Tools 点击「打开 RDC 详情页」，页面内会出现 RDC Tools 提示。点击读取，核对邮箱，再点击确认回传。软件会尝试恢复前台并显示预览，填写或核对 GPT 账号/工作区备注后确认。
-4. 发生登录重定向、详情路径变化或空页面：在软件点击「登录后重新打开详情」或「找不到详情？定位插件」。后者从当前官方插件设置内找唯一准确名称的可见 RDC 链接；无法唯一定位或当前工作区不可用则提示用户。不会选择其他 GPT 账号或安装插件。
-5. 没有兼容助手、浏览器阻止权限或页面不符合识别条件时，可使用明确的手动导入后备。
+In RDC Tools, select Chrome or Edge (Windows or macOS) and start the GPT account + RDC association read. If not installed, load this bundled folder in the browser once. The marked official ChatGPT Account page shows the requested email read action. The helper then opens the RDC detail in the same tab, previews the visible account list and rechecks GPT identity on Account settings before returning. No manually entered email, browser cookies, hidden state, credentials, background or private API reads. A missing or ambiguous identity blocks import instead of guessing it. If the workspace is not visible, review the actual workspace in the browser; it is not automatically inferred. Reopen from the desktop app after login or an expired request. This is an explicit visible-page snapshot, not a continuous GPT OAuth session. Existing official RDC account authorization remains separate.
 
-## 读取范围
-浏览器扩展仅在指定 ChatGPT 设置路径、带有本机显式请求标记的页面主动显示导入 UI；正式读取邮箱必须由用户点击。确认回传前重复核对页面列表。仅回传可见 RDC 邮箱，不读取其他页面、密码、Cookie、会话、隐含应用状态或其他插件。不执行远程命令，不自动切换账号。该请求标记独立于本机一次性 nonce；十分钟后失效，另一次连接作废旧请求。浏览器首次安装可能显示 ChatGPT 网站访问权限（静态脚本路径受限）；用户自行同意。未标记页面不读取列表。浏览器弹窗手动读取仍保留，使用前需确认当前 GPT 账号。
- 
-真实多账号、工作区、登录跳转和不同设备须实机验收；合成 fixture 仅覆盖路径回退、账号隔离与有权限页面内导入逻辑。
+本版本移除常用流程的手动邮箱填写，以当前可见账户信息为准。请在浏览器扩展管理页重新加载新版。

@@ -1,9 +1,10 @@
 // Locate the actual visible settings link. No credentials, private application APIs or page-wide collection.
 const RDC_NAME='Remote Desktop Commander';
 const RDC_PATH='/settings/plugins-settings/plugin_asdk_app_6a057d268ebc81919918d37eec718425';
+const GPT_ACCOUNT_PATH='/settings/account';
 const RDC_SETTINGS=/^\/settings\/(?:plugins(?:-settings)?|apps)(?:\/|$)/;
 function rdcFlow(url=location.href){
- try {const u=new URL(url);if(u.origin!=='https://chatgpt.com'||!RDC_SETTINGS.test(u.pathname))return null;
+ try {const u=new URL(url);if(u.origin!=='https://chatgpt.com'||!(RDC_SETTINGS.test(u.pathname)||u.pathname.replace(/\/$/,'')===GPT_ACCOUNT_PATH))return null;
  const m=u.hash.match(/^#rdc-tools-import=([A-Za-z0-9_-]{24})$/);return m?m[1]:null;}catch{return null}
 }
 function rdcVisible(el){if(!el||el.closest('[hidden],[aria-hidden=true],[inert]'))return false;for(let n=el;n;n=n.parentElement){const s=getComputedStyle(n);if(s.display==='none'||s.visibility!=='visible'||Number(s.opacity)===0||s.contentVisibility==='hidden')return false}return [...el.getClientRects()].some(r=>r.width>1&&r.height>1)}

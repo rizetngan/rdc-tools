@@ -28,7 +28,7 @@ class GPTIdentityStore:
                     if not isinstance(label,str) or not 1<=len(label)<=64 or not isinstance(v,dict):continue
                     try:
                         email,workspace=normalize_identity(v.get("email"),v.get("workspace",""))
-                        if v.get("confirmed") is True:self.records[label]={"email":email,"workspace":workspace,"confirmed":True,"confirmed_at":str(v.get("confirmed_at",""))[:48]}
+                        if v.get("confirmed") is True:self.records[label]={"email":email,"workspace":workspace,"confirmed":True,"confirmed_at":str(v.get("confirmed_at",""))[:48],"source":"browser_visible" if v.get("source")=="browser_visible" else "legacy_manual","workspace_visible":v.get("workspace_visible") is True}
                     except ValueError:continue
         except (OSError,ValueError,TypeError):pass
 
@@ -45,10 +45,10 @@ class GPTIdentityStore:
                     raise ValueError("此 GPT 邮箱与工作区已有记录，请选择该记录")
             return email,workspace
 
-    def confirm(self,label,email,workspace="",confirmed=False):
+    def confirm(self,label,email,workspace="",confirmed=False,source="legacy_manual",workspace_visible=False):
         with self.lock:
             email,workspace=self.validate(label,email,workspace,confirmed)
-            obj={"email":email,"workspace":workspace,"confirmed":True,"confirmed_at":datetime.now(timezone.utc).isoformat()}
+            obj={"email":email,"workspace":workspace,"confirmed":True,"confirmed_at":datetime.now(timezone.utc).isoformat(),"source":"browser_visible" if source=="browser_visible" else "legacy_manual","workspace_visible":workspace_visible is True}
             updated=dict(self.records);updated[label]=obj
             self._save(updated);self.records=updated
             return dict(obj)

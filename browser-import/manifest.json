@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "RDC Tools · GPT 连接导入",
-  "version": "0.3.0",
-  "description": "从 RDC Tools 主动开启的 GPT 官方插件设置页定位并确认导入 RDC 账号。",
+  "version": "0.3.1",
+  "description": "读取已登录 GPT 的可见账号身份及其明确授权的 RDC 账号列表。",
   "permissions": [
     "activeTab",
     "scripting",
-    "nativeMessaging"
+    "nativeMessaging",
+    "storage"
   ],
   "action": {
     "default_popup": "popup.html",
@@ -27,7 +28,8 @@
       "matches": [
         "https://chatgpt.com/settings/plugins-settings*",
         "https://chatgpt.com/settings/apps*",
-        "https://chatgpt.com/settings/plugins*"
+        "https://chatgpt.com/settings/plugins*",
+        "https://chatgpt.com/settings/account*"
       ],
       "js": [
         "capture.js",
