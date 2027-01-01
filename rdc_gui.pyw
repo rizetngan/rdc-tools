@@ -92,7 +92,7 @@ class Api:
 
     def check_for_update(self, force=False):
         result = self._updates.check(force is True)
-        result["can_install"] = not self._app.preview and self._updater.available()
+        result["can_install"] = not self._app.preview and self._updater.available() and (not is_macos() or result.get("signed_update") is True)
         return result
 
     def update_progress(self):
@@ -188,6 +188,13 @@ class Api:
         return {"local": self._core.local_usage(), "quota": self._core.fetch_official_quota()}
 
     def get_config(self):
+        marker=getattr(self._app,"update_restart_marker",None)
+        if marker is not None:
+            try:
+                with marker.open("x",encoding="utf-8") as f: f.write(APP_VERSION)
+                self._app.update_restart_marker=None
+            except OSError:
+                pass
         return {"config": self._core.config, "version": APP_VERSION}
 
     def set_proxy(self, proxy: str):
@@ -945,7 +952,7 @@ def main():
         report = {"ok": WEB_INDEX.is_file(), "brand_icon": "rdc-icon", "platform": sys.platform, "resource": WEB_INDEX.name,
                   "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
                   "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
-                  "update_worker": (BASE_DIR / "native-import" / "UpdateWorker.exe").is_file(),
+                  "update_worker": (Path(sys.executable).parent/"RDC Mac Update Worker").is_file() if is_macos() else (BASE_DIR / "native-import" / "UpdateWorker.exe").is_file(),
                   "native_reader": native_import_supported(), "native_flow": flow_supported(), "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:
@@ -978,7 +985,17 @@ def main():
             lock.request_show()
         return
     try:
-        RDCApp(instance=lock).run(background="--background" in sys.argv[1:])
+        app=RDCApp(instance=lock)
+        if is_macos() and len(sys.argv)==3 and sys.argv[1]=="--update-restart":
+            marker=Path(sys.argv[2])
+            try:
+                root=(default_data_dir()/"updates").resolve(strict=True)
+                parent=marker.parent.resolve(strict=True)
+                if marker.name=="restart-ready" and parent.parent==root and parent.name.startswith("update-") and not marker.exists() and not marker.is_symlink():
+                    app.update_restart_marker=parent/marker.name
+            except OSError:
+                pass
+        app.run(background="--background" in sys.argv[1:])
     finally:
         lock.release()
 

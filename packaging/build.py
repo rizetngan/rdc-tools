@@ -11,6 +11,8 @@ import subprocess
 import time
 import sys
 import zipfile
+import tarfile
+import base64
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "release"
@@ -46,7 +48,7 @@ def smoke_test(executable: Path, version: str):
         raise RuntimeError("Packaged brand icon missing")
     if result.get("helper_version") != "0.3.1":
         raise RuntimeError("Bundled browser helper missing or wrong version")
-    if platform.system() == "Windows" and result.get("update_worker") is not True:
+    if platform.system() in ("Windows","Darwin") and result.get("update_worker") is not True:
         raise RuntimeError("Packaged update worker missing")
     if platform.system() == "Windows" and (result.get("native_reader") is not True or result.get("native_flow") is not True):
         raise RuntimeError("Packaged UIA native reader missing")
@@ -156,9 +158,34 @@ def build(version: str):
         if not (bundle / "Contents" / "MacOS" / NAME).is_file():
             raise RuntimeError("macOS executable missing")
         shutil.copy2(bridge_binary, bundle / "Contents" / "MacOS" / bridge_binary.name)
+        worker_name="RDC Mac Update Worker"
+        worker_dist=ROOT/"build"/"mac-update-dist"
+        (ROOT/"build"/"mac-update").mkdir(parents=True,exist_ok=True)
+        subprocess.run([sys.executable,"-m","PyInstaller","--noconfirm","--clean","--console",
+                        "--onefile","--name",worker_name,"--paths",str(ROOT),
+                        "--distpath",str(worker_dist),"--workpath",str(ROOT/"build"/"mac-update"),
+                        "--specpath",str(ROOT/"build"/"mac-update"),str(ROOT/"rdc_mac_update.py")],check=True)
+        worker=worker_dist/worker_name
+        subprocess.run([str(worker),"--self-test"],check=True,timeout=60)
+        shutil.copy2(worker,bundle/"Contents"/"MacOS"/worker_name)
         # Restore an ad-hoc signature after adding the one-file helper. This is not notarization.
         subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(bundle)], check=True)
         smoke_test(bundle / "Contents" / "MacOS" / NAME, version)
+        sys.path.insert(0,str(ROOT))
+        from rdc_mac_update import package_name,make_manifest,verify_manifest,PUBLIC_KEY
+        updater_package=OUTPUT/package_name(version,arch)
+        with tarfile.open(updater_package,"w:gz",dereference=False) as tar:
+            tar.add(bundle,arcname=bundle.name)
+        manifest=make_manifest(updater_package,version,arch)
+        Path(str(updater_package)+".json").write_bytes(manifest)
+        # Optional maintainer-only CI secret; no signing key in source or build artifacts.
+        pem=os.environ.get("RDC_UPDATE_SIGNING_KEY")
+        if pem:
+            from cryptography.hazmat.primitives import serialization
+            private=serialization.load_pem_private_key(pem.encode("ascii"),password=None)
+            sig=base64.b64encode(private.sign(manifest))
+            verify_manifest(manifest,sig,version,arch,PUBLIC_KEY)
+            Path(str(updater_package)+".sig").write_bytes(sig+b"\n")
         artifact = OUTPUT / f"RDC-Tools-{version}-macos-{arch}.zip"
         # ditto preserves macOS executable permissions, frameworks, bundles and attributes.
         subprocess.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(bundle), str(artifact)], check=True)

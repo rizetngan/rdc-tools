@@ -44,11 +44,16 @@ def select_release(releases, current, system, machine):
         prefix = BASE+"/download/"+tag+"/"
         if assets[name].get("browser_download_url") != prefix+name or assets[name+".sha256"].get("browser_download_url") != prefix+name+".sha256":
             continue
-        candidates.append((key,tag))
+        signed_update=False
+        if system=="Darwin":
+            updater="RDC-Tools-"+tag.lstrip("v")+"-"+suffix.removesuffix(".dmg")+".app.tar.gz"
+            signed_update=all(n in assets and assets[n].get("browser_download_url")==prefix+n
+                              for n in (updater,updater+".json",updater+".sig"))
+        candidates.append((key,tag,signed_update))
     if not candidates:
         return {"state":"no_release"}
-    key, tag = max(candidates)
-    return {"state":"available" if key > installed else ("current" if key == installed else "ahead"),"latest":tag.lstrip("v"),"tag":tag}
+    key, tag, signed_update = max(candidates)
+    return {"state":"available" if key > installed else ("current" if key == installed else "ahead"),"latest":tag.lstrip("v"),"tag":tag,"signed_update":signed_update}
 
 def fetch_releases():
     request = urllib.request.Request(API,headers={"Accept":"application/vnd.github+json","User-Agent":"RDC-Tools-update-check"})

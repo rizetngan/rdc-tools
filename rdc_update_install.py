@@ -1,4 +1,4 @@
-"""Explicit, user-initiated Windows update preparation. No automatic installation."""
+"""Explicit, user-initiated native update preparation. No automatic installation."""
 from __future__ import annotations
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
@@ -66,6 +66,10 @@ class AppUpdater:
         self.checker=checker;self.root=Path(root)/"updates";self.helper=Path(helper)
         self.lock=threading.Lock();self.progress={"state":"idle"};self.prepared=None
     def available(self):
+        if platform.system()=="Darwin":
+            from rdc_mac_update import installed_bundle
+            bundle=installed_bundle()
+            return bool(bundle and (bundle/"Contents"/"MacOS"/"RDC Mac Update Worker").is_file())
         return bool(installed_windows_exe() and self.helper.is_file())
     def status(self):
         with self.lock:return dict(self.progress)
@@ -84,6 +88,8 @@ class AppUpdater:
             tag=r.get("tag","");latest=r.get("latest","")
             if r.get("state")!="available" or latest!=expected_version or not VERSION_RE.fullmatch(tag) or version_key(latest)<=version_key(self.checker.current):
                 raise ValueError("没有匹配的新版本，请重新检查更新")
+            if platform.system()=="Darwin":
+                return self._prepare_mac(r,tag,latest)
             name=f"RDC-Tools-{latest}-windows-x64-setup.exe"
             self.root.mkdir(parents=True,exist_ok=True)
             stage=Path(tempfile.mkdtemp(prefix="update-",dir=self.root))
@@ -105,6 +111,37 @@ class AppUpdater:
             if stage: shutil.rmtree(stage,ignore_errors=True)
             self._set(state="error")
             return {"ok":False,"error":"下载或校验失败，未修改旧版本。"+(" "+str(exc) if isinstance(exc,ValueError) else "")}
+    def _prepare_mac(self,r,tag,latest):
+        from rdc_mac_update import arch_name, package_name, verify_manifest, installed_bundle
+        if r.get("signed_update") is not True:
+            raise ValueError("此版本尚未提供签名更新包，请从 GitHub 下载")
+        bundle=installed_bundle()
+        if not bundle: raise ValueError("安装位置不支持直接更新")
+        arch=arch_name()
+        name=package_name(latest,arch)
+        self.root.mkdir(parents=True,exist_ok=True)
+        stage=Path(tempfile.mkdtemp(prefix="update-",dir=self.root))
+        try:
+            prefix=BASE+"/download/"+tag+"/"
+            manifest=stage/(name+".json")
+            signature=stage/(name+".sig")
+            download_asset(prefix+manifest.name,manifest,4096)
+            download_asset(prefix+signature.name,signature,2048)
+            data=verify_manifest(manifest.read_bytes(),signature.read_bytes(),latest,arch)
+            package=stage/name
+            actual=download_asset(prefix+name,package,MAX_PACKAGE,lambda n,total:self._set(received=n,total=total))
+            if actual!=data["sha256"] or package.stat().st_size!=data["size"]:
+                raise ValueError("更新包校验失败")
+            helper=stage/"RDC Mac Update Worker"
+            shutil.copy2(bundle/"Contents"/"MacOS"/helper.name,helper)
+            with self.lock:
+                self.prepared=(stage,helper,package,actual,latest)
+                self.progress={"state":"ready","latest":latest}
+            return {"ok":True,"latest":latest}
+        except Exception:
+            shutil.rmtree(stage,ignore_errors=True)
+            raise
+
     def apply(self):
         with self.lock:
             if self.progress.get("state")!="ready" or not self.prepared:
@@ -113,9 +150,18 @@ class AppUpdater:
             self.progress={"state":"applying","latest":latest}
         try:
             if not self.available(): raise ValueError("安装路径已改变")
-            # No shell; the helper validates its own directory, the parent and checksum.
-            proc=subprocess.Popen([str(helper),"--apply",str(os.getpid()),latest,expect],cwd=str(stage),creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
-            deadline=time.monotonic()+12
+            # No shell; the independent worker verifies the payload again before handoff.
+            if platform.system()=="Darwin":
+                from rdc_mac_update import installed_bundle, clean_env
+                bundle=installed_bundle()
+                if bundle is None: raise ValueError("安装位置已改变")
+                proc=subprocess.Popen([str(helper),"--apply",str(bundle),str(stage),str(os.getpid()),latest],
+                                      cwd=str(stage),env=clean_env(),start_new_session=True,
+                                      stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+                deadline=time.monotonic()+180
+            else:
+                proc=subprocess.Popen([str(helper),"--apply",str(os.getpid()),latest,expect],cwd=str(stage),creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
+                deadline=time.monotonic()+12
             ready=stage/"worker-ready"
             while time.monotonic()<deadline:
                 if ready.is_file():
