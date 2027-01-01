@@ -1,6 +1,6 @@
 # Agent 安装与升级 / Agent installation
 
-从 [GitHub Releases](https://github.com/rizetngan/rdc-tools/releases) 选择公开发布的具体版本。候选版本也在 Releases 中列出；不要把仅供 CI 测试的构建当成正式下载。
+从 [GitHub Releases](https://github.com/rizetngan/rdc-tools/releases) 选择公开发布的具体版本。当前公开正式发布为 [2.0.0](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0)。Mac 包为 ad-hoc 签名的社区构建，未通过 Apple 公证及物理设备验收。候选版本也在 Releases 中列出；不要将 CI 测试包当成正式下载。
 
 | 系统 | 推荐 | 便携方式 |
 |---|---|---|
@@ -16,4 +16,4 @@
 
 Windows: use `Get-FileHash <downloaded-file> -Algorithm SHA256` and compare against its matching release checksum. Then launch the verified setup file. macOS: `shasum -a 256 <downloaded-file>`; open the verified DMG and drag the app into Applications. Do not bypass Gatekeeper. Keep the user data directory unchanged. See [installation and upgrade](../packaging/INSTALL.md) for dependencies and rollback guidance.
 
-For builds before RC16, check Releases manually. Later versions may show an in-app update reminder. Download and install remain user-controlled.
+The application checks GitHub releases when launched and every six hours while it is running. Stable installations receive stable releases; RC installations can see newer RC and stable releases. Only versions with compatible package and checksum are announced. For a standard Windows installation, the **立即更新** button can download and install the next verified release and restart the panel after your confirmation, without requiring you to run an installer manually. Current macOS packages and nonstandard/portable Windows installations retain the download workflow. The software never silently installs on its own.

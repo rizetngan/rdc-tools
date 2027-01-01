@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import shutil
 import subprocess
+import time
 import sys
 import zipfile
 
@@ -41,11 +42,48 @@ def smoke_test(executable: Path, version: str):
     result = json.loads(report.read_text(encoding="utf-8"))
     if not result.get("ok") or result.get("entrypoint") != "rdc_gui.pyw" or result.get("version") != version:
         raise RuntimeError("Packaged entrypoint smoke test failed")
+    if result.get("brand_icon") != "rdc-icon":
+        raise RuntimeError("Packaged brand icon missing")
     if result.get("helper_version") != "0.3.0":
         raise RuntimeError("Bundled browser helper missing or wrong version")
+    if platform.system() == "Windows" and result.get("update_worker") is not True:
+        raise RuntimeError("Packaged update worker missing")
+    if platform.system() == "Windows" and result.get("native_reader") is not True:
+        raise RuntimeError("Packaged UIA native reader missing")
     if platform.system() == "Windows" and result.get("vault_smoke") != "DPAPI synthetic roundtrip":
         raise RuntimeError("Packaged DPAPI smoke test missing")
     print("Packaged entrypoint smoke test:", result)
+
+
+def build_native_reader():
+    """Compile the small Windows UIA helper on the native build host."""
+    windir = Path(os.environ["WINDIR"])
+    csc = windir / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "csc.exe"
+    refs = []
+    for name in ("UIAutomationClient", "UIAutomationTypes", "WindowsBase"):
+        candidates = sorted((windir / "Microsoft.NET" / "assembly" / "GAC_MSIL" / name).rglob(name + ".dll"))
+        if not candidates:
+            raise RuntimeError("Windows UIA reference missing: " + name)
+        refs.append("/reference:" + str(candidates[0]))
+    src = ROOT / "native-import" / "ReadRdc.cs"
+    exe = ROOT / "build" / "native-import" / "ReadRdc.exe"
+    exe.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([str(csc), "/nologo", "/target:exe", "/platform:anycpu", "/optimize+",
+                    "/codepage:65001", "/win32icon:"+str(ROOT/"web/assets/rdc-icon.ico"), "/out:" + str(exe), *refs, str(src)], check=True, timeout=60)
+    probe = subprocess.run([str(exe), "--self-test"], capture_output=True, check=True, timeout=15)
+    if not json.loads(probe.stdout.decode("utf-8-sig")).get("ok"):
+        raise RuntimeError("Native UIA reader self-test failed")
+    overlay=exe.parent/"ReaderOverlay.exe"
+    subprocess.run([str(csc), "/nologo", "/target:exe", "/platform:anycpu", "/optimize+",
+                    "/codepage:65001", "/win32icon:"+str(ROOT/"web/assets/rdc-icon.ico"), "/out:"+str(overlay),str(ROOT/"native-import"/"ReaderOverlay.cs")],
+                   check=True,timeout=60)
+    updater=exe.parent/"UpdateWorker.exe"
+    subprocess.run([str(csc), "/nologo", "/target:winexe", "/platform:anycpu", "/optimize+",
+                    "/codepage:65001", "/win32icon:"+str(ROOT/"web/assets/rdc-icon.ico"),
+                    "/reference:System.Web.Extensions.dll","/reference:System.Windows.Forms.dll",
+                    "/out:"+str(updater),str(ROOT/"native-import"/"UpdateWorker.cs")],check=True,timeout=60)
+    subprocess.run([str(updater),"--self-test"],check=True,timeout=30)
+    return exe, overlay, updater
 
 
 def build(version: str):
@@ -67,8 +105,11 @@ def build(version: str):
         "--copy-metadata", "mcp", "--distpath", str(DIST),
         "--workpath", str(ROOT / "build"), "--specpath", str(ROOT / "build"),
     ]
+    if system == "Windows":
+        reader, overlay, updater = build_native_reader()
+        command += ["--icon", str(ROOT/"web/assets/rdc-icon.ico"), "--add-data", f"{reader}{os.pathsep}native-import", "--add-data", f"{overlay}{os.pathsep}native-import", "--add-data", f"{updater}{os.pathsep}native-import"]
     if system == "Darwin":
-        command += ["--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
+        command += ["--icon", str(ROOT/"web/assets/rdc-icon.icns"), "--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
     command.append(str(ROOT / "rdc_gui.pyw"))
     subprocess.run(command, check=True)
     # Console host uses stdio native messaging; independent from the windowed GUI.
@@ -77,6 +118,7 @@ def build(version: str):
     (ROOT / "build" / "bridge").mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
                     "--console", "--onefile", "--name", bridge_name, "--paths", str(ROOT),
+                    *(["--icon",str(ROOT/"web/assets/rdc-icon.ico")] if system=="Windows" else []),
                     "--distpath", str(bridge_dist), "--workpath", str(ROOT / "build" / "bridge"),
                     "--specpath", str(ROOT / "build" / "bridge"), str(ROOT / "rdc_gpt_bridge.py")], check=True)
     bridge_binary = bridge_dist / (bridge_name + (".exe" if system == "Windows" else ""))
@@ -123,8 +165,20 @@ def build(version: str):
         subprocess.run(["ditto", str(bundle), str(stage / bundle.name)], check=True)
         (stage / "Applications").symlink_to("/Applications")
         dmg = OUTPUT / f"RDC-Tools-{version}-macos-{arch}.dmg"
-        subprocess.run(["hdiutil", "create", "-volname", NAME, "-srcfolder", str(stage),
-                        "-ov", "-format", "UDZO", str(dmg)], check=True)
+        command = ["hdiutil", "create", "-volname", NAME, "-srcfolder", str(stage),
+                   "-ov", "-format", "UDZO", str(dmg)]
+        # A hosted macOS runner may transiently hold the disk-image resource.
+        # Retry only that observed transient error; every other error still fails packaging.
+        for attempt in range(3):
+            result = subprocess.run(command, capture_output=True, text=True)
+            print(result.stdout, end="")
+            print(result.stderr, end="", file=sys.stderr)
+            if result.returncode == 0:
+                break
+            if "resource busy" not in (result.stdout + result.stderr).lower() or attempt == 2:
+                result.check_returncode()
+            dmg.unlink(missing_ok=True)
+            time.sleep(5 * (attempt + 1))
         sha256_file(dmg)
     sha256_file(artifact)
     print(artifact)

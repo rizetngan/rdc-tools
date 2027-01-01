@@ -69,9 +69,9 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec='seconds')
 
 
-def parse_who_am_i(result, expected_email: str) -> dict:
+def parse_who_am_i(result, expected_email: str | None) -> dict:
     """Only accept explicit fields from the authenticated official who_am_i result."""
-    expected = canonical_email(expected_email)
+    expected = canonical_email(expected_email) if expected_email is not None else None
     if getattr(result, 'isError', False):
         raise QuotaError('官方服务未返回有效账号信息。')
     data = getattr(result, 'structuredContent', None)
@@ -89,8 +89,10 @@ def parse_who_am_i(result, expected_email: str) -> dict:
                 break
     if not isinstance(data, dict) or not data.get('email'):
         raise QuotaError('无法核对官方授权的账号。')
-    if canonical_email(data['email']) != expected:
+    actual = canonical_email(data['email'])
+    if expected is not None and actual != expected:
         raise QuotaError('系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。')
+    expected = actual
     remaining = data.get('remote_calls_left_pct')
     if isinstance(remaining, bool) or not isinstance(remaining, (int, float)) or not math.isfinite(remaining) or not 0 <= remaining <= 100:
         raise QuotaError('官方账号信息不含有效额度百分比。')
@@ -115,6 +117,9 @@ def parse_device_inventory(result):
         if getattr(item, 'type', '') != 'text' or not isinstance(item.text, str):
             continue
         lines = item.text.strip().splitlines()
+        # The official list_devices response has an explicit empty-list form.
+        if lines and lines[0].strip() == 'No Desktop Commander devices are connected yet.':
+            return {}
         if not lines or lines[0].strip() != 'Desktop Commander devices':
             continue
         blocks = []
@@ -257,7 +262,8 @@ class StagedStorage:
 
 class LoopbackCallback:
     """Ephemeral loopback-only browser callback, with explicit state binding."""
-    def __init__(self):
+    def __init__(self, browser="default"):
+        self.browser = browser
         self.result = queue.Queue(maxsize=1)
         self.state = None
         self._opened = False
@@ -307,7 +313,12 @@ class LoopbackCallback:
         if self._opened:
             raise ReauthorizationNeeded('本次已打开浏览器授权，请手动重新授权。')
         self._opened = True
-        if not webbrowser.open(url):
+        if self.browser == "default":
+            opened = webbrowser.open(url)
+        else:
+            from rdc_native_import import launch_browser
+            opened = launch_browser(url, self.browser)
+        if not opened:
             raise QuotaError('无法打开系统浏览器。')
 
     async def wait(self):
@@ -325,7 +336,7 @@ class LoopbackCallback:
         self.thread.join(timeout=2)
 
 
-async def _official_query(account, data, interactive, proxy=None):
+async def _official_query(account, data, interactive, proxy=None, browser="default"):
     """One public MCP request. No browser interaction unless requested."""
     import httpx
     from mcp import ClientSession
@@ -337,7 +348,7 @@ async def _official_query(account, data, interactive, proxy=None):
         raise ReauthorizationNeeded('尚未授权查询该账号的官方额度。')
     # Interactive flow uses a fresh callback and client registration; a background
     # refresh reuses only the previous account's registered client and own grant.
-    callback = LoopbackCallback() if interactive else None
+    callback = LoopbackCallback(browser) if interactive and browser != "default" else LoopbackCallback() if interactive else None
     storage = StagedStorage(None if interactive else data)
 
     async def no_redirect(_url):
@@ -534,7 +545,7 @@ class QuotaManager:
             return (time.monotonic() - self._last_attempt.get(key, -1e10) >= min_interval
                     and (key not in self._values or time.monotonic() - self._values[key][0] >= self.ttl))
 
-    def refresh(self, account, interactive=False):
+    def refresh(self, account, interactive=False, browser="default"):
         """Blocking operation; call from a GUI background worker, never main thread."""
         try:
             account = canonical_email(account)
@@ -549,7 +560,7 @@ class QuotaManager:
             try:
                 stored = self.vault.read(account)
                 if self.query is None:
-                    result, grant = asyncio.run(_official_query(account, stored, interactive, proxy=proxy))
+                    result, grant = asyncio.run(_official_query(account, stored, interactive, proxy=proxy, **({"browser": browser} if browser != "default" else {})))
                 else:
                     result, grant = asyncio.run(self.query(account, stored, interactive))
                 if canonical_email(result.get('account', '')) != account or not result.get('official_ok'):
@@ -565,6 +576,33 @@ class QuotaManager:
                 with self._lock:
                     self._errors[account] = (reason, isinstance(safe, ReauthorizationNeeded))
             return self.snapshot(account)
+        finally:
+            self._refresh_lock.release()
+
+    def authorize_new(self, browser="default"):
+        """Explicit official authorization, then discover the identity from who_am_i.
+        No placeholder account and no browser cookie/session access."""
+        if not self._refresh_lock.acquire(blocking=False):
+            return {"ok": False, "error": "已有授权或刷新正在进行"}
+        try:
+            with self._lock:
+                proxy = self._proxy
+            if self.query is None:
+                result, grant = asyncio.run(_official_query(None, None, True, proxy=proxy, **({"browser": browser} if browser != "default" else {})))
+            else:
+                result, grant = asyncio.run(self.query(None, None, True))
+            account = canonical_email(result.get("account", ""))
+            self._safe_cache_entry(account, result)
+            self.vault.write(account, grant)
+            with self._lock:
+                self._last_attempt[account] = time.monotonic()
+                self._values[account] = (time.monotonic(), dict(result))
+                self._errors.pop(account, None)
+                self._save_cache()
+            return {"ok": True, "email": account}
+        except Exception as exc:
+            safe = _find_error(exc)
+            return {"ok": False, "error": str(safe) if safe else "RDC 授权未完成，请重新授权"}
         finally:
             self._refresh_lock.release()
 

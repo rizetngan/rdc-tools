@@ -17,14 +17,31 @@ import pystray
 import webview
 from PIL import Image, ImageDraw
 
+from rdc_update import UpdateChecker
+from rdc_update_install import AppUpdater
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
-from rdc_startup import configure_login
+from rdc_startup import configure_login, hide_on_login
 from rdc_connections import ConnectionRecords
+from rdc_gpt_identity import GPTIdentityStore, identity_label, normalize_identity
 from rdc_gpt_import import apply_connection_list, preview_connection_list
 from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
 from rdc_inventory import DeviceGroups, build_inventory, workspaces
+from rdc_archive import RecordArchive, catalog, visible_snapshot, record_id
+from rdc_gpt_import import parse_connection_list
 from rdc_focus import bring_back, should_return
+from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme, apply_window_icon
+from rdc_native_import import (NativeImportSession, supported as native_import_supported,
+                               installed_browsers, launch_browser, BROWSERS, PRIVATE_FLAGS)
+
+def quota_browser_valid(browser):
+    if not isinstance(browser, str):
+        return False
+    if browser == "default":
+        return True
+    installed = installed_browsers()
+    return browser in installed or (isinstance(browser, str) and browser.startswith("private:")
+                                    and browser[8:] in installed and browser[8:] in PRIVATE_FLAGS)
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 WEB_INDEX = BASE_DIR / "web" / "index.html"
@@ -35,18 +52,9 @@ except OSError:
 
 
 def make_icon() -> Image.Image:
-    """生成托盘图标，跨平台无外部文件依赖。"""
-    size = 64
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((3, 3, size - 4, size - 4), radius=14, fill=(30, 41, 59, 255))
-    d.rounded_rectangle((9, 9, size - 10, size - 10), radius=10, outline=(96, 165, 250, 255), width=3)
-    # 简化的设备与连线图形
-    d.rounded_rectangle((18, 17, 46, 39), radius=4, outline=(226, 232, 240, 255), width=3)
-    d.line((32, 39, 32, 50), fill=(96, 165, 250, 255), width=3)
-    d.line((22, 50, 42, 50), fill=(96, 165, 250, 255), width=3)
-    d.ellipse((27, 24, 37, 34), fill=(96, 165, 250, 255))
-    return img
+    """One shared vector-derived icon for the GUI, tray and native bundle."""
+    with Image.open(BASE_DIR / "web" / "assets" / "rdc-icon.png") as im:
+        return im.convert("RGBA").resize((64,64),Image.Resampling.LANCZOS)
 
 
 class Api:
@@ -56,6 +64,8 @@ class Api:
         # pywebview 会递归暴露非下划线属性，内部引用必须私有化
         self._app = app
         self._core = app.core
+        self._updates = UpdateChecker(APP_VERSION)
+        self._updater = AppUpdater(self._updates, self._core.data_dir, BASE_DIR / 'native-import' / 'UpdateWorker.exe')
 
     # ---------------------------------------------------------- 读取
 
@@ -72,15 +82,62 @@ class Api:
         self._core.save_config()
         return {"ok": True, "theme": theme}
 
+    def sync_window_theme(self, mode):
+        # The UI supplies the effective rendered light/dark mode, including
+        # changes to prefers-color-scheme when following the OS.
+        if mode not in ("light", "dark"):
+            return {"ok": False, "error": "主题设置无效"}
+        return self._app.sync_window_frame(mode)
+
+    def check_for_update(self, force=False):
+        result = self._updates.check(force is True)
+        result["can_install"] = not self._app.preview and self._updater.available()
+        return result
+
+    def update_progress(self):
+        return self._updater.status()
+
+    def prepare_app_update(self, version, confirmed=False):
+        if self._app.preview or confirmed is not True:
+            return {"ok": False, "error": "请确认更新版本后再继续"}
+        return self._updater.prepare(version)
+
+    def apply_app_update(self):
+        if self._app.preview:
+            return {"ok": False, "error": "预览不能安装更新"}
+        result = self._updater.apply()
+        if result.get("ok"):
+            timer = threading.Timer(0.8, self._app.quit)
+            timer.daemon = True
+            timer.start()
+        return result
+
     def open_update_page(self):
-        webbrowser.open("https://github.com/rizetngan/rdc-tools/releases")
+        webbrowser.open(self._updates.page())
         return {"ok": True}
 
     def get_devices(self):
-        return {"devices": self._core.scan_devices()}
+        return {"devices": self._app.visible_records()[1]}
 
     def get_inventory(self):
         return self._app.inventory_snapshot()
+
+    def get_record_catalog(self):
+        return {"ok": True, **self._app.record_catalog()}
+
+    def archive_records(self, ids):
+        try:
+            self._app.archive.archive(ids, self._app.record_catalog()["records"])
+            return {"ok": True}
+        except (ValueError, OSError, TypeError) as exc:
+            return {"ok": False, "error": str(exc)}
+
+    def restore_records(self, ids):
+        try:
+            self._app.archive.restore(ids)
+            return {"ok": True}
+        except (ValueError, OSError, TypeError) as exc:
+            return {"ok": False, "error": str(exc)}
 
     def group_inventory(self, keys, label, confirmed=False):
         try:
@@ -101,8 +158,24 @@ class Api:
             return {"ok": False, "error": "无法解除本地分组。"}
 
     def open_gpt_page(self):
-        webbrowser.open("https://chatgpt.com/")
-        return {"ok": True}
+        return self.open_binding_page("gpt", "default")
+
+    def browser_choices(self):
+        installed = installed_browsers()
+        return {"ok": True, "browsers": [{"id": b, "name": BROWSERS[b]} for b in installed],
+                "private": [{"id": "private:" + b, "name": BROWSERS[b] + " 独立授权窗口"} for b in installed if b in PRIVATE_FLAGS]}
+
+    def open_binding_page(self, target, browser="default"):
+        # Only the official login/connection pages, never a supplied URL.
+        pages = {"rdc": "https://mcp.desktopcommander.app/", "gpt": GPT_URL, "chat": "https://chatgpt.com/"}
+        if target not in pages or (browser != "default" and browser not in installed_browsers()):
+            return {"ok": False, "error": "请选择有效浏览器和官方页面"}
+        try:
+            if not launch_browser(pages[target], browser):
+                raise ValueError("浏览器未打开")
+            return {"ok": True}
+        except (OSError, ValueError):
+            return {"ok": False, "error": "无法打开浏览器，请选择其他浏览器"}
 
     def get_logs(self, lines: int = 120, day_offset: int = 0):
         return {
@@ -141,6 +214,18 @@ class Api:
         self._core.save_config()
         return {"ok": True, "enabled": bool(enabled)}
 
+    def set_startup_minimized(self, enabled):
+        if not isinstance(enabled, bool):
+            return {"ok": False, "error": "启动显示选项无效"}
+        old = self._core.config.get("startup_minimized", True)
+        self._core.config["startup_minimized"] = enabled
+        try:
+            self._core.save_config()
+        except OSError:
+            self._core.config["startup_minimized"] = old
+            return {"ok": False, "error": "无法保存启动显示选项，请重试。"}
+        return {"ok": True, "enabled": enabled}
+
     # ---------------------------------------------------------- 运行控制
 
     def start(self):
@@ -159,7 +244,11 @@ class Api:
         return self._core.activate_account(email, device_id)
 
     def register_account(self, email: str):
-        return self._core.register_account(email)
+        result = self._core.register_account(email)
+        if result.get("ok"):
+            try:self._app.archive.reinstate([record_id("account",result["email"])])
+            except (OSError, ValueError):return {"ok":False,"error":"账号已登记，恢复显示失败，请在已移除记录中恢复"}
+        return result
 
     def set_gpt_connection(self, email: str, state: str, label="", confirmed=False):
         if not email:
@@ -175,6 +264,36 @@ class Api:
         except OSError:
             return {"ok": False, "error": "无法保存本地 GPT 连接记录。"}
 
+    def native_import_available(self):
+        return {"ok": True, "available": native_import_supported(),
+                "browsers": [{"id": name, "name": BROWSERS[name]} for name in installed_browsers()]}
+
+    def begin_native_gpt_import(self, request_id, target="detail", browser="default"):
+        if self._app.preview:
+            return {"ok": False, "error": "预览不读取用户浏览器。"}
+        try:
+            self._app.gpt_bridge.cancel()
+            url = self._app.native_import.open(request_id, target)
+            if not launch_browser(url, browser):
+                raise OSError("browser not opened")
+            return {"ok": True, "expires_in": 600}
+        except ValueError as exc:
+            self._app.native_import.cancel(request_id)
+            return {"ok": False, "error": str(exc)}
+        except OSError:
+            self._app.native_import.cancel(request_id)
+            return {"ok": False, "error": "浏览器未打开，请检查系统默认浏览器。"}
+
+    def poll_native_gpt_import(self, request_id):
+        result = self._app.native_import.poll(request_id)
+        if result.get("ok") and (result.get("pending") is False or result.get("notify")) and not self._app._quitting:
+            bring_back(self._app.window)
+        return result
+
+    def cancel_native_gpt_import(self, request_id):
+        self._app.native_import.cancel(request_id)
+        return {"ok": True}
+
     def begin_gpt_bridge(self, request_id, target="detail"):
         if self._app.preview:
             return {"ok": False, "error": "独立预览不注册浏览器桥接。"}
@@ -182,6 +301,7 @@ class Api:
             host = Path(sys.executable).resolve().parent / ("RDC GPT Bridge.exe" if is_windows() else "RDC GPT Bridge")
             if not isinstance(request_id, str) or not 1 <= len(request_id) <= 80:
                 raise ValueError("invalid bridge request")
+            self._app.native_import.cancel()
             register_native_host(host)
             result = self._app.gpt_bridge.open(request_id)
             if not webbrowser.open(self._app.gpt_bridge.url(request_id, target)):
@@ -237,16 +357,41 @@ class Api:
 
     def preview_gpt_import(self, text):
         try:
-            known = [row.get("email") for row in self._app.quota_accounts()]
+            known = [row.get("email") for row in self._app.all_quota_accounts()]
             return {"ok": True, "rows": preview_connection_list(text, known, self._app.connections)}
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
 
-    def import_gpt_connections(self, text, label, confirmed=False):
+    def confirm_gpt_identity(self, label, email, workspace="", confirmed=False):
         try:
-            known = [row.get("email") for row in self._app.quota_accounts()]
-            return apply_connection_list(text, known, self._core.register_account,
-                                         self._app.connections, label, confirmed)
+            known = {w["label"] for w in self._app.inventory_snapshot()["workspaces"]}
+            if label not in known:
+                raise ValueError("该 GPT 关联记录不存在")
+            result = self._app.gpt_identities.confirm(label,email,workspace,confirmed)
+            return {"ok":True,"identity":result}
+        except (ValueError,OSError,TypeError) as exc:
+            return {"ok":False,"error":str(exc)}
+
+    def import_gpt_connections(self, text, label, confirmed=False, identity_email="", workspace=""):
+        try:
+            if identity_email:
+                identity_email,workspace=normalize_identity(identity_email,workspace)
+                label=label.strip() or identity_label(identity_email,workspace)
+                # Verify any already-known label points to this exact identity.
+                old=self._app.gpt_identities.snapshot(label)
+                if old and (old["email"]!=identity_email or old["workspace"].casefold()!=workspace.casefold()):
+                    raise ValueError("该记录属于另一个 GPT 邮箱或工作区，请选择正确记录")
+                self._app.gpt_identities.validate(label,identity_email,workspace,confirmed)
+            known = [row.get("email") for row in self._app.all_quota_accounts()]
+            result = apply_connection_list(text, known, self._core.register_account,
+                                           self._app.connections, label, confirmed)
+            if identity_email:
+                self._app.gpt_identities.confirm(label.strip(),identity_email,workspace,confirmed)
+            result["label"]=label.strip()
+            emails = parse_connection_list(text)
+            self._app.archive.reinstate([record_id("workspace",label.strip())]+
+                 [record_id("account",e) for e in emails]+[record_id("relation",e,label.strip()) for e in emails])
+            return result
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
         except OSError:
@@ -268,14 +413,30 @@ class Api:
     def delete_account(self, email: str):
         result = self._core.delete_account(email)
         if result.get("ok"):
-            try:
-                self._app.connections.forget(email)
-            except (ValueError, OSError):
-                return {**result, "warning": "账号档案已删除；本地 GPT 连接记录清理未确认。"}
+            warnings=[]
+            try:self._app.connections.forget(email)
+            except (ValueError, OSError):warnings.append("GPT 关联记录清理失败")
+            try:self._core.quota.forget(email)
+            except Exception:warnings.append("额度授权清理失败")
+            if warnings:return {**result,"warning":"本地账号已删除；"+"、".join(warnings)}
         return result
 
-    def delete_device(self, device_id: str):
-        return self._core.delete_device(device_id)
+    def delete_device(self, device_id: str, expired=False):
+        # This deletes only the locally stored record. Keep the official inventory
+        # hidden if it still contains the old device, without implying revocation.
+        rows=self._core.scan_devices()
+        row=next((r for r in rows if r.get("device_id")==device_id),None)
+        if not row:return {"ok":False,"error":"设备记录不存在"}
+        result=self._core.delete_device(device_id, allow_expired=True) if expired is True else self._core.delete_device(device_id)
+        if result.get("ok"):
+            try:
+                known=self._app.record_catalog()["records"]
+                key=(row.get("email") or "@unassigned").casefold()+"|"+device_id.lower()
+                target=next((r for r in known if r["kind"]=="device" and r["key"]==key and not r["protected"]),None)
+                if target:self._app.archive.archive([target["id"]],known)
+            except (ValueError,OSError):
+                return {**result,"warning":"本地记录已删除；官方记录仍可能显示，可手动移除显示"}
+        return result
 
     # ---------------------------------------------------------- 授权
 
@@ -283,15 +444,18 @@ class Api:
         if not account_email:
             return {"ok": False, "error": "请先明确选择本次要授权本机的 RDC 账号。未登记的邮箱请先添加 RDC 账号。"}
         did = device_id or None
-        if did and self._core.devices.get(did, {}).get("status") == "authorized":
-            owner = self._core.devices[did].get("email", "其他账号")
-            return {"ok": False, "error": f"该设备已归 {owner} 接管，请先解除授权"}
-        if account_email:
-            acc = self._core.accounts.get(account_email, {})
-            bound = [d for d in acc.get("devices", []) if self._core.devices.get(d, {}).get("status") == "authorized"]
-            if bound:
-                names = ", ".join(self._core.devices[b].get("name", b[:8]) for b in bound)
-                return {"ok": False, "error": f"{account_email} 已绑定设备 {names}，请切换设备或先解除授权"}
+        rows = self._core.scan_devices()
+        selected = next((d for d in rows if d.get("device_id") == did),None)
+        wanted = str(account_email).casefold()
+        if did and selected is None:
+            return {"ok":False,"error":"设备记录不存在，请刷新"}
+        if selected and selected.get("status") == "authorized":
+            if (selected.get("email","").casefold()!=wanted or selected.get("token_state")!="expired" or selected.get("is_active")):
+                return {"ok":False,"error":"请选择同一账号下未使用的过期设备进行重新授权"}
+        bound = [d for d in rows if d.get("email","").casefold()==wanted and d.get("status")=="authorized"]
+        if bound and not (selected and selected in bound and selected.get("token_state")=="expired" and not selected.get("is_active") and
+                          all(d.get("token_state")=="expired" and not d.get("is_active") for d in bound)):
+            return {"ok":False,"error":"此账号已有本机授权，请使用现有授权或解除后再试"}
         res = self._core.start_auth(did, account_email or None)
         if res.get("ok"):
             self._app.launch_auth_poller(res["auth_id"], did, account_email or None)
@@ -326,8 +490,32 @@ class Api:
 
     # ---------------------------------------------------------- 额度
 
-    def open_quota_login(self, email=None):
-        return self._app.launch_quota_refresh(interactive=True, email=email)
+    def open_quota_login(self, email=None, browser="default"):
+        return self._app.launch_quota_refresh(interactive=True, email=email, browser=browser)
+
+    def authorize_rdc_account(self, browser="default"):
+        if self._app.preview:
+            return {"ok": False, "error": "预览模式不执行真实授权"}
+        if not quota_browser_valid(browser):
+            return {"ok": False, "error": "请选择已安装的浏览器"}
+        if not self._app._quota_thread_lock.acquire(blocking=False):
+            return {"ok": False, "error": "已有额度刷新或授权正在进行"}
+        def work():
+            result = {"ok": False, "error": "授权未完成"}
+            try:
+                result = self._core.quota.authorize_new(browser)
+                if result.get("ok"):
+                    result = self.register_account(result["email"])
+            except Exception:
+                result = {"ok": False, "error": "账号读取失败，请重新授权"}
+            finally:
+                self._app._quota_thread_lock.release()
+                self._app._notify_js("window.__rdcOnNewAccount && window.__rdcOnNewAccount(" +
+                                     json.dumps(result, ensure_ascii=True) + ")")
+                if result.get("ok") and not self._app._quitting:
+                    bring_back(self._app.window)
+        threading.Thread(target=work, daemon=True, name="rdc-new-account").start()
+        return {"ok": True, "pending": True}
 
     def get_quota(self):
         return self._core.fetch_official_quota()
@@ -335,8 +523,8 @@ class Api:
     def refresh_quota(self, email=None):
         return self._app.launch_quota_refresh(interactive=False, email=email)
 
-    def refresh_all_quotas(self):
-        return self._app.launch_all_quotas()
+    def refresh_all_quotas(self, emails=None):
+        return self._app.launch_all_quotas(emails)
 
     def forget_quota(self, email=None):
         email = self._app.allowed_quota_account(email)
@@ -373,10 +561,13 @@ class RDCApp:
         self.core = core if core is not None else RDCore()
         self.preview = core is not None
         self.gpt_bridge = BridgeSession()
+        self.native_import = NativeImportSession()
         self.instance = instance
         self._tray_ready = False
         self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
+        self.gpt_identities = GPTIdentityStore(self.core.data_dir / "gpt-identities.json")
         self.device_groups = DeviceGroups(self.core.data_dir / "device-groups.json")
+        self.archive = RecordArchive(self.core.data_dir / "removed-records.json")
         self.api = Api(self)
         self.window: webview.Window | None = None
         self.tray: pystray.Icon | None = None
@@ -414,7 +605,7 @@ class RDCApp:
             pass
 
     # ---------------------------------------------------------- 官方 MCP OAuth quota
-    def quota_accounts(self):
+    def all_quota_accounts(self):
         """Return registered account metadata plus safe cached values, including external current account."""
         rows = [dict(a) for a in self.core.scan_accounts()]
         current = self.core.current_email()
@@ -428,14 +619,51 @@ class RDCApp:
             row["is_current"] = bool(current and email.casefold() == current.casefold())
         return rows
 
-    def inventory_snapshot(self):
-        rows = self.quota_accounts()
+    def _unfiltered_records(self):
+        rows = self.all_quota_accounts()
         local = self.core.scan_devices()
-        overview = self.core.overview()
-        runtime = dict(overview.get("runtime", {}))
-        runtime["device_name"] = (overview.get("device") or {}).get("name", "")
-        return {"ok": True, "inventory": build_inventory(rows, local, runtime, self.device_groups.snapshot()),
-                "workspaces": workspaces(rows)}
+        runtime_fn = getattr(self.core, "runtime_status", None)
+        if callable(runtime_fn):
+            runtime = dict(runtime_fn())
+            runtime["device_name"] = self.core.devices.get(runtime.get("device_id"),{}).get("name","")
+        else:
+            overview = self.core.overview()
+            runtime = dict(overview.get("runtime", {}))
+            runtime["device_name"] = (overview.get("device") or {}).get("name", "")
+        # A fresh active local record is stronger than a lagging runtime snapshot.
+        active = next((d for d in local if d.get("is_active")),None)
+        runtime["email"] = self.core.current_email() or runtime.get("email","")
+        if active:runtime["device_id"] = active["device_id"]
+        inv = build_inventory(rows, local, runtime, self.device_groups.snapshot())
+        return rows, local, inv, self.gpt_identities.enrich(workspaces(rows)), runtime
+
+    def visible_records(self):
+        rows, local, inv, ws, runtime = self._unfiltered_records()
+        return visible_snapshot(rows, local, inv, ws, self.archive.snapshot(),
+                                runtime.get("email"), runtime.get("device_id"))
+
+    def quota_accounts(self):
+        return self.visible_records()[0]
+
+    def inventory_snapshot(self):
+        _, _, inv, ws = self.visible_records()
+        return {"ok": True, "inventory": inv, "workspaces": ws}
+
+    def record_catalog(self):
+        rows, _, inv, ws, runtime = self._unfiltered_records()
+        records = catalog(rows, inv, ws, runtime.get("email"), runtime.get("device_id"))
+        archived = self.archive.snapshot()
+        def shown(r):
+            if r["protected"]:return True
+            if r["id"] in archived:return False
+            if r["kind"]=="relation":
+                if record_id("workspace",r["workspace"]) in archived or record_id("account",r["key"]) in archived:return False
+            elif r["kind"]=="device":
+                email=r["key"].split("|",1)[0]
+                if email!="@unassigned" and record_id("account",email) in archived:return False
+            return True
+        return {"records": [r for r in records if shown(r)],
+                "removed": list(archived.values())}
 
     def allowed_quota_account(self, email=None):
         target = email or self.core.current_email()
@@ -444,16 +672,18 @@ class RDCApp:
         return next((row["email"] for row in self.quota_accounts()
                      if row.get("email", "").casefold() == target.strip().casefold()), None)
 
-    def launch_quota_refresh(self, interactive=False, email=None):
+    def launch_quota_refresh(self, interactive=False, email=None, browser="default"):
         email = self.allowed_quota_account(email)
         if not email:
             return {"ok": False, "error": "目标账号不在本地档案内"}
+        if browser != "default" and (not interactive or not quota_browser_valid(browser)):
+            return {"ok": False, "error": "请选择已安装的浏览器"}
         if not self._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "正在刷新或授权，请稍候"}
         def work():
             result = {}
             try:
-                result = self.core.quota.refresh(email, interactive=interactive)
+                result = self.core.quota.refresh(email, interactive=interactive, **({"browser": browser} if browser != "default" else {}))
             except Exception:
                 pass
             finally:
@@ -468,11 +698,16 @@ class RDCApp:
         threading.Thread(target=work, daemon=True, name="quota-refresh").start()
         return {"ok": True, "pending": True, "account_email": email}
 
-    def launch_all_quotas(self):
+    def launch_all_quotas(self, emails=None):
         if not self._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "已有额度刷新或授权正在进行。"}
         try:
             targets = list(dict.fromkeys(row.get("email", "") for row in self.quota_accounts() if row.get("email")))
+            if emails is not None:
+                if not isinstance(emails,list) or any(not isinstance(e,str) for e in emails):
+                    raise ValueError("选择的账号无效")
+                wanted={e.casefold() for e in emails}
+                targets=[e for e in targets if e.casefold() in wanted]
         except Exception:
             self._quota_thread_lock.release()
             return {"ok": False, "error": "账号档案暂不可读。"}
@@ -584,6 +819,7 @@ class RDCApp:
         self._quitting = True
         try:
             self.gpt_bridge.cancel()
+            self.native_import.cancel()
         except OSError:
             pass
         try:
@@ -598,7 +834,21 @@ class RDCApp:
             pass
         sys.exit(0)
 
+    def sync_window_frame(self, mode):
+        hwnd = getattr(self, "_frame_hwnd", 0)
+        if not hwnd and self.window is not None and is_windows():
+            hwnd = native_hwnd(self.window)
+            self._frame_hwnd = hwnd
+        return apply_frame_theme(hwnd, mode)
+
+    def _prepare_window_frame(self):
+        if is_windows():
+            self._frame_hwnd = native_hwnd(self.window)
+            self._brand_icon_handles = apply_window_icon(self._frame_hwnd, BASE_DIR / "web" / "assets" / "rdc-icon.ico")
+            self.sync_window_frame(effective_theme(self.core.config.get("theme", "system")))
+
     def run(self, background=False):
+        start_hidden = hide_on_login(background, self.core.config)
         self.window = webview.create_window(
             "RDC Tools · 独立测试预览" if self.preview else "RDC Tools · 账号与设备管理",
             str(WEB_INDEX),
@@ -606,15 +856,22 @@ class RDCApp:
             width=1180,
             height=820,
             min_size=(880, 620),
-            hidden=bool(background),
-            background_color="#0f1115",
+            hidden=start_hidden,
+            background_color="#15191d" if effective_theme(self.core.config.get("theme", "system")) == "dark" else "#f1f3f5",
             text_select=True,
         )
         self.window.events.closing += self._on_closing
+        if is_windows():
+            self.window.events.before_show += self._prepare_window_frame
         self.build_tray()
         def on_ready():
-            if background and not self._tray_ready:
-                self.window.show()
+            if start_hidden:
+                deadline = time.monotonic() + 3
+                while self._tray_ready and self.tray and not self.tray.visible and time.monotonic() < deadline and not self._quitting:
+                    time.sleep(0.1)
+                if not self._quitting and not (self._tray_ready and self.tray and self.tray.visible):
+                    self.window.show()
+                    self.window.restore()
             while not self._quitting and self.instance:
                 if self.instance.poll_show():
                     self.window.show()
@@ -644,10 +901,13 @@ def main():
                 assert vault.read(account) is None
         elif sys.platform == "darwin":
             from keyring.backends.macOS import Keyring
-        report = {"ok": WEB_INDEX.is_file(), "platform": sys.platform, "resource": WEB_INDEX.name,
+        with Image.open(BASE_DIR / "web" / "assets" / "rdc-icon.png") as brand:
+            assert brand.size == (512,512)
+        report = {"ok": WEB_INDEX.is_file(), "brand_icon": "rdc-icon", "platform": sys.platform, "resource": WEB_INDEX.name,
                   "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
                   "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
-                  "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
+                  "update_worker": (BASE_DIR / "native-import" / "UpdateWorker.exe").is_file(),
+                  "native_reader": native_import_supported(), "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:
             raise SystemExit(1)
@@ -664,11 +924,14 @@ def main():
         parser.add_argument("account", nargs="?")
         parser.add_argument("--page", choices=("Overview", "Devices", "Accounts", "Relations", "Diagnostics", "Settings"), default="Overview")
         parser.add_argument("--theme", choices=("system", "light", "dark"), default="system")
+        parser.add_argument("--background", action="store_true")
+        parser.add_argument("--startup-visible", action="store_true")
         args = parser.parse_args()
         preview = PreviewCore(args.account)
         preview.config["preview_page"] = args.page
         preview.config["theme"] = args.theme
-        RDCApp(preview).run()
+        preview.config["startup_minimized"] = not args.startup_visible
+        RDCApp(preview).run(background=args.background)
         return
     lock = InstanceLock(default_data_dir())
     if not lock.acquire():

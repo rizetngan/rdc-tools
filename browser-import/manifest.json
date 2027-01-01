@@ -10,7 +10,13 @@
   ],
   "action": {
     "default_popup": "popup.html",
-    "default_title": "导入 RDC 连接"
+    "default_title": "导入 RDC 连接",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1QKsowPYXkcjsG1zBOJKXTRhQOHe0Wynlj4WfEeoBcJ7lKyGPty64XU+tir7NVfpU9FVjnBn6cFizSoX+w60Bc8n1g39hWCggDJukEpBrvW2a0YkPKXSgnj67Cbovls1AY4H111bJ/7fhmQ7iZ5kWNDQbTB+Da9A97QSf+yiG6K/cYzqs6W/bLPn+QBzdpwyUGT5GMtapz9mWFTdAmHPDesj6d5b+aiNMxFqXYtYTXdt3P98EOQZMEFpFKjRV+XkPhDt+LeMFWeVV9vPB3GqK/m8/AYIWxyP6gjtiGbqphrV1A/X5OURaNZvEU+MTxqNK16KK4DvixW9pkKxYUKhwIDAQAB",
   "background": {
@@ -31,5 +37,11 @@
       "run_at": "document_idle",
       "all_frames": false
     }
-  ]
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
 }

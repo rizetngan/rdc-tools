@@ -5,7 +5,7 @@ on:
       version:
         required: true
         description: Package version
-        default: '2.0.0-rc.10'
+        default: '2.0.0'
   push:
     branches: [main, "qa/**", "release/**"]
   pull_request:
@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: "22"
       - name: Compile source
-        run: python -m py_compile rdc_core.py rdc_gui.pyw rdc_runtime.py rdc_quota.py rdc_preview.py rdc_startup.py rdc_instance.py rdc_webview.py rdc_dpapi.py rdc_connections.py rdc_gpt_import.py rdc_gpt_bridge.py rdc_bridge_identity.py rdc_inventory.py rdc_focus.py packaging/build.py
+        run: python -m py_compile rdc_core.py rdc_gui.pyw rdc_runtime.py rdc_quota.py rdc_preview.py rdc_startup.py rdc_instance.py rdc_webview.py rdc_dpapi.py rdc_connections.py rdc_gpt_identity.py rdc_update.py rdc_update_install.py rdc_gpt_import.py rdc_gpt_bridge.py rdc_bridge_identity.py rdc_inventory.py rdc_focus.py rdc_native_import.py packaging/build.py
       - name: UI mock-DOM tests
         run: node tests/test_ui.cjs
       - name: Tests
@@ -53,17 +53,33 @@ jobs:
           }
       - name: Build native archive
         env:
-          VERSION: ${{ inputs.version || '2.0.0-rc.10' }}
+          VERSION: ${{ inputs.version || '2.0.0' }}
         run: python packaging/build.py --version "$VERSION"
         shell: bash
+      - name: Full native in-app update integration (disposable Windows runner)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version || '2.0.0' }}
+        run: ./tests/windows_update_e2e.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: package-${{ matrix.os }}
           path: release/*
           if-no-files-found: error
 
+  windows-browser-fixtures:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Real-browser native UIA synthetic fixture (Chrome, Edge, Firefox)
+        run: python tests/windows_native_browsers.py
   visual:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -88,7 +104,9 @@ jobs:
           path: browser-dist/*
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: ui-preview-demo
           path: preview-output/*.png
-          if-no-files-found: error
+          if-no-files-found: warn
+

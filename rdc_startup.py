@@ -10,6 +10,11 @@ NAME = "RDC Tools"
 LABEL = "com.rizetngan.rdc-tools.panel"
 
 
+def hide_on_login(background: bool, config: dict) -> bool:
+    """Preserve the historical tray behavior unless the user opts out."""
+    return bool(background) and config.get("startup_minimized", True) is not False
+
+
 def launch_command():
     if getattr(sys, "frozen", False):
         return [sys.executable, "--background"]

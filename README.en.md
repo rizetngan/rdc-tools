@@ -1,57 +1,59 @@
-<p><img src="web/assets/rdc-icon.png" width="72" alt="RDC Tools"></p>
+<img src="web/assets/rdc-icon.png" width="72" height="72" alt="RDC Tools logo" />
 
 # RDC Tools
 
-A lightweight Desktop Commander Remote manager for your own authorized connections, device status and official quota.
+A desktop manager for your authorized RDC accounts, official quotas, GPT connection records and remote devices.
 
-**Windows · macOS · Python + system WebView · official MCP OAuth**
+**Windows x64 · macOS Apple Silicon / Intel · official MCP OAuth**
 
-[简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Validation](docs/VALIDATION.md)
+[简体中文](README.md) · [Install & upgrade](packaging/INSTALL.md) · [Agent installation](docs/AGENT-INSTALL.md) · [GitHub Releases](https://github.com/rizetngan/rdc-tools/releases)
 
-> **2.0.0 RC10 candidate.** Native Windows x64, Intel Mac and Apple Silicon builds and isolated Chromium workflow regression passed. Direct RDC detail navigation, list-discovery fallback, guided helper setup and confirmed page import. Real authenticated GPT accounts/workspaces and Mac acceptance remain outstanding.
+## Download 2.0.0
+
+| Platform | Recommended | Portable |
+|---|---|---|
+| Windows x64 | [Setup EXE](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-windows-x64-setup.exe) | [ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-windows-x64.zip) |
+| macOS Apple Silicon | [DMG (community build)](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-macos-arm64.dmg) | [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-macos-arm64.zip) |
+| macOS Intel | [DMG (community build)](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-macos-x64.dmg) | [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-macos-x64.zip) |
+
+[All assets and SHA-256 checksums](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0) · [Optional browser helper 0.3.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-GPT-Importer-0.3.0.zip)
+
+Windows installation and update workflow passed automated testing; the equivalent RC17 code was also installed and checked on a real Windows PC. macOS packages are ad-hoc signed community builds without Apple Developer ID signing, notarization or physical Mac user acceptance. On first launch, macOS may block a downloaded copy. Verify the source and checksum; only if you trust the file, use the operating system's per-app option if available. Do not disable security protections. See [installation guide](packaging/INSTALL.md).
 
 ## Interface preview
 
-RC10 rendered UI, using anonymous demo data.
+Actual UI fixture screenshots with anonymous demo data, not real accounts or quotas.
 
-![Control console](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-01-Overview-light-1180.png)
+![Console](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-01-Overview-light-1180.png)
+![Accounts & quota (dark)](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-02-Accounts-dark-1180.png)
 
-[Device center](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-11-Devices-dark-1180.png) · [Accounts and quota](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-02-Accounts-light-1180.png) · [Connection relationships](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-12-Relations-light-1180.png)
-
-[Import start](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-14-GPT-import-start-light.png) · [Return preview](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-RC10-15-GPT-import-return-light.png)
+[Device center](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-11-Devices-light-1180.png) · [GPT relationships](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-12-Relations-light-1180.png) · [Settings](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-04-Settings-light-1180.png)
 
 ## Features
 
-- Register an account email separately from device authorization. Account rows show independently verified quota, local check time and reset countdown. Refresh all accounts serially without browser prompts; low-quota status is a reminder, not account rotation.
-- Record a manually verified GPT connection and copy a read-only verification prompt. The application does not access GPT cookies or change ChatGPT OAuth connections.
-- Explicit account selection uses existing guarded device switching; success confirms local readiness, not the AI client's chosen account.
-- Return to the existing app window after explicit successful authorization where the OS permits it; passive refresh never steals focus.
+- **Console**: local connection, remaining quota, selected GPT identity and a readiness checklist.
+- **Accounts & quota**: RDC and GPT views, confirmed identity, associated devices, authorized quota and reset times; list/card layouts, filters, refresh and recoverable record deletion.
+- **Device center**: account-scoped status, grouped device display with distinct original connection IDs retained, explicit authorized routes.
+- Import visible RDC account metadata and user-confirmed relationships from the official GPT settings page. Import is not authorization. Use independent official OAuth for quota and device records; protect standalone official clients.
+- Return to the app after explicit authorization where supported; Windows current-user DPAPI, macOS Keychain. Dated cache fallback, no password/cookie/hidden-session access or automatic account rotation.
+- Settings: proxy, themes, startup and keepalive. Choose a minimized login launch or a visible window; manual launches always show the app.
+- Check for GitHub updates on startup and periodically. Standard Windows installations can download, verify, back up, install and restart after confirmation, with rollback on failure. Mac and portable installs use the download workflow.
 
-- Four main pages: Console, Device Center, Accounts & Quota, Connection Relationships; diagnostics and settings at the top right. Independent account quota, per-account refresh, authorization status and expandable device relationships with copyable IDs.
-- Own-process control only: external official CLI instances and legacy watchdogs are not stopped or taken over.
-- Serialized identity switching, fresh local readiness checks, and rollback on failure.
-- Persistent manual stop; optional keepalive only after explicit start.
-- Account-scoped official MCP OAuth, Windows current-user DPAPI encrypted records or macOS Keychain, refresh synchronization and persistent, dated stale-cache fallback and serialized 10-minute background refresh.
-- Actual official device status where the authorized account and exact device ID match.
-- Unified HTTP(S) proxy, responsive light/dark layout, log follow controls and a separate diagnostics page, system/light/dark themes and a Releases shortcut.
+## Getting started
 
-## Install
+1. Select or confirm a GPT account on Console; if needed, connect RDC on the official page.
+2. Import the visible RDC account metadata through the guided browser workflow and confirm the selected account/workspace and list.
+3. For accounts whose quota is needed, authorize quota and device information via the official browser, checking the intended identity.
+4. Use Accounts & quota to review device/GPT associations. Before switching local access, confirm the account and device; local readiness does not establish GPT's selection.
+5. Device center shows authorized routes and lets you locate the correct GPT connection. Existing independently managed clients are protected.
 
-[RC10 candidate downloads](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.10) provide Windows x64 Setup EXE or portable ZIP, and Apple Silicon / Intel macOS DMG or App ZIP. Verify SHA-256; unsigned/unnotarized packages remain candidates. Installation does not run remote agents, terminate sessions or overwrite user data.
+## Installation and updates
 
-The official CLI requires Node.js 22.12+; an explicit proxy requires [Node.js 22.21+ or 24.5+](https://nodejs.org/download/release/v22.21.0/docs/api/cli.html#--use-env-proxy). See [installation instructions](packaging/INSTALL.md).
+Windows Setup EXE installs per-user; the portable ZIP opens via `app/RDC Tools.exe`. On Mac pick the correct architecture and drag the app into Applications. Official CLI needs Node.js 22.12+; explicit proxy requires 22.21+ or 24.5+; Windows GUI needs WebView2 Evergreen Runtime. See [installation & upgrade](packaging/INSTALL.md).
 
-## Workflow
+[Copy an installation or upgrade prompt for your Agent](docs/AGENT-INSTALL.md). Installed code and private data are separate. Do not run multiple managers against the same directory or upload private files.
 
-1. Check the current connection. An externally managed official CLI is read-only.
-2. Add authorization, check the device code and intended account on the official browser page.
-3. Select and activate an authorized connection once no independent client/legacy watchdog conflicts.
-4. Authorize the selected account once through the official browser, matching the current account. The app uses only its own OAuth grant; refresh depends on the service's authorization lifetime.
-5. Use Diagnostics for logs, and Settings for proxy, optional keepalive and theme.
-
-App files and private data are separate. For an explicit legacy-data directory, back up first and set `RDC_TOOLS_DATA_DIR`; never run two managers against the same directory or upload the private files.
-
-## Developer quickstart
+## Development and validation
 
 ```sh
 python -m pip install -r requirements-build.txt
@@ -59,37 +61,8 @@ python -m unittest discover -s tests -v
 python rdc_gui.pyw
 ```
 
-`python rdc_gui.pyw --qa-preview --page Accounts --theme light` opens an isolated mock native preview. An optional account email enables a real official OAuth quota test only; the preview never reads device credentials or runs device operations.
+`python rdc_gui.pyw --qa-preview --page Accounts --theme light` runs with isolated anonymous demo data.
 
-[Desktop Commander Remote](https://desktopcommander.app/help/devices/connect-computer) · [Custom MCP clients](https://desktopcommander.app/help/getting-started/connect-to-muse) · [MCP SDK](https://github.com/modelcontextprotocol/python-sdk)
+[2.0.0 native build and tests](https://github.com/rizetngan/rdc-tools/actions/runs/53088449651) · [Validation](docs/VALIDATION.md) · [Historical candidates](https://github.com/rizetngan/rdc-tools/releases) · [Browser helper](browser-import/README.md)
 
-### Quick-start guide
-
-Open the guide at the top right for account authorization, device binding, remote connection, quota, startup and keepalive, proxy, and updates. Each row shows the verified status and navigates to existing controls without changing settings. Optional settings and external clients are not treated as failures.
-
-
-## RC7 candidate: import GPT connection metadata
-The optional Chromium extension reads the visible RDC account list on the user-opened ChatGPT plugin settings page only after an explicit user click. Review/copy and paste into RDC Tools, preview local matches, and confirm. No credentials, account switching, or device authorizations are imported. See [importer setup](browser-import/README.md).
-
-
-[RC7 candidate downloads](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.7) · [Browser importer](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.7/RDC-GPT-Importer-0.1.0.zip) · [RC6 candidate](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.6)
-
-
-## RC8 candidate: connect GPT and return metadata
-Open the official browser page, explicitly review and send visible RDC account email metadata through a one-use local native messaging bridge. First-time browser helper setup is required; manual import remains available. No GPT credentials or plugin bindings are accessed via OAuth.
-
-
-[RC8 candidate assets](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0-rc.8) · [Optional browser helper 0.2.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.8/RDC-GPT-Importer-0.2.0.zip)
-
-
-## RC9 candidate (under validation): device-first management workspace
-Separate local RDC access account, scoped GPT connection records, and physical/device authorization inventory. Four primary pages preserve existing authorization, runtime and quota guards. See [design and behavior](docs/RC9-DEVICE-CENTER.md).
-
-## RC10 GPT navigation & import
-
-[Browser helper 0.3.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-GPT-Importer-0.3.0.zip) · [Setup and flow](browser-import/README.md) · [Validation boundaries](docs/RC10-GPT-NAVIGATION.md). Load the bundled helper once, verify your current GPT account/workspace, open the official RDC detail or locate the unique visible RDC link in plugin settings, confirm the visible list and return to the app. Tests use isolated synthetic account fixtures rather than real authenticated accounts.
-
-
-## Agent 安装 / Agent installation
-
-[安装包与 Agent 安装指令 / Packages and Agent instructions](docs/AGENT-INSTALL.md)
+[Official Desktop Commander connection](https://desktopcommander.app/help/devices/connect-computer) · [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) · [Antigravity Tools](https://github.com/lbjlaq/Antigravity-Manager) (desktop information layout inspiration).

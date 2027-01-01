@@ -53,6 +53,24 @@ class CoreTests(unittest.TestCase):
         self.runtime=FakeRuntime(self.core);self.core.runtime=self.runtime
         self.core.wait_ready=lambda timeout,expect_device: {"ok": self.runtime.ready(expect_device)}
     def tearDown(self):self.tmp.cleanup()
+    def test_expired_local_record_explicit_delete_protection(self):
+        self.assertFalse(self.core.delete_device(self.old,allow_expired=True)["ok"])
+        self.assertFalse(self.core.delete_device(self.new,allow_expired=True)["ok"])
+        cred=fake_credential(self.new,"new@example.com")
+        payload=base64.urlsafe_b64encode(json.dumps({"email":"new@example.com","exp":time.time()-100}).encode()).decode().rstrip("=")
+        cred["session"]["access_token"]="x."+payload+".x"
+        atomic_write_json(self.core.data_dir/"profiles"/f"{self.new}.json",cred)
+        self.assertFalse(self.core.delete_device(self.new)["ok"])
+        self.assertTrue(self.core.delete_device(self.new,allow_expired=True)["ok"])
+        self.assertNotIn(self.new,self.core.devices)
+        self.assertEqual(self.core.current_credential()["deviceId"],self.old)
+        self.assertEqual(self.runtime.stop_count,0)
+
+    def test_current_account_cannot_delete_even_if_index_unbound(self):
+        self.core.accounts["old@example.com"]["devices"]=[]
+        self.assertFalse(self.core.delete_account("old@example.com")["ok"])
+        self.assertIn("old@example.com",self.core.accounts)
+
     def test_external_cannot_switch(self):
         self.runtime.ext=True
         self.assertFalse(self.core.activate_device(self.new)["ok"])

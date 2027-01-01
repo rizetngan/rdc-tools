@@ -9,7 +9,9 @@
 
 ## macOS
 
-Choose the release matching your processor (Apple Silicon arm64 or Intel x64). Open the DMG and drag **RDC Tools.app** to Applications, or unzip the app bundle and move it there. The same Node.js prerequisite applies. The app detects standard Homebrew / system Node installation paths when launched from Finder. A build without release signing/notarization is explicitly an unsigned candidate, not a verified production install; macOS may reject it. Do not disable Gatekeeper or other OS security checks.
+Choose the release matching your processor (Apple Silicon arm64 or Intel x64). Open the DMG and drag **RDC Tools.app** to Applications, or unzip the app bundle and move it there. The same Node.js prerequisite applies. The app detects standard Homebrew / system Node installation paths when launched from Finder. The macOS 2.0.0 community build is ad-hoc signed, not signed with an Apple Developer ID or notarized. Verify the SHA-256 from the official release (use `shasum -a 256` with the downloaded file and compare to the matching checksum). After dragging the app to Applications, try opening it. If macOS blocks the app solely because it cannot verify the developer, and you have verified and trust the specific file, use System Settings → Privacy & Security → Open Anyway if offered. If the system reports malware, a damaged binary, or no allowed opening option, stop and report the exact error. Do not disable Gatekeeper or other OS security checks. See [Apple’s guidance](https://support.apple.com/en-us/102445). A clean physical Mac launch and real Keychain migration have not been verified.
+
+macOS 中文说明：根据芯片下载对应 DMG 或 ZIP，核对 SHA-256 后移到「应用程序」。本包有免费临时签名，但未经 Apple 公证；首次打开可能要求在「系统设置 → 隐私与安全性」中对确认信任的单个应用进行允许（若系统提供该选项）。遇到恶意软件、文件损坏或无法允许的提示应停止并反馈，不关闭系统安全保护。
 
 ## Data preservation / 数据保留
 
@@ -22,7 +24,7 @@ The package contains code and UI assets only. Upgrade/installation does **not** 
 
 For an existing directory, back it up locally first. If the new app provides a manual import, select only the previous project data directory and review the requested items. Alternatively, launch the candidate with the explicit `RDC_TOOLS_DATA_DIR` environment variable only if you intend it to use that existing directory; the new GUI may update that directory after you confirm changes or authorize an operation. Do not run two managers against the same data. Keep the original directory intact until the candidate is validated, and never upload the backup or credential files to GitHub.
 
-Explicitly enabling the login/keepalive toggle registers a user-level panel launch at next login. The panel starts hidden to tray, and its agent only runs if the user previously requested Start. Turning the toggle off removes this app’s login registration. This OS integration requires separate native verification.
+Explicitly enabling the login/keepalive toggle registers a user-level panel launch at next login. By default the panel starts hidden to the tray or menu bar. The **开机自启后最小化到托盘** preference controls login-launch display only: turn it off to show the main window, and manual launches always show it. If the tray cannot be created, the window opens instead. The agent only runs if the user previously requested Start. Turning the toggle off removes this app’s login registration. This OS integration requires separate native verification.
 
 A previously installed legacy auto-start task is not silently removed by the install process. Inspect its status and consciously disable it before enabling the new managed runtime, so that no old watchdog competes with the current controller. Keep an independent, already-connected official CLI available during maintenance; the new manager must not terminate it. Stop the manager's own operations first if the UI asks you to, but leave the independent CLI alone.
 
@@ -36,7 +38,7 @@ RC6 stores non-secret, user-verified account labels and timestamps in the applic
 
 ## Upgrade / 更新
 
-Download the new package from GitHub Releases and verify the checksum. Close the RDC Tools GUI if it is using the old application files, leaving independent sessions untouched. Run the newer installer (Windows) or replace the application bundle (macOS). The data paths above remain unchanged. The installer does not silently self-update or execute remote commands.
+Download the new package from GitHub Releases and verify the checksum. Close the RDC Tools GUI if it is using the old application files, leaving independent sessions untouched. Run the newer installer (Windows) or replace the application bundle (macOS). The data paths above remain unchanged. The installer never self-updates on its own or executes remote commands. In a conventional Windows per-user installation, **立即更新** downloads the matching GitHub installer and SHA-256, validates both, asks the user to approve, and starts a separate update worker. The worker waits for the panel to exit, backs up the application directory, installs without restarting Windows or stopping other applications, verifies the new version using the packaged smoke test, then opens it. Failed preflight leaves the existing version unchanged; on install/smoke failure the old application directory is restored when possible, with backup retained if automatic rollback cannot finish. Portable or nonstandard Windows installations, and current ad-hoc signed, unnotarized macOS builds, continue using the download page rather than an unattended install. Do not bypass Gatekeeper.
 
 Verify account identity, connection state, and the intended device after reopening. If something fails, leave the old source project/data and independent official CLI in place, restore the previous application package, and use the backup only through explicit recovery.
 

@@ -21,11 +21,12 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayIcon={app}\app\RDC Tools.exe
 SetupLogging=yes
+SetupIconFile=..\web\assets\rdc-icon.ico
 
 [Files]
 Source: "..\dist\RDC Tools\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\RDC Tools"; Filename: "{app}\app\RDC Tools.exe"; WorkingDir: "{app}\app"
+Name: "{userprograms}\RDC Tools"; Filename: "{app}\app\RDC Tools.exe"; WorkingDir: "{app}\app"; IconFilename: "{app}\app\RDC Tools.exe"; IconIndex: 0
 
 ; Intentionally no Run sections, no process termination or data removal.
