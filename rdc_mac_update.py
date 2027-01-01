@@ -8,7 +8,6 @@ import platform
 import posixpath
 import plistlib
 import re
-import stat
 import subprocess
 import sys
 import tarfile
@@ -88,7 +87,7 @@ def safe_extract(package, destination):
         raise ValueError("更新解压目录不为空")
     with tarfile.open(package,"r:gz") as archive:
         members=archive.getmembers()
-        seen={}; names=set(); total=0
+        seen={}; total=0
         if len(members)>30000: raise ValueError("更新包文件过多")
         for m in members:
             name=m.name
@@ -97,7 +96,7 @@ def safe_extract(package, destination):
                 raise ValueError("更新包含异常路径")
             key=name.casefold()
             if key in seen: raise ValueError("更新包含重复路径")
-            seen[key]=m;names.add(name)
+            seen[key]=m
             if not (m.isdir() or m.isfile() or m.issym() or m.islnk()):
                 raise ValueError("更新包含不支持的文件类型")
             total+=m.size

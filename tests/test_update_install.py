@@ -32,7 +32,7 @@ class UpdateInstallTests(unittest.TestCase):
                 if url.endswith(".sha256"):path.write_text("a"*64+"  RDC-Tools-2.0.0-rc.17-windows-x64-setup.exe\n")
                 else:path.write_bytes(b"bad")
                 return "b"*64
-            with patch.object(u,"available",return_value=True),patch("rdc_update_install.download_asset",side_effect=fetch),patch("rdc_update_install.subprocess.Popen") as pop:
+            with patch("rdc_update_install.platform.system",return_value="Windows"),patch.object(u,"available",return_value=True),patch("rdc_update_install.download_asset",side_effect=fetch),patch("rdc_update_install.subprocess.Popen") as pop:
                 self.assertFalse(u.prepare("2.0.0-rc.15")["ok"])
                 self.assertFalse(u.prepare("2.0.0-rc.17")["ok"])
                 self.assertFalse(u.apply()["ok"]);pop.assert_not_called()
@@ -46,6 +46,6 @@ class UpdateInstallTests(unittest.TestCase):
                 if url.endswith(".sha256"):path.write_text(digest+"  RDC-Tools-2.0.0-rc.17-windows-x64-setup.exe\n")
                 else:path.write_bytes(b"test")
                 return digest
-            with patch.object(u,"available",return_value=True),patch("rdc_update_install.download_asset",side_effect=fetch),patch("rdc_update_install.subprocess.Popen") as pop:
+            with patch("rdc_update_install.platform.system",return_value="Windows"),patch.object(u,"available",return_value=True),patch("rdc_update_install.download_asset",side_effect=fetch),patch("rdc_update_install.subprocess.Popen") as pop:
                 self.assertTrue(u.prepare("2.0.0-rc.17")["ok"]);pop.assert_not_called()
                 self.assertEqual(u.status()["state"],"ready")
