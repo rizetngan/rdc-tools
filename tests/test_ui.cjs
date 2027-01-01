@@ -35,7 +35,7 @@ const api={
  refresh_quota:async(email)=>{requestedEmail=email;return {ok:true,mode:'pending',account_email:email}},
  open_quota_login:async()=>({ok:true,mode:'login'}),browser_choices:async()=>({ok:true,browsers:[]}),
 };
-['registerModal','gptModal','authModal','guideModal','importModal','opModal'].forEach(id=>get(id).hidden=true);
+['registerModal','batchAuthModal','gptModal','authModal','guideModal','importModal','opModal'].forEach(id=>get(id).hidden=true);
 get('accountSearch').value='';
 get('accountFilter').value='all';
 get('accountSort').value='current';get('localFilter').value='all';get('accountGpt').value='';get('deviceGpt').value='';
@@ -145,5 +145,35 @@ const run=s=>vm.runInContext(s,context);
  assert.equal(run(`quotaTone({stale:true},100)`),'stale');
  assert.equal(run(`quotaTone({},0)`),'zero');
  assert.equal(run(`quotaTone({},19)`),'low');
+ // No completion event arrives: receipt is distinct from final identity verification.
+ api.quota_authorization_status=async id=>({operation_id:id,kind:'refresh',email:'a@example.test',running:true,phase:'verifying'});
+ api.open_quota_login=async()=>({ok:true,operation_id:'fixture'});
+ await run("quotaRefresh(true,'a@example.test')");
+ await new Promise(resolve=>setTimeout(resolve,30));
+ assert.match(els.message.textContent,/正在核对 RDC 账号/);
+ assert.equal(run("quotaManualPending"),true);
+ await run("window.__rdcOnQuotaUpdate('a@example.test',true)");
+ assert.equal(run("quotaManualPending"),true);
+ run("clearTimeout(quotaReadbackTimer)");
+ api.quota_authorization_status=async id=>({operation_id:id,kind:'refresh',email:'a@example.test',running:false,phase:'failed',ok:false,error:'账号核对超时'});
+ await run("pollQuotaReadback('fixture',true)");
+ assert.equal(run("quotaManualPending"),false);
+ assert.match(els.message.textContent,/账号核对超时/);
+ assert.equal(els.btnQuotaLogin.disabled,false);
+ // Successful readback for new account with no callback event.
+ run("quotaReadback=true;quotaReadbackId='new-fixture';quotaDiscover=true;quotaManualPending=true");
+ api.quota_authorization_status=async id=>({operation_id:id,kind:'new',email:'a@example.test',running:false,phase:'done',ok:true});
+ await run("pollQuotaReadback('new-fixture',true)");
+ assert.equal(run("quotaManualPending"),false);
+ assert.match(els.message.textContent,/已授权读取 a@example.test/);
+ assert.equal(run("parseBatchEmails(['A@example.com'],'a@example.com\\nb@example.com').join(',')"),'a@example.com,b@example.com');
+ assert.throws(()=>run("parseBatchEmails([],'a@example.com,password')"),/不要输入密码|请勿输入密码/);
+ assert.match(html,/id="batchAuthorize"/);assert.match(html,/id="batchAuthModal"/);
+ // Existing batch refresh also completes through readback when the event is lost.
+ run("quotaRefreshBatchTracking=true;quotaRefreshBatchId='batch-fixture';quotaBatchPending=true");
+ api.quota_batch_refresh_status=async id=>({operation_id:id,total:2,done:2,ok:1,skipped:1,failed:0,finished:true});
+ await run("pollQuotaRefreshBatch('batch-fixture')");
+ assert.equal(run("quotaBatchPending"),false);
+ assert.match(els.batchStatus.textContent,/刷新完成/);
  console.log('PASS: external process protections, local-ready vs official-online, quota zero and account identity, manual quota callback, recent usage, unified device list, keepalive, mutation serialization, persistent errors, authorization wizard, paused logs.');
 })().catch(e=>{console.error(e);process.exitCode=1});

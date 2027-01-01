@@ -37,7 +37,7 @@ Actual UI fixture screenshots with anonymous demo data, not real accounts or quo
 - Read the GPT identity and visible RDC relationships without typing an email. Native Windows Chrome/Edge and the installed EgoLite SDK need no extension; ordinary macOS Chrome/Edge use the optional companion. Import is not authorization. Use independent official OAuth for quota and device records; protect standalone official clients.
 - Return to the app after explicit authorization where supported; Windows current-user DPAPI, macOS Keychain. Dated cache fallback, no password/cookie/hidden-session access or automatic account rotation.
 - Settings: proxy, themes, startup and keepalive. Choose a minimized login launch or a visible window; manual launches always show the app.
-- Check for GitHub updates on startup and periodically. Standard Windows installations can download, verify, back up, install and restart after confirmation, with rollback on failure. Mac and portable installs use the download workflow.
+- Check for GitHub updates on startup and periodically. Standard Windows installations can download, verify, back up, install and restart after confirmation, with rollback on failure. Starting with 2.0.2, a normally installed Mac app can verify the project's free update signature, replace itself and relaunch. The first upgrade from 2.0.1 is manual. Portable or non-writable installs use the download workflow.
 
 ## Getting started
 

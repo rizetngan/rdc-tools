@@ -19,6 +19,8 @@ from PIL import Image, ImageDraw
 
 from rdc_update import UpdateChecker
 from rdc_update_install import AppUpdater
+from rdc_batch_auth import BatchQuotaAuthorization, devices_fresh
+from rdc_quota_ops import QuotaOperation, BatchRefreshOperation
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
 from rdc_startup import configure_login, hide_on_login
@@ -106,12 +108,20 @@ class Api:
     def apply_app_update(self):
         if self._app.preview:
             return {"ok": False, "error": "预览不能安装更新"}
-        result = self._updater.apply()
-        if result.get("ok"):
-            timer = threading.Timer(0.8, self._app.quit)
-            timer.daemon = True
-            timer.start()
-        return result
+        if not self._app._quota_thread_lock.acquire(blocking=False):
+            return {"ok": False, "error": "账号授权或同步尚未完成，请稍后再更新。"}
+        handed_off=False
+        try:
+            result=self._updater.apply()
+            if result.get("ok"):
+                timer=threading.Timer(0.8,self._app.quit)
+                timer.daemon=True
+                timer.start()
+                handed_off=True
+            return result
+        finally:
+            if not handed_off:
+                self._app._quota_thread_lock.release()
 
     def open_update_page(self):
         webbrowser.open(self._updates.page())
@@ -546,22 +556,49 @@ class Api:
             return {"ok": False, "error": "请选择已安装的浏览器"}
         if not self._app._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "已有额度刷新或授权正在进行"}
+        operation_id = self._app.quota_operation.begin("new")
         def work():
             result = {"ok": False, "error": "授权未完成"}
+            device_synced = False
             try:
-                result = self._core.quota.authorize_new(browser)
+                result = self._core.quota.authorize_new(browser, progress=lambda phase: self._app.quota_operation.phase(operation_id, phase))
                 if result.get("ok"):
                     result = self.register_account(result["email"])
+                    if result.get("ok"):
+                        device_synced = devices_fresh(self._core.quota.snapshot(result["email"]))
             except Exception:
                 result = {"ok": False, "error": "账号读取失败，请重新授权"}
             finally:
+                result = result if isinstance(result, dict) else {}
+                self._app.quota_operation.finish(operation_id, result.get("ok"), result.get("email", ""), result.get("error", ""), device_synced)
                 self._app._quota_thread_lock.release()
                 self._app._notify_js("window.__rdcOnNewAccount && window.__rdcOnNewAccount(" +
                                      json.dumps(result, ensure_ascii=True) + ")")
                 if result.get("ok") and not self._app._quitting:
                     bring_back(self._app.window)
-        threading.Thread(target=work, daemon=True, name="rdc-new-account").start()
-        return {"ok": True, "pending": True}
+        try:
+            threading.Thread(target=work, daemon=True, name="rdc-new-account").start()
+        except RuntimeError:
+            self._app.quota_operation.finish(operation_id, False, error="未能开始账号授权。")
+            self._app._quota_thread_lock.release()
+            return {"ok": False, "error": "未能开始账号授权。"}
+        return {"ok": True, "pending": True, "operation_id": operation_id}
+
+    def quota_authorization_status(self, operation_id):
+        return self._app.quota_operation.status(operation_id)
+
+    def begin_batch_rdc_authorization(self, emails, browser="default", confirmed=False):
+        if self._app.preview or confirmed is not True:
+            return {"ok": False, "error": "请确认本批 RDC 账号授权。"}
+        if not quota_browser_valid(browser):
+            return {"ok": False, "error": "请选择已安装的浏览器"}
+        return self._app.batch_auth.start(emails, browser, confirmed)
+
+    def batch_rdc_authorization_status(self):
+        return self._app.batch_auth.status()
+
+    def stop_batch_rdc_authorization(self):
+        return self._app.batch_auth.stop()
 
     def get_quota(self):
         return self._core.fetch_official_quota()
@@ -571,6 +608,9 @@ class Api:
 
     def refresh_all_quotas(self, emails=None):
         return self._app.launch_all_quotas(emails)
+
+    def quota_batch_refresh_status(self, operation_id):
+        return self._app.batch_refresh_operation.status(operation_id)
 
     def forget_quota(self, email=None):
         email = self._app.allowed_quota_account(email)
@@ -621,6 +661,12 @@ class RDCApp:
         self.auth_state_lock = threading.Lock()
         self.auth_state: dict = {"state": "idle"}
         self._quota_thread_lock = threading.Lock()
+        self.quota_operation = QuotaOperation()
+        self.batch_refresh_operation = BatchRefreshOperation()
+        self.batch_auth = BatchQuotaAuthorization(
+            self.core.quota, self.api.register_account, self._quota_thread_lock,
+            finished=lambda: bring_back(self.window) if not self._quitting and self.window else None,
+            quitting=lambda: self._quitting)
         threading.Thread(target=self._quota_loop, daemon=True, name="quota-poll").start()
 
     # ---------------------------------------------------------- 授权轮询
@@ -634,7 +680,12 @@ class RDCApp:
         t.start()
 
     def _auth_worker(self, auth_id: str):
-        result = self.core.poll_auth(auth_id)
+        try:
+            result = self.core.poll_auth(auth_id)
+            if not isinstance(result, dict):
+                raise ValueError("invalid result")
+        except Exception:
+            result = {"ok": False, "error": "本机授权未完成，请重新发起。"}
         with self.auth_state_lock:
             if self.auth_state.get("auth_id") != auth_id:
                 return
@@ -718,7 +769,7 @@ class RDCApp:
         return next((row["email"] for row in self.quota_accounts()
                      if row.get("email", "").casefold() == target.strip().casefold()), None)
 
-    def launch_quota_refresh(self, interactive=False, email=None, browser="default"):
+    def launch_quota_refresh(self, interactive=False, email=None, browser="default", manual=True):
         email = self.allowed_quota_account(email)
         if not email:
             return {"ok": False, "error": "目标账号不在本地档案内"}
@@ -726,23 +777,36 @@ class RDCApp:
             return {"ok": False, "error": "请选择已安装的浏览器"}
         if not self._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "正在刷新或授权，请稍候"}
+        operation_id = self.quota_operation.begin("refresh", email) if manual else None
         def work():
             result = {}
             try:
-                result = self.core.quota.refresh(email, interactive=interactive, **({"browser": browser} if browser != "default" else {}))
+                options = {"browser": browser} if browser != "default" else {}
+                if operation_id and not self.preview:
+                    options["progress"] = lambda phase: self.quota_operation.phase(operation_id, phase)
+                result = self.core.quota.refresh(email, interactive=interactive, **options)
             except Exception:
                 pass
             finally:
-                self._quota_thread_lock.release()
+                result = result if isinstance(result, dict) else {}
                 fresh = bool(result.get("official_ok") and not result.get("stale")
                              and not result.get("busy") and str(result.get("account_email") or result.get("account") or "").casefold() == email.casefold())
+                if operation_id:
+                    self.quota_operation.finish(operation_id, fresh, email, result.get("reason") or ("" if fresh else "未核实目标账号的新额度。"), devices_fresh(result))
+                self._quota_thread_lock.release()
                 self._notify_js("window.__rdcOnQuotaUpdate && window.__rdcOnQuotaUpdate(" +
                                 json.dumps(email, ensure_ascii=True) + "," + json.dumps(fresh) + ")")
                 # Only a user's own explicitly authorized, matching official result may return focus.
                 if fresh and should_return(interactive, result) and not self._quitting:
                     bring_back(self.window)
-        threading.Thread(target=work, daemon=True, name="quota-refresh").start()
-        return {"ok": True, "pending": True, "account_email": email}
+        try:
+            threading.Thread(target=work, daemon=True, name="quota-refresh").start()
+        except RuntimeError:
+            if operation_id:
+                self.quota_operation.finish(operation_id, False, email, "未能开始额度查询。")
+            self._quota_thread_lock.release()
+            return {"ok": False, "error": "未能开始额度查询。"}
+        return {"ok": True, "pending": True, "account_email": email, "operation_id": operation_id}
 
     def launch_all_quotas(self, emails=None):
         if not self._quota_thread_lock.acquire(blocking=False):
@@ -760,37 +824,49 @@ class RDCApp:
         if not targets:
             self._quota_thread_lock.release()
             return {"ok": False, "error": "没有已登记账号。"}
+        operation_id = self.batch_refresh_operation.begin(len(targets))
         def work():
-            progress = {"total": len(targets), "done": 0, "ok": 0, "skipped": 0, "failed": 0, "finished": False}
+            progress = {"total": len(targets), "done": 0, "ok": 0, "skipped": 0, "failed": 0, "device_pending": 0, "finished": False}
             def notify():
+                self.batch_refresh_operation.update(operation_id, progress)
                 self._notify_js("window.__rdcOnQuotaBatchUpdate && window.__rdcOnQuotaBatchUpdate(" +
                                 json.dumps(progress, ensure_ascii=True) + ")")
             try:
                 for email in targets:
                     if self._quitting:
                         break
-                    snapshot = self.core.quota.snapshot(email)
-                    if snapshot.get("auth_required"):
-                        progress["skipped"] += 1
-                    else:
-                        try:
+                    try:
+                        snapshot = self.core.quota.snapshot(email)
+                        if snapshot.get("auth_required"):
+                            progress["skipped"] += 1
+                        else:
                             result = self.core.quota.refresh(email, interactive=False)
-                            if result.get("official_ok") and not result.get("stale"):
+                            if (result.get("official_ok") and not result.get("stale") and not result.get("busy")
+                                    and str(result.get("account_email") or result.get("account") or "").casefold() == email.casefold()):
                                 progress["ok"] += 1
+                                if not devices_fresh(result):
+                                    progress["device_pending"] += 1
                             elif result.get("auth_required"):
                                 progress["skipped"] += 1
                             else:
                                 progress["failed"] += 1
-                        except Exception:
-                            progress["failed"] += 1
+                    except Exception:
+                        progress["failed"] += 1
                     progress["done"] += 1
                     notify()
             finally:
-                self._quota_thread_lock.release()
                 progress["finished"] = True
-                notify()
-        threading.Thread(target=work, daemon=True, name="quota-batch").start()
-        return {"ok": True, "pending": True, "total": len(targets)}
+                self.batch_refresh_operation.update(operation_id, progress)
+                self._quota_thread_lock.release()
+                self._notify_js("window.__rdcOnQuotaBatchUpdate && window.__rdcOnQuotaBatchUpdate(" +
+                                json.dumps(progress, ensure_ascii=True) + ")")
+        try:
+            threading.Thread(target=work, daemon=True, name="quota-batch").start()
+        except RuntimeError:
+            self.batch_refresh_operation.update(operation_id, {"total": len(targets), "done": 0, "ok": 0, "skipped": 0, "failed": len(targets), "finished": True})
+            self._quota_thread_lock.release()
+            return {"ok": False, "error": "未能开始批量刷新。"}
+        return {"ok": True, "pending": True, "total": len(targets), "operation_id": operation_id}
 
     def _quota_loop(self):
         while not self._quitting:
@@ -800,7 +876,7 @@ class RDCApp:
                     for row in self.quota_accounts():
                         email = row.get("email")
                         if email and self.core.quota.due(email):
-                            self.launch_quota_refresh(interactive=False, email=email)
+                            self.launch_quota_refresh(interactive=False, email=email, manual=False)
                             break
             except Exception:
                 pass
@@ -863,6 +939,7 @@ class RDCApp:
         if self._quitting:
             return
         self._quitting = True
+        self.batch_auth.stop()
         try:
             self.gpt_bridge.cancel()
             self.native_import.cancel()
