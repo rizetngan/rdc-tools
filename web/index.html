@@ -103,6 +103,60 @@ main{margin:0 auto!important;max-width:1440px!important;padding:16px 20px 30px!i
 #importReadStage{display:grid;gap:8px}
 @media(max-width:870px){.top-main{gap:8px}.top-brand{font-size:14px}.top-nav{order:3;flex:1 1 100%;justify-content:space-between}.top-nav button{flex:1 1 auto;padding:6px 8px!important}.context-note{display:none}main{padding:12px!important}.top-context #refreshAll{margin-left:auto}.console-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-layout,.relation-layout{grid-template-columns:1fr}#pageAccounts .account-list-caption{display:none!important}#pageAccounts .account-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}#pageAccounts .account-main .account-buttons{justify-content:flex-start}#pageAccounts .account-main .account-status{flex-direction:row;flex-wrap:wrap}}
 @media(max-width:620px){header.rdc-topbar{position:static;padding:9px 12px}.top-nav{justify-content:flex-start}.top-nav button{flex:1 1 30%}.console-grid,#pageAccounts.cards-mode .account-list{grid-template-columns:1fr}#pageAccounts .account-main{grid-template-columns:1fr!important}.top-context .workspace-picker select{max-width:130px}.top-context .workspace-picker span{font-size:10px}.console-grid .card{padding:14px}}
+
+/* RC14 precise desktop workbench. Semantic surfaces and one shared grid. */
+:root,:root[data-theme=light]{--bg:#e9edf1;--panel:#f9fafb;--soft:#eaf0f4;--line:#cbd4de;--ink:#1b2936;--muted:#536475;--blue:#245bab;--blueSoft:#dbe7f8;--green:#176e55;--greenSoft:#e0f2e8;--amber:#82521b;--amberSoft:#f7ead6;--red:#a33339;--redSoft:#f9e5e5;--shadow:0 1px 2px #293f5610;--chrome:#f0f3f6}
+:root[data-theme=dark]{--bg:#171d24;--panel:#202831;--soft:#28343f;--line:#394652;--ink:#e8edf2;--muted:#a0b1bf;--blue:#82b1f3;--blueSoft:#283a52;--green:#79d6b3;--greenSoft:#253d36;--amber:#e7b069;--amberSoft:#453829;--red:#f29a9d;--redSoft:#452d31;--shadow:none;--chrome:#1b232b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171d24;--panel:#202831;--soft:#28343f;--line:#394652;--ink:#e8edf2;--muted:#a0b1bf;--blue:#82b1f3;--blueSoft:#283a52;--green:#79d6b3;--greenSoft:#253d36;--amber:#e7b069;--amberSoft:#453829;--red:#f29a9d;--redSoft:#452d31;--shadow:none;--chrome:#1b232b}}
+body{font:13px/1.5 "Microsoft YaHei UI","PingFang SC","Segoe UI",sans-serif;font-feature-settings:"tnum";letter-spacing:.01em}
+header.rdc-topbar{padding:9px 18px;background:var(--chrome);border-bottom:1px solid var(--line)}
+.top-brand .brand{background:var(--blueSoft);color:var(--blue);border:1px solid var(--line);border-radius:8px;font-weight:780;letter-spacing:-1px}
+.top-nav{border-radius:9px!important;padding:3px!important;gap:2px!important;background:var(--soft)!important}
+.top-nav button{font-size:13px;min-height:32px;border-radius:6px!important;padding:5px 14px!important}
+.top-nav button[aria-selected=true]{background:var(--panel)!important;color:var(--ink)!important;box-shadow:0 1px 3px #0001}
+.top-tools button{min-height:30px;border-color:transparent;background:transparent}.top-tools button:hover{border-color:var(--line)}
+main{padding:20px 22px 28px!important;gap:14px;max-width:1500px!important}.page{gap:14px}.page-head{margin:0 0 2px}.page-head h2{font-size:22px;line-height:1.3;letter-spacing:-.02em;font-weight:710}
+.card,.summary-card{border-radius:10px;padding:15px;box-shadow:none}.card h2{font-size:15px}.section-head{gap:9px;margin-bottom:10px}
+button,select,input{border-radius:6px;min-height:32px;box-shadow:none}.primary{font-weight:650}.small{letter-spacing:0}.pill{border-radius:5px;padding:2px 6px;font-size:11px}
+.console-grid{gap:12px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:stretch}
+.console-grid>.card,.console-grid .card{background:var(--panel);border-color:var(--line)}
+.console-local,.console-remote{display:flex!important;flex-direction:column;gap:12px;min-width:0}
+.console-grid .quota-block{background:transparent;padding:0}.console-grid .big{font-size:35px;letter-spacing:-1px}.console-grid .meter{height:9px}
+#advancedCurrent{border-top:1px solid var(--line);padding-top:9px!important}.quota-extra{display:none!important}.overview-counts{display:none!important}
+.setup-card .section-head{margin-bottom:9px}.setup-card .workspace-picker{max-width:55%;font-size:11px}.setup-card select{min-height:29px;max-width:148px}
+.setup-steps{display:grid;gap:0}.setup-row{display:grid;grid-template-columns:23px minmax(0,1fr) minmax(0,auto) auto;align-items:center;gap:7px;padding:9px 0;border-top:1px solid var(--line);min-height:47px}
+.setup-row strong{font-size:12px;font-weight:650}.step-mark{display:grid;place-items:center;width:21px;height:21px;border-radius:5px;border:1px solid var(--line);color:var(--muted);font-weight:650;font-size:11px}.setup-row.done .step-mark{color:var(--green);border-color:transparent;background:var(--greenSoft)}.setup-detail{font-size:11px;color:var(--muted);max-width:115px;overflow-wrap:anywhere}
+#setupQuotaDetails{font-size:12px;margin-top:8px;color:var(--muted)}.setup-account{display:flex;justify-content:space-between;align-items:center;padding:7px 0;gap:8px;overflow-wrap:anywhere;border-top:1px solid var(--line)}.state-ok{color:var(--green)}
+.summary-link{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:9px 0;background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);gap:10px;white-space:normal}.summary-link span{color:var(--muted);font-size:12px}
+.section-switch{width:max-content;max-width:100%;background:var(--soft);border:1px solid var(--line);padding:3px;border-radius:8px;gap:2px}.section-switch button{background:transparent;border:0;min-height:29px}.section-switch button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #0001}
+.account-toolbar{gap:7px;margin:0}.account-toolbar input{min-width:145px;max-width:260px}.account-toolbar select{min-width:88px;font-size:12px}.account-view-toggle{border-radius:7px}
+#pageAccounts .account-list-caption,#pageAccounts .account-main{grid-template-columns:minmax(140px,1.4fr) minmax(154px,1.36fr) minmax(76px,.72fr) minmax(95px,.85fr) 75px minmax(134px,1fr);gap:10px}
+#pageAccounts .account-list-caption{padding:9px 13px;background:var(--chrome);border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0}
+#pageAccounts .account-list{gap:0;background:var(--panel);border:1px solid var(--line);border-radius:0 0 9px 9px;overflow:hidden}
+#accountListPane{gap:0}#accountListPane .account-toolbar{margin-bottom:13px}#accountCount{padding-top:10px}
+#pageAccounts .account-row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--panel);overflow:visible}#pageAccounts .account-row:last-child{border-bottom:0}
+#pageAccounts .account-row.is-current{background:var(--blueSoft);box-shadow:inset 3px 0 var(--blue)}
+#pageAccounts .account-main{padding:10px 13px;min-height:75px;align-items:center}
+#pageAccounts .account-main .quota-block{background:transparent;padding:0}
+#pageAccounts .quota-block .meter{height:5px;background:var(--soft);margin:5px 0}
+#pageAccounts .account-main .quota-value{font-size:17px}.quota-meta{font-size:10px;gap:2px}
+#pageAccounts .account-main .account-name{font-size:13px;font-weight:660}.device-cell,.gpt-cell,.local-cell{font-size:12px}
+.text-action{border:none!important;background:transparent!important;color:var(--blue);min-height:24px!important;padding:3px 0!important;white-space:normal;overflow-wrap:anywhere;text-align:left}.text-action:hover{text-decoration:underline}
+.local-status{font-size:12px;color:var(--muted);white-space:nowrap}.local-status.online{color:var(--green);font-weight:650}.local-status.online:before{content:"";display:inline-block;background:var(--green);width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:2px}
+#pageAccounts .account-main .account-buttons{gap:4px}#pageAccounts .account-main .account-buttons button{font-size:11px;min-height:27px}
+#pageAccounts.cards-mode .account-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:transparent;border:0;overflow:visible}
+#pageAccounts.cards-mode .account-row{border:1px solid var(--line);border-radius:10px}
+#pageAccounts.cards-mode .account-main{gap:9px;padding:14px}.cards-mode .device-cell:before{content:"设备　";color:var(--muted)}.cards-mode .gpt-cell:before{content:"GPT　";color:var(--muted)}
+.inventory-layout{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}.inventory-mini-list{gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.inventory-card{border:0;border-bottom:1px solid var(--line);border-radius:0!important;padding:11px 13px;background:var(--panel);text-align:left}.inventory-card:last-child{border-bottom:0}.inventory-card.selected{background:var(--blueSoft);box-shadow:inset 3px 0 var(--blue)}.inventory-card .helper{font-size:11px}
+.inventory-route{border-radius:6px;margin-top:8px;padding:10px;border-color:var(--line)}.inventory-route.route-ready{background:var(--panel);border-color:var(--line)}
+.guide-panel{gap:8px}.help-case{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:12px 0;border-top:1px solid var(--line)}.help-case h3{grid-column:1}.help-case p{font-size:12px;grid-column:1;color:var(--muted)}.help-case button{grid-column:2;grid-row:1/3;align-self:center}
+.bind-stage{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center}.bind-stage span{font-weight:700;color:var(--blue)}
+.modal{border-radius:12px;padding:19px;background:var(--panel);box-shadow:0 20px 60px #0004}.banner{border-radius:6px;padding:7px 12px;font-size:12px}
+@media(max-width:1050px){#pageAccounts .account-main,#pageAccounts .account-list-caption{grid-template-columns:minmax(120px,1.3fr) minmax(125px,1.15fr) minmax(65px,.6fr) minmax(70px,.7fr) 62px minmax(115px,1fr);gap:7px}.setup-row{grid-template-columns:20px minmax(0,1fr) auto}.setup-row .setup-detail{grid-column:2;grid-row:2;max-width:none}.setup-row button{grid-column:3;grid-row:1/3}}
+@media(max-width:850px){header.rdc-topbar{padding:9px 12px}.top-nav{order:0;flex:0 1 auto!important}.top-main{gap:8px}.top-brand{font-size:14px}main{padding:14px!important}.console-grid{grid-template-columns:1fr 1fr}#pageAccounts .account-list-caption{display:none!important}#pageAccounts .account-list{border-radius:9px}#pageAccounts .account-main{grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,1fr)!important;gap:8px}.identity-cell{grid-column:1;grid-row:1}.quota-block{grid-column:2;grid-row:1/3}.device-cell{grid-column:1;grid-row:2}.gpt-cell{grid-column:1;grid-row:3}.local-cell{grid-column:2;grid-row:3}.account-buttons{grid-column:3;grid-row:1/4!important;justify-content:flex-end!important}.inventory-layout,.relation-layout{grid-template-columns:1fr}}
+@media(max-width:620px){.top-nav{order:3;width:100%!important;flex:1 1 100%!important}.console-grid{grid-template-columns:1fr}.setup-row{grid-template-columns:22px minmax(0,1fr) auto}#pageAccounts .account-main{grid-template-columns:1fr 1fr!important}.account-buttons{grid-column:1/3!important;grid-row:auto!important;justify-content:flex-start!important}.gpt-cell,.local-cell{grid-row:auto}.quota-block{grid-row:1/3}.inventory-layout{grid-template-columns:1fr}#pageAccounts.cards-mode .account-list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -113,7 +167,7 @@ main{margin:0 auto!important;max-width:1440px!important;padding:16px 20px 30px!i
 <button id="navAccounts" role="tab" aria-controls="pageAccounts" aria-selected="false">账号与额度</button>
 <button id="navDevices" role="tab" aria-controls="pageDevices" aria-selected="false">设备中心</button>
 </nav><div class="top-tools"><button id="navSettings" class="small" aria-controls="pageSettings" aria-pressed="false">设置</button><button id="guideToggle" class="guide-trigger small" aria-haspopup="dialog" aria-expanded="false" aria-controls="guideModal">使用帮助</button><button id="themeQuick" class="theme-quick" title="切换主题" aria-label="切换主题">◐</button></div></div>
-<div class="top-context"><label class="workspace-picker"><span>GPT 账号</span><select id="workspaceSelect" aria-label="选择 GPT 账号"><option value="">全部记录</option></select></label><button id="refreshAll" class="small" hidden title="刷新本地档案与已缓存状态，不重新授权或查询官方额度">↻ 刷新显示</button></div></header>
+<button id="refreshAll" hidden>刷新显示</button></header>
 <main>
 <div id="message" class="banner" role="status" aria-live="polite" hidden></div>
 <div id="pageOverview" class="page" role="tabpanel" aria-labelledby="navOverview">
@@ -123,32 +177,31 @@ main{margin:0 auto!important;max-width:1440px!important;padding:16px 20px 30px!i
 <section class="card" aria-labelledby="currentTitle">
 <div class="section-head"><h2 id="currentTitle" tabindex="-1">本机远控连接</h2><span id="badgeRun" class="pill"><i class="dot"></i>检查中</span></div>
 <span class="field-title">当前 RDC 账号</span><div class="status-title wrap" id="ovAccount">读取中…</div><div id="ovDevice" class="muted wrap">正在读取设备信息</div>
-<section class="advanced-current" id="advancedCurrent" aria-labelledby="currentConnectionTitle"><h3 id="currentConnectionTitle" class="current-connection-title">连接详情</h3><div class="detail-grid"><div><span class="field-title">设备 ID</span><div class="idpair"><span class="mono" id="ovDeviceId">—</span><button class="small icon" id="copyCurrent">复制</button></div></div><div><span class="field-title">网络检测</span><span class="pill" id="badgeProxy"><i class="dot"></i>检测中</span></div><div><span class="field-title">运行方式</span><span id="ovRuntime" class="wrap">—</span></div><div><span class="field-title">检查时间</span><span id="ovUpdated">—</span></div></div>
-<div class="row divider"><button class="primary mutate" id="btnStart">启动远控</button><button class="mutate" id="btnStop">停止远控</button><button class="mutate" id="btnRestart">重启远控</button></div>
-<p class="muted" id="runHint" style="margin-top:8px">查看本机远控是否在线。</p></section><div class="row divider"><button id="openLocalSwitch" class="primary mutate">切换账号</button><p id="localSwitchHint" class="helper wrap"></p><button id="homeDiagnostics" class="small" style="margin-top:7px" hidden>查看故障诊断 →</button></div>
+<section class="advanced-current" id="advancedCurrent" aria-label="本机远控操作"><div class="row divider"><button class="primary mutate" id="btnStart">启动远控</button><button class="mutate" id="btnStop">停止远控</button><button class="mutate" id="btnRestart">重启远控</button></div>
+<p class="muted" id="runHint" style="margin-top:8px">查看本机远控是否在线。</p></section><div class="row divider"><button id="openLocalSwitch" class="primary mutate">切换本机 RDC 账号</button><p id="localSwitchHint" class="helper wrap"></p><button id="homeDiagnostics" class="small" style="margin-top:7px" hidden>查看故障诊断 →</button></div>
 </section>
 <section class="card" aria-labelledby="quotaTitle">
 <div class="section-head"><h2 id="quotaTitle" tabindex="-1">当前 RDC 账号额度</h2><button id="btnQuotaRefresh" class="small mutate">刷新额度</button></div>
 <div class="quota-block"><div class="row between"><div class="big" id="qPct">—</div><span class="pill" id="qState">未读取</span></div><div class="meter" role="progressbar" aria-label="官方额度" id="qMeter" aria-valuemin="0" aria-valuemax="100"><span id="qBar" style="width:0%"></span></div><div class="quota-meta"><strong id="qCountdown">—</strong><span id="qTimeShort">—</span></div></div><p id="qAlert" class="quota-alert" hidden></p>
-<div class="stack"><div class="row between"><span class="muted">读取账号</span><span id="qAccount" class="wrap">—</span></div><div class="row between"><span class="muted">套餐 / 重置</span><span id="qPlan" class="wrap">—</span></div><div class="row between"><span class="muted">更新时间</span><span id="qFetched" class="wrap">—</span></div><p class="helper statusline" id="qDetail"></p></div>
-<div class="row divider"><button id="btnQuotaLogin" class="mutate">授权额度查询</button><button id="btnOpenBilling">打开官方账单</button></div>
+<div class="stack quota-extra"><div class="row between"><span class="muted">读取账号</span><span id="qAccount" class="wrap">—</span></div><div class="row between"><span class="muted">套餐 / 重置</span><span id="qPlan" class="wrap">—</span></div><div class="row between"><span class="muted">更新时间</span><span id="qFetched" class="wrap">—</span></div><p class="helper statusline" id="qDetail"></p></div>
+<div class="row divider"><button id="btnQuotaLogin" class="mutate">授权读取额度与设备</button><button id="btnOpenBilling">打开官方账单</button></div>
 
 </section></div>
-<div class="console-remote"><section class="card" id="gptSummaryCard"><div class="section-head"><h2>GPT 关联账号</h2><span class="pill" id="gptScopeBadge">未指定</span></div><div id="gptSummary"></div><div class="row divider"><button id="homeConnectGpt" class="small primary mutate">导入关联账号</button><button id="homeRelations" class="small">查看 GPT 关联记录</button></div></section>
+<div class="console-remote"><section class="card setup-card" id="setupCard"><div class="section-head"><h2>连接进度</h2><label class="workspace-picker"><span>GPT 账号</span><select id="workspaceSelect" aria-label="选择 GPT 账号"><option value="">选择 GPT</option></select></label></div><div id="setupSteps" class="setup-steps" aria-live="polite"></div><details id="setupQuotaDetails"><summary>查看 RDC 授权进度</summary><div id="setupQuotaList"></div></details></section><section class="card" id="gptSummaryCard"><div class="section-head"><h2>GPT 关联账号</h2><span class="pill" id="gptScopeBadge">未指定</span></div><div id="gptSummary"></div><div class="row divider"><button id="homeConnectGpt" class="small mutate">从 GPT 导入 RDC 账号信息</button><button id="homeRelations" class="small">查看 GPT 关联记录</button></div></section>
 <section class="card"><div class="section-head"><div><h2>其他设备</h2></div><button id="homeDevicesGo" class="small">设备中心 →</button></div><div id="homeDeviceList" class="inventory-mini-list"></div><p id="homeInventoryHint" class="helper"></p></section></div></div>
 <details class="card overview-counts"><summary>统计</summary><div class="summary-grid"><div class="summary-card"><h3>已登记的 RDC 账号</h3><div id="sumAccounts" class="summary-number">—</div><p></p></div><div class="summary-card"><h3>设备记录</h3><div id="sumDevices" class="summary-number">—</div><p></p></div><div class="summary-card"><h3>额度已读取</h3><div id="sumQuota" class="summary-number">—</div><p></p></div></div></details>
 </div>
-<div id="pageDevices" class="page" role="tabpanel" aria-labelledby="navDevices" hidden><div class="page-head"><div><p class="eyebrow">Devices</p><h2>设备中心</h2><p></p></div><div class="actions"><button id="deviceRefresh" class="small mutate">刷新官方额度与设备</button><button id="manageDevices" class="small">管理设备</button><button id="authThisPC" class="primary mutate" hidden>切换到本机</button><button id="remoteHelp" class="small">添加其他电脑</button></div></div>
-<div class="account-toolbar"><input id="deviceSearch" placeholder="搜索设备名、RDC 邮箱或设备 ID" aria-label="搜索设备"><select id="deviceScope"><option value="all">全部设备</option><option value="linked">当前 GPT 关联</option><option value="local">本机</option><option value="remote">其他设备</option></select><select id="deviceState"><option value="all">全部状态</option><option value="online">在线</option><option value="offline">离线</option><option value="unknown">状态未知</option></select></div>
+<div id="pageDevices" class="page" role="tabpanel" aria-labelledby="navDevices" hidden><div class="page-head"><div><p class="eyebrow">Devices</p><h2>设备中心</h2><p></p></div><div class="actions"><button id="deviceRefresh" class="small mutate">刷新设备</button><button id="manageDevices" class="small">管理设备</button><button id="authThisPC" class="primary mutate" hidden>切换到本机</button><button id="remoteHelp" class="small">连接新设备</button></div></div>
+<div class="account-toolbar"><input id="deviceSearch" placeholder="搜索设备名、RDC 邮箱或设备 ID" aria-label="搜索设备"><select id="deviceScope"><option value="all">全部设备</option><option value="linked">所选 GPT 关联</option><option value="local">本机</option><option value="remote">其他设备</option></select><select id="deviceGpt" aria-label="按 GPT 筛选设备"><option value="">全部 GPT</option></select><select id="deviceState"><option value="all">全部状态</option><option value="online">在线</option><option value="offline">离线</option><option value="unknown">状态未知</option></select></div>
 <div class="inventory-layout"><div id="deviceInventoryList" class="inventory-mini-list" tabindex="-1"></div><section class="card inventory-detail" id="deviceInventoryDetail" aria-live="polite"><h2>选择设备</h2></section></div><p id="inventoryHint" class="helper"></p><p id="deviceBatchStatus" class="batch-status" aria-live="polite"></p></div>
 <div id="pageAccounts" class="page" role="tabpanel" aria-labelledby="navAccounts" hidden>
-<div class="page-head"><div><p class="eyebrow">Accounts & usage</p><h2>账号与额度</h2><p></p></div><div class="actions"><button id="importGpt" class="small mutate">导入关联账号</button><button id="addAuth" class="small mutate" hidden>切换到本机</button><button id="manageAccounts" class="small">管理记录</button><button id="addAccount" class="primary mutate">＋ 添加账号</button></div></div>
-<div class="section-switch" role="group" aria-label="账号与额度查看方式"><button id="navAccountList" aria-pressed="true" aria-controls="accountListPane">RDC 账号列表</button><button id="navRelations" aria-pressed="false" aria-controls="pageRelations">GPT 关联记录</button></div>
-<div id="accountListPane" class="subpage"><div class="account-toolbar"><div class="account-view-toggle" role="group" aria-label="账号显示方式"><button id="accountViewList" class="small" aria-pressed="true">列表</button><button id="accountViewCards" class="small" aria-pressed="false">卡片</button></div><input id="accountSearch" placeholder="搜索邮箱或设备名称" aria-label="搜索账号"><select id="accountFilter" aria-label="账号状态筛选"><option value="all">全部状态</option><option value="current">当前账号</option><option value="verified">已更新</option><option value="attention">额度未查询 / 上次额度</option><option value="low">额度偏低</option><option value="gpt">当前 GPT 关联</option><option value="unbound">未授权本机</option></select><select id="accountSort" aria-label="排序"><option value="current">当前账号优先</option><option value="email">按账号名称</option><option value="quota">按官方剩余额度</option><option value="reset">按重置时间</option></select><button id="refreshAccounts" class="small" hidden>↻ 刷新列表</button><button id="refreshAllQuota" class="small">刷新列表额度</button><span id="batchStatus" class="batch-status" aria-live="polite"></span></div>
-<p id="accountNote" class="checking-info" hidden></p><div class="account-list-caption"><span>RDC 账号</span><span>剩余额度 / 重置时间</span><span>GPT 关联 / 本机</span><span>操作</span></div>
+<div class="page-head"><div><p class="eyebrow">Accounts & usage</p><h2>账号与额度</h2><p></p></div><div class="actions"><button id="importGpt" class="small mutate">从 GPT 导入 RDC 账号信息</button><button id="addAuth" class="small mutate" hidden>切换到本机</button><button id="manageAccounts" class="small">管理记录</button><button id="addAccount" class="primary mutate">授权读取 RDC 额度与设备信息</button></div></div>
+<div class="section-switch" role="group" aria-label="账号与额度查看方式"><button id="navAccountList" aria-pressed="true" aria-controls="accountListPane">按 RDC 账号</button><button id="navRelations" aria-pressed="false" aria-controls="pageRelations">按 GPT 账号</button></div>
+<div id="accountListPane" class="subpage"><div class="account-toolbar"><div class="account-view-toggle" role="group" aria-label="账号显示方式"><button id="accountViewList" class="small" aria-pressed="true">列表</button><button id="accountViewCards" class="small" aria-pressed="false">卡片</button></div><input id="accountSearch" placeholder="搜索邮箱或设备名称" aria-label="搜索账号"><select id="accountFilter" aria-label="额度筛选"><option value="all">全部额度</option><option value="verified">已更新</option><option value="attention">需授权或刷新</option><option value="low">额度偏低</option></select><select id="localFilter" aria-label="本机状态"><option value="all">本机状态</option><option value="current">正在使用</option><option value="other">未连接</option></select><select id="accountGpt" aria-label="GPT 关联"><option value="">全部 GPT</option></select><select id="accountSort" aria-label="排序"><option value="current">当前账号优先</option><option value="email">按账号名称</option><option value="quota">按官方剩余额度</option><option value="reset">按重置时间</option></select><button id="refreshAccounts" class="small" hidden>↻ 刷新列表</button><button id="refreshAllQuota" class="small">刷新列表额度</button><span id="batchStatus" class="batch-status" aria-live="polite"></span></div>
+<p id="accountNote" class="checking-info" hidden></p><div class="account-list-caption"><span>RDC 账号</span><span>剩余额度</span><span>关联设备</span><span>关联 GPT</span><span>本机状态</span><span>操作</span></div>
 <div id="connections" tabindex="-1" class="account-list" aria-live="polite"><div class="empty">正在读取保存的账号记录…</div></div>
 <p id="accountCount" class="helper"></p></div>
-<div id="pageRelations" class="subpage" role="region" aria-labelledby="navRelations" hidden><div class="page-head"><div><p class="eyebrow">Connections</p><h2>GPT 关联记录</h2><p></p></div></div><div class="relation-layout"><section class="card"><h2>GPT 账号记录</h2><div id="workspaceCards" class="stack" style="margin-top:12px"></div></section><section class="card" id="workspaceDetail"><h2>选择 GPT 账号</h2></section></div></div>
+<div id="pageRelations" class="subpage" role="region" aria-labelledby="navRelations" hidden><div class="relation-layout"><section class="card"><h2>GPT 账号记录</h2><div id="workspaceCards" class="stack" style="margin-top:12px"></div></section><section class="card" id="workspaceDetail"><h2>选择 GPT 账号</h2></section></div></div>
 </div>
 <div id="pageSettings" class="page" role="region" aria-labelledby="navSettings" hidden>
 <div class="page-head"><div><p class="eyebrow">Settings</p><h2>设置</h2><p></p></div></div>
@@ -161,14 +214,21 @@ main{margin:0 auto!important;max-width:1440px!important;padding:16px 20px 30px!i
 <section class="card"><h2>记录管理</h2><div class="setting-line"><div><h3>已移除记录</h3><p class="helper">查看或恢复本软件中移除的账号、设备和关联。</p></div><button id="restoreRecords" class="small">恢复记录</button></div></section><section class="card"><h2>设备授权</h2><div class="setting-line"><div><h3>解除当前设备授权</h3><p class="helper">解除后，该 RDC 账号需要重新授权才能远控此设备。</p></div><button id="btnLogout" class="small danger mutate">解除授权</button></div></section></div>
 <div id="pageDiagnostics" class="subpage diagnostic-page" role="region" aria-labelledby="navDiagnostics" hidden>
 <div class="page-head"><div><p class="eyebrow">Diagnostics</p><h2>故障诊断</h2><p></p></div></div>
-<div class="summary-grid"><div class="summary-card"><h3>运行状态</h3><div id="diagState" class="status-title">—</div><p id="diagHint">—</p></div><div class="summary-card"><h3>网络连接</h3><div id="diagNetwork" class="status-title">—</div><p></p></div><div class="summary-card"><h3>近7天远控调用次数</h3><div id="qLocal" class="summary-number">—</div><p id="qLocalDetail">仅统计本机日志。</p></div></div>
+<section class="card diagnostic-info"><h3 id="currentConnectionTitle" class="current-connection-title">连接详情</h3><div class="detail-grid"><div><span class="field-title">设备 ID</span><div class="idpair"><span class="mono" id="ovDeviceId">—</span><button class="small icon" id="copyCurrent">复制</button></div></div><div><span class="field-title">网络检测</span><span class="pill" id="badgeProxy"><i class="dot"></i>检测中</span></div><div><span class="field-title">运行方式</span><span id="ovRuntime" class="wrap">—</span></div><div><span class="field-title">检查时间</span><span id="ovUpdated">—</span></div></div>
+</section><div class="summary-grid"><div class="summary-card"><h3>运行状态</h3><div id="diagState" class="status-title">—</div><p id="diagHint">—</p></div><div class="summary-card"><h3>网络连接</h3><div id="diagNetwork" class="status-title">—</div><p></p></div><div class="summary-card"><h3>近7天远控调用次数</h3><div id="qLocal" class="summary-number">—</div><p id="qLocalDetail">仅统计本机日志。</p></div></div>
 <details class="card diagnostic" id="diagnostics" open><summary class="head"><h2>运行日志</h2></summary>
 <div class="settings stack"><div class="row between"><span id="logFileName" class="muted"></span><div class="row"><select id="logDay" aria-label="日志日期"></select><label class="checkbox"><input type="checkbox" id="logFollow" checked>跟随最新</label><button id="btnLogRefresh" class="small">刷新</button><button id="btnOpenLog" class="small">打开完整日志</button></div></div><div id="logBox" class="logbox" tabindex="0">进入诊断页后读取日志。</div></div></details>
 </div>
 </div>
 
 </main>
-<div id="guideModal" class="overlay" hidden><div class="modal guide-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><div class="guide-heading"><div><p class="eyebrow">Quick start</p><h2 id="guideTitle">使用导航</h2></div><button id="guideClose" class="small" aria-label="关闭使用导航">关闭</button></div><div><p class="guide-group-title">操作</p><div class="guide-list"><div class="guide-row"><div class="guide-info"><h3>账号授权</h3><p class="helper">添加或管理连接账号</p></div><span class="pill" id="guideState-account">正在读取账号</span><button type="button" class="small" id="guideGo-account">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>远控本机授权</h3><p class="helper">查看本机是否已获得远控授权</p></div><span class="pill" id="guideState-device">正在读取本机授权</span><button type="button" class="small" id="guideGo-device">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>远程连接</h3><p class="helper">查看本机远控是否在线</p></div><span class="pill" id="guideState-connection">正在检查本机在线状态</span><button type="button" class="small" id="guideGo-connection">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>额度读取</h3><p class="helper">获取当前账号官方额度</p></div><span class="pill" id="guideState-quota">正在读取额度</span><button type="button" class="small" id="guideGo-quota">查看 →</button></div></div><p class="guide-group-title">按需配置</p><div class="guide-list"><div class="guide-row"><div class="guide-info"><h3 >开机自启与保持远控连接</h3><p class="helper">按需保持后台连接</p></div><span class="pill" id="guideState-keepalive">正在读取启动设置</span><button type="button" class="small" id="guideGo-keepalive">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>代理设置</h3><p class="helper">直连可用时无需配置代理</p></div><span class="pill" id="guideState-proxy">正在读取网络设置</span><button type="button" class="small" id="guideGo-proxy">查看 →</button></div><div class="guide-row"><div class="guide-info"><h3>版本更新</h3><p class="helper">查看 GitHub 正式发布</p></div><span class="pill" id="guideState-update">正在读取版本</span><button type="button" class="small" id="guideGo-update">查看 →</button></div></div></div><p class="helper guide-footer"></p></div></div>
+<div id="guideModal" class="overlay" hidden><div class="modal guide-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+<div class="guide-heading"><h2 id="guideTitle">使用帮助</h2><button id="guideClose" class="small">关闭</button></div>
+<div class="help-case"><h3>GPT 已绑定 RDC</h3><p>导入已绑定的 RDC 账号信息，按需授权读取额度与设备，然后连接本机。</p><button class="small" id="guideImport">去导入</button></div>
+<div class="help-case"><h3>GPT 尚未绑定 RDC</h3><p>在登录 GPT 的浏览器中登录目标 RDC，完成连接授权，再导入账号信息。</p><button class="small" id="guideBind">去绑定</button></div>
+<div class="help-case"><h3>尚未登录 GPT</h3><p>打开目标 GPT 的 RDC 详情，登录 GPT 后按提示连接 RDC。</p><button class="small" id="guideLogin">去登录</button></div>
+<div class="help-case"><h3>已有账号与设备</h3><p>首页自动显示完成情况；已完成的步骤无需重复。</p><button class="small" id="guideProgress">查看连接进度</button></div>
+</div></div>
 <div id="authModal" class="overlay" hidden>
 <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
 <div class="row between"><h2 id="authTitle">切换到本机</h2><button id="closeAuth" class="small">关闭</button></div>
@@ -177,9 +237,9 @@ main{margin:0 auto!important;max-width:1440px!important;padding:16px 20px 30px!i
 <div id="authPick" class="stack"><p id="authSelected" class="status-title wrap" hidden></p><label id="authAccountField">选择账号<select id="authAccount"><option value="">请选择账号</option></select></label><label id="authDeviceField" hidden>选择要续期的本机授权<select id="authDevice"><option value="">新增本机授权</option></select></label><p class="helper">首次使用或授权过期时，请在浏览器完成授权。</p><div class="modal-action"><button class="primary" id="beginAuth">继续授权</button></div></div>
 <div id="authProgress" class="stack" hidden><p class="helper">请在官方页面核对账号、设备和授权码。</p><div id="authCode" class="authcode">—</div><p id="authTimer" class="statusline" role="status" aria-live="polite">等待浏览器确认…</p><div class="modal-action"><button id="btnOpenAuthUrl" class="primary">打开官方授权页</button><button id="cancelAuth">取消</button></div></div>
 </div></div>
-<div id="registerModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="registerTitle"><div class="modal-title"><h2 id="registerTitle">登记 RDC 账号</h2><button id="closeRegister" class="small">关闭</button></div><div class="dialog-body"><label>RDC 账号邮箱<input id="registerEmail" type="email" maxlength="254" placeholder="name@example.com" autocomplete="off"></label><p class="checking-info">添加邮箱后，可查询额度或切换到本机。</p><p class="errorbox" id="registerError" hidden></p><div class="modal-footer"><button id="saveRegister" class="primary">登记账号</button></div></div></div></div>
+<div id="registerModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="registerTitle"><div class="modal-title"><h2 id="registerTitle">授权读取 RDC 额度与设备信息</h2><button id="closeRegister" class="small">关闭</button></div><div class="dialog-body"><p id="registerTarget" class="status-title wrap"></p><p class="helper">在浏览器登录目标 RDC 账号并授权。已有正确登录可直接继续；登录其他账号时请在官方页面切换，或选择另一浏览器。</p><label>浏览器<select id="quotaBrowser"><option value="default">系统默认浏览器</option></select></label><p class="errorbox" id="registerError" hidden></p><div class="modal-footer"><button id="saveRegister" class="primary">打开官方授权页</button></div></div></div></div>
 <div id="gptModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="gptTitle"><div class="modal-title"><h2 id="gptTitle">GPT 连接记录</h2><button id="closeGpt" class="small">关闭</button></div><div class="dialog-body"><p id="gptEmail" class="status-title wrap"></p><p class="checking-info">这是已核对的连接记录，不代表当前浏览器已经登录该 GPT。</p><button id="copyVerifyGpt">复制检查 GPT 连接的指令</button><label>连接说明（可选）<input id="gptLabel" maxlength="64" placeholder="例如：工作账号"></label><label>手动确认状态<select id="gptState"><option value="unknown">未记录</option><option value="verified_manual">已在 GPT 中看到此 RDC 账号</option><option value="not_connected">待绑定 / 未连接</option></select></label><label class="checkbox" id="gptConfirmRow" hidden><input id="gptConfirm" type="checkbox"> 我已确认此 RDC 邮箱出现在所选 GPT 的连接列表里</label><p class="helper" id="gptChecked">—</p><p class="helper wrap" id="gptSources" hidden></p><p class="errorbox" id="gptError" hidden></p><div class="modal-footer"><button id="copySelectGpt">复制指定 RDC 账号的指令</button><button id="saveGpt" class="primary">保存记录</button></div></div></div></div>
-<div id="importModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="importTitle"><div class="modal-title"><h2 id="importTitle">导入 GPT 已关联的 RDC 账号</h2><button id="closeImport" class="small">关闭</button></div><div class="dialog-body"><div id="importReadStage"><div class="import-step">第一步 · 打开浏览器并读取账号</div><p class="checking-info" id="nativeIntro">优先使用免扩展读取：在浏览器核对 GPT 账号与工作区，打开 RDC 详情页后点击旁边的 <strong>读取当前 RDC 页面</strong> 浮窗。软件只读取本次页面的已连接账号，不读取密码、令牌或其他页面。</p><label id="nativeBrowserRow">打开方式<select id="nativeBrowser"><option value="default">系统默认浏览器</option></select></label><button id="beginGptBridge" class="primary">打开 RDC 详情 · 免扩展读取</button><div class="row"><button id="retryGptDetail" class="small">登录后重新打开详情</button><button id="openGptList" class="small">找不到 RDC 详情？打开插件列表</button></div><button id="cancelGptBridge" class="small" hidden>取消本次读取</button><details id="helperSetup"><summary>备用：浏览器助手</summary><p class="helper">Chrome/Edge 首次安装：① 打开配套助手文件夹 ② 在浏览器扩展管理页面开启开发者模式 ③ 加载已解压的扩展 ④ 点击下方「通过浏览器助手导入」。以后不必重复安装。</p><div class="row"><button id="openHelperFolder" class="small">① 打开配套助手文件夹</button><button id="beginHelper" class="small">④ 通过浏览器助手导入</button></div><p id="helperFolder" class="helper" style="overflow-wrap:anywhere"></p></details><details id="manualImport"><summary>备用：手动导入</summary><p class="helper">可复制 GPT 查询指令，或粘贴已经核对的邮箱列表。</p><div class="row"><button id="copyImportPrompt" class="small">复制 GPT 查询指令</button><button id="showManualFields" class="small">粘贴邮箱列表</button></div></details></div><p id="bridgeStatus" class="helper" aria-live="polite">打开详情后，点击旁边的「读取当前 RDC 页面」浮窗。</p><div id="importReviewStep" class="import-step" hidden>第二步 · 核对账号并保存</div><button id="importReadAgain" class="small" hidden>重新读取 / 其他导入方式</button><label>GPT 账号 / 工作区备注<input id="importLabel" maxlength="64" placeholder="例如：我的 GPT · 个人工作区" autocomplete="off"></label><div id="importFields" hidden><details id="importRaw"><summary>查看或编辑邮箱原文</summary><label>已连接的 RDC 账号邮箱（回传后自动填充，也可粘贴）<textarea id="importText" rows="5" maxlength="30000" placeholder="RDC-CONNECTIONS-V1&#10;name@example.com" autocomplete="off" spellcheck="false" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;resize:vertical;font:inherit"></textarea></label><button id="previewImport">预览匹配结果</button></details><div id="importPreview" hidden><p class="status-title" id="importSummary"></p><div id="importRows" style="max-height:180px;overflow:auto;display:grid;gap:5px"></div><label class="checkbox"><input id="importConfirm" type="checkbox"> 我已确认这是备注所指 GPT 的已连接 RDC 账号；同意登记新邮箱并记录核对结果。</label></div><p class="errorbox" id="importError" hidden></p><div class="modal-footer"><button id="saveImport" class="primary" disabled>确认导入</button></div></div></div></div></div>
+<div id="importModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="importTitle"><div class="modal-title"><h2 id="importTitle">从 GPT 导入 RDC 账号信息</h2><button id="closeImport" class="small">关闭</button></div><div class="dialog-body"><div id="importReadStage"><div class="import-step">第一步 · 打开浏览器并读取账号</div><p class="checking-info" id="nativeIntro">优先使用免扩展读取：在浏览器核对 GPT 账号与工作区，打开 RDC 详情页后点击旁边的 <strong>读取当前 RDC 页面</strong> 浮窗。软件只读取本次页面的已连接账号，不读取密码、令牌或其他页面。</p><label id="nativeBrowserRow">打开方式<select id="nativeBrowser"><option value="default">系统默认浏览器</option></select></label><button id="beginGptBridge" class="primary">打开 GPT 的 RDC 详情</button><div class="row"><button id="retryGptDetail" class="small">登录后重新打开详情</button><button id="openGptList" class="small">找不到 RDC 详情？打开插件列表</button></div><button id="cancelGptBridge" class="small" hidden>取消本次读取</button><details id="helperSetup"><summary>备用：浏览器助手</summary><p class="helper">Chrome/Edge 首次安装：① 打开配套助手文件夹 ② 在浏览器扩展管理页面开启开发者模式 ③ 加载已解压的扩展 ④ 点击下方「通过浏览器助手导入」。以后不必重复安装。</p><div class="row"><button id="openHelperFolder" class="small">① 打开配套助手文件夹</button><button id="beginHelper" class="small">④ 通过浏览器助手导入</button></div><p id="helperFolder" class="helper" style="overflow-wrap:anywhere"></p></details><details id="manualImport"><summary>备用：手动导入</summary><p class="helper">可复制 GPT 查询指令，或粘贴已经核对的邮箱列表。</p><div class="row"><button id="copyImportPrompt" class="small">复制 GPT 查询指令</button><button id="showManualFields" class="small">粘贴邮箱列表</button></div></details></div><p id="bridgeStatus" class="helper" aria-live="polite">打开详情后，点击旁边的「读取当前 RDC 页面」浮窗。</p><div id="importReviewStep" class="import-step" hidden>第二步 · 核对账号并保存</div><button id="importReadAgain" class="small" hidden>重新读取 / 其他导入方式</button><label>GPT 账号或工作区<input id="importLabel" list="knownGpts" maxlength="64" placeholder="仅首次填写账号或工作区名称" autocomplete="off"><datalist id="knownGpts"></datalist></label><div id="importFields" hidden><details id="importRaw"><summary>查看或编辑邮箱原文</summary><label>已连接的 RDC 账号邮箱（回传后自动填充，也可粘贴）<textarea id="importText" rows="5" maxlength="30000" placeholder="RDC-CONNECTIONS-V1&#10;name@example.com" autocomplete="off" spellcheck="false" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;resize:vertical;font:inherit"></textarea></label><button id="previewImport">预览匹配结果</button></details><div id="importPreview" hidden><p class="status-title" id="importSummary"></p><div id="importRows" style="max-height:180px;overflow:auto;display:grid;gap:5px"></div><label class="checkbox"><input id="importConfirm" type="checkbox"> 我已确认上方 GPT 账号及其关联的 RDC 列表。</label></div><p class="errorbox" id="importError" hidden></p><div class="modal-footer"><button id="saveImport" class="primary" disabled>确认导入</button></div></div></div></div></div>
 <div id="opModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="opTitle"><div class="modal-title"><h2 id="opTitle"></h2><button id="opClose" class="small">关闭</button></div><div id="opBody" class="dialog-body"></div><div id="opFooter" class="modal-footer"></div></div></div>
 <script>
 'use strict';
@@ -192,62 +252,39 @@ const pill=(id,text,cls='')=>{let e=$(id);e.className='pill '+cls;e.innerHTML=te
 let busy=false,authPending=false,overviewLoading=false,relationsLoading=false,logLoading=false,quotaLoading=false,quotaManualPending=false,rt={},accounts=[],devices=[],authUrl='',authDeadline=0,authPoll=null,authPolling=false,authEpoch=0,proxyEditing=false,lastRefresh='',activePage='Overview',themeMode='system',quotaManualAccount='',expandedAccounts=new Set(),quotaBatchPending=false,recordTarget='',importSnapshot='',bridgeTimer=null,bridgeEpoch=0,bridgePending=false,bridgeRequestId="",dialogFocus=null,relationRequest=null;
 
 // Derive guide statuses from confirmed reads; labels never imply authorization solely from a saved email.
-function guideModel(){
- const email=keyOf(rt.email),ext=overviewKnown&&(rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running),
-       account=relationsKnown&&accounts.find(a=>email&&keyOf(a.email)===email),
-       bound=relationsKnown?devices.filter(d=>email&&keyOf(d.email)===email&&d.status==='authorized'):[],
-       usable=bound.some(d=>['valid','expiring'].includes(d.token_state)),
-       expired=bound.length>0&&bound.every(d=>d.token_state==='expired'),
-       active=bound.find(d=>rt.device_id&&d.device_id===rt.device_id),
-       q=quotaCurrent,valid=overviewKnown&&isMatchingQuota(q,rt.email)&&quotaPercent(q,rt.email)!==null;
- const item=(label,kind,action)=>({label,kind,action});
- const result={account:item('加载中','','查看 →'),device:item('加载中','','查看 →'),connection:item('加载中','','查看 →'),quota:item('未查询','','查看 →'),keepalive:item('加载中','','查看 →'),proxy:item('加载中','','查看 →'),update:item(appVersion?'当前 '+appVersion:'加载中','','查看更新 →')};
- if(overviewKnown&&relationsKnown){
-   result.account=ext&&email?item('已添加','ok','查看 →'):!email?item(accounts.length?'选择账号':'添加账号','warn',accounts.length?'去选择 →':'去授权 →'):usable?item('可使用','ok','查看 →'):expired?item('本机授权已过期','warn','去授权 →'):account?item('已添加','','查看 →'):item('已添加','','查看 →');
-   result.device=active&&['valid','expiring'].includes(active.token_state)?item('本机已授权','ok','查看 →'):active&&active.token_state==='expired'?item('本机授权已过期','warn','去绑定 →'):ext?item('查看授权','warn','查看 →'):!email?item(accounts.length?'选择账号':'需授权','warn',accounts.length?'去选择 →':'去绑定 →'):usable?item('已有授权','ok','查看 →'):expired?item('本机授权已过期','warn','去绑定 →'):bound.length?item('查看授权','warn','查看 →'):item('需授权','warn','去绑定 →');
- }
- if(overviewKnown){
-   const [label,kind]=statusLabel(rt);
-   result.connection=item(label,kind,rt.running?'查看 →':'去连接 →');
-   result.quota=!email?item('选择账号','','查看 →'):valid&&q.demo?item('演示数据','','查看 →'):q.auth_required&&keyOf(q.account_email||q.email||q.account)===email?item('需额度授权','warn','去授权 →'):valid&&q.stale?item('待刷新','warn','去刷新 →'):valid?item('已更新','ok','查看 →'):item('未查询','','去查看 →');
-   result.proxy=rt.proxy?item(rt.proxy_ok===false?'代理网络检测未通过':'已配置代理','', '查看 →'):rt.proxy_ok===false?item('网络检测未通过','warn','查看 →'):item('直连，无需代理','','查看 →');
- }
- if(ext)result.keepalive=item('本工具无法管理此连接','','查看 →');
- else if(configKnown&&typeof guideConfig.autostart_agent==='boolean')result.keepalive=guideConfig.autostart_agent?item(guideConfig.desired_running===false?'已设置自启；远控已手动停止':'已开启自动启动','ok','查看 →'):item('未开启自动启动','','去开启 →');
- return result;
+function setupModel(){
+ const g=currentWorkspace(), known=inventoryKnown&&relationsKnown;
+ const ids=g?.latest||[];
+ const granted=ids.filter(email=>{const q=quotaFor(email);return isMatchingQuota(q,email)&&!q.demo&&!q.auth_required;});
+ const local=!!rt.email&&localState(rt.email)==='正在使用';
+ const item=(title,done,detail,act,label)=>({title,done,detail,act,label});
+ return [
+ item('确认 GPT 账号',!!g,g?.label||'未选择','gpt','选择 GPT'),
+ item('在 GPT 中绑定 RDC',!!g&&ids.length>0,g?ids.length+' 个 RDC':'尚未核对','bind','绑定到 GPT'),
+ item('导入 RDC 账号信息',!!g&&ids.length>0,g?ids.length+' 个已导入':'尚未导入','import','从 GPT 导入'),
+ item('授权读取 RDC 额度与设备',ids.length>0&&granted.length===ids.length,ids.length?granted.length+'/'+ids.length+' 个已授权':'按需授权','quota','继续授权'),
+ item('连接本机远控',local,local?'在线':overviewKnown?'未连接':'检查中','local','连接本机')
+ ];
 }
-function renderGuide(){
- if($('guideModal').hidden)return;
- const model=guideModel();
- for(const k of GUIDE_KEYS){const v=model[k];pill('guideState-'+k,v.label,v.kind);txt('guideGo-'+k,v.action);}
+function renderSetup(){
+ const steps=setupModel();$('setupSteps').innerHTML=steps.map((v,i)=>'<div class="setup-row'+(v.done?' done':'')+'"><span class="step-mark" aria-label="'+(v.done?'已完成':'待完成')+'">'+(v.done?'✓':String(i+1))+'</span><strong>'+esc(v.title)+'</strong><span class="setup-detail">'+esc(v.detail)+'</span>'+(v.done?'':'<button class="small" data-setup="'+v.act+'">'+esc(v.label)+'</button>')+'</div>').join('');
+ const rows=currentWorkspace()?.latest||[];$('setupQuotaDetails').hidden=!rows.length;
+ $('setupQuotaList').innerHTML=rows.map(email=>{const q=quotaFor(email),ok=isMatchingQuota(q,email)&&!q.demo&&!q.auth_required;return '<div class="setup-account"><span>'+esc(email)+'</span>'+(ok?'<span class="state-ok">✓ 已授权</span>':'<button class="small" data-act="quota-login" data-email="'+esc(email)+'">授权读取</button>')+'</div>'}).join('');
 }
-function openGuide(){if(!$('authModal').hidden||!$('registerModal').hidden||!$('gptModal').hidden||!$('importModal').hidden||!$('opModal').hidden)return;$('guideModal').hidden=false;$('guideToggle').setAttribute('aria-expanded','true');renderGuide();$('guideClose').focus()}
+function renderGuide(){renderSetup()}
+function openGuide(){if(modalUnavailable())return;$('guideModal').hidden=false;$('guideToggle').setAttribute('aria-expanded','true');$('guideClose').focus()}
 function closeGuide(restore=true){$('guideModal').hidden=true;$('guideToggle').setAttribute('aria-expanded','false');if(restore)$('guideToggle').focus()}
-function focusGuideTarget(id,page){
- let target=$(id);if(!target||target.disabled)target=$('nav'+page);
- target.focus();if(target.scrollIntoView)target.scrollIntoView({block:'nearest',inline:'nearest'});
+function jumpSetup(action){
+ showPage('Overview');
+ if(action==='import'||action==='gpt'){openImport();return}
+ if(action==='bind'){openBinding();return}
+ if(action==='quota'){const g=currentWorkspace();if(g&&g.latest.length){$('setupQuotaDetails').open=true;$('setupQuotaDetails').scrollIntoView({block:'nearest'});}else openRegister();return}
+ if(action==='local'){if(rt.email&&!rt.running&&!runtimeExternal()){$('btnStart').focus();return}openLocalSwitch();return}
+ $('setupCard').scrollIntoView({block:'nearest'});
 }
-function jumpGuide(key){
- if(!GUIDE_KEYS.includes(key))return;
- const model=guideModel()[key];
- closeGuide(false);
- if(key==='account'||key==='device'){
-   // Do not change the active account. Clear filters to reveal the current row.
-   $('accountSearch').value='';$('accountFilter').value='all';
-   if(key==='device'&&rt.email)expandedAccounts.add(keyOf(rt.email));
-   showPage('Accounts');buildRows();
-   if(model.action==='去授权 →'||model.action==='去绑定 →')focusGuideTarget('connections','Accounts');
-   else focusGuideTarget('connections','Accounts');
- }else if(key==='connection'){showPage('Overview');focusGuideTarget(rt.running?'currentTitle':'btnStart','Overview')}
- else if(key==='quota'){
-   if(!rt.email){showPage('Accounts');focusGuideTarget('accountSearch','Accounts')}
-   else{showPage('Overview');focusGuideTarget(model.action==='去刷新 →'?'btnQuotaRefresh':model.action==='去授权 →'?'btnQuotaLogin':'quotaTitle','Overview')}
- }else{showPage('Settings');focusGuideTarget({keepalive:$('keepalive').disabled?'settingsKeepaliveTitle':'keepalive',proxy:'editProxy',update:'checkUpdate'}[key],'Settings')}
-}
-
 function message(text,type=''){const e=$('message');e.hidden=!text;e.textContent=text||'';e.className='banner '+type}
 function check(r){if(!r||r.ok===false||r.error)throw Error(r?.error||r?.message||'操作未完成，请查看诊断。');return r}
-function renderControls(){const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running, locked=busy||authPending; document.querySelectorAll('button.mutate').forEach(b=>b.disabled=locked);document.querySelectorAll('button[data-act=switch-account]').forEach(b=>b.disabled=locked||external);document.querySelectorAll('button[data-act=quota-login],button[data-act=quota-refresh],button[data-act=quota-forget]').forEach(b=>b.disabled=locked||quotaManualPending||quotaBatchPending);$('refreshAllQuota').disabled=locked||quotaManualPending||quotaBatchPending;$('btnQuotaRefresh').disabled=locked||quotaManualPending||quotaBatchPending;$('btnQuotaLogin').disabled=locked||quotaManualPending||quotaBatchPending;document.querySelectorAll('button[data-op=local-pick]').forEach(b=>b.disabled=locked||external);document.querySelectorAll('button[data-act=activate]').forEach(b=>b.disabled=locked||external);$('btnLogout').disabled=locked||external;document.querySelectorAll('button[data-act=revoke]').forEach(b=>b.disabled=locked||(external&&b.dataset.id===(rt.device_id||$('ovDeviceId').title||$('ovDeviceId').textContent)));$('btnStart').disabled=locked||!!rt.running||external;$('btnStop').disabled=locked||!rt.running||external;$('btnRestart').disabled=locked||!rt.running||external;$('keepalive').disabled=locked||!keepaliveSupported||external;$('closeAuth').disabled=busy;$('cancelAuth').disabled=busy;$('copyCurrent').disabled=!$('ovDeviceId').textContent||$('ovDeviceId').textContent==='—'; const note=$('accountNote');note.hidden=!external;note.textContent=external?'切换前，请在原 RDC 程序中停止当前连接。':'';txt('runHint',connectionHelp(rt));$('runHint').hidden=!connectionHelp(rt);$('homeDiagnostics').hidden=rt.running===true&&rt.official_state==='online'&&rt.proxy_ok!==false;$('deviceRefresh').disabled=locked||quotaBatchPending||quotaManualPending;$('openLocalSwitch').disabled=locked||external;renderGuide();}
+function renderControls(){const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running, locked=busy||authPending; document.querySelectorAll('button.mutate').forEach(b=>b.disabled=locked);document.querySelectorAll('button[data-act=switch-account]').forEach(b=>b.disabled=locked||external);document.querySelectorAll('button[data-act=quota-login],button[data-act=quota-refresh],button[data-act=quota-forget]').forEach(b=>b.disabled=locked||quotaManualPending||quotaBatchPending);$('refreshAllQuota').disabled=locked||quotaManualPending||quotaBatchPending;$('btnQuotaRefresh').disabled=locked||quotaManualPending||quotaBatchPending;$('btnQuotaLogin').disabled=locked||quotaManualPending||quotaBatchPending;document.querySelectorAll('button[data-op=local-pick]').forEach(b=>b.disabled=locked||external);document.querySelectorAll('button[data-act=activate]').forEach(b=>b.disabled=locked||external);$('btnLogout').disabled=locked||external;document.querySelectorAll('button[data-act=revoke]').forEach(b=>b.disabled=locked||(external&&b.dataset.id===(rt.device_id||$('ovDeviceId').title||$('ovDeviceId').textContent)));$('btnStart').hidden=!!rt.running;$('btnStop').hidden=!rt.running;$('btnStart').disabled=locked||!!rt.running||external;$('btnStop').disabled=locked||!rt.running||external;$('btnRestart').disabled=locked||!rt.running||external;$('keepalive').disabled=locked||!keepaliveSupported||external;$('closeAuth').disabled=busy;$('cancelAuth').disabled=busy;$('copyCurrent').disabled=!$('ovDeviceId').textContent||$('ovDeviceId').textContent==='—'; const note=$('accountNote');note.hidden=!external;note.textContent=external?'切换前，请在原 RDC 程序中停止当前连接。':'';txt('runHint',connectionHelp(rt));$('runHint').hidden=!connectionHelp(rt);$('homeDiagnostics').hidden=rt.running===true&&rt.official_state==='online'&&rt.proxy_ok!==false;$('addAccount').disabled=locked||quotaManualPending||quotaBatchPending;$('deviceRefresh').disabled=locked||quotaBatchPending||quotaManualPending;$('openLocalSwitch').disabled=locked||external;renderGuide();}
 async function mutate(label,fn,success,opts={}){if(busy||authPending)return null;busy=true;renderControls();message(label+'…','busy');try{const r=check(await fn());if(opts.refresh!==false)await refreshAll();message(typeof success==='function'?success(r):success||'操作已完成。','success');return r}catch(e){message(label+'失败：'+e.message,'error');return null}finally{busy=false;renderControls()}}
 function statusLabel(rt){
  const state=String(rt.state||rt.status||'').toLowerCase();
@@ -302,17 +339,12 @@ function countdown(q,now=Date.now()){
 }
 function quotaTone(q,pct){if(q.stale)return 'stale';return pct===0?'zero':pct<warningThreshold()?'low':'good'}
 function gptState(row){return row?.gpt_connection?.state||'unknown'}
-function gptLabel(row){
- const g=currentWorkspace();
- if(g){
-  
-  if(linkedLatest(row?.email))return '已关联：'+g.label;
-  if(linkedHistorical(row?.email))return '历史关联';
-  return '未发现关联';
- }
- const linked=workspaceRecords.filter(w=>w.latest?.some(e=>keyOf(e)===keyOf(row?.email)));if(linked.length)return linked.map(w=>w.label).join('、');if(gptState(row)==='verified_manual'&&!(row?.gpt_connection?.imports||[]).length)return '已手动关联';
- if(gptState(row)==='not_connected')return '未连接（手动）';
- return '未导入关联';
+function gptLabels(email){return workspaceRecords.filter(w=>w.latest?.some(e=>keyOf(e)===keyOf(email))).map(w=>w.label)}
+function gptLabel(row){const labels=gptLabels(row?.email);return labels.length?labels.join('、'):'—'}
+function localState(email){if(!overviewKnown)return '—';if(keyOf(email)!==keyOf(rt.email))return '未连接';const official=inventory.flatMap(d=>d.routes).find(r=>r.is_current_local&&keyOf(r.email)===keyOf(email));const label=official?.status==='online'&&rt.running?'在线':statusLabel(rt)[0];return label==='在线'?'正在使用':!rt.running||label==='离线'||label==='未连接'||label==='连接异常'||label==='已停止'?'未连接':'—'}
+function deviceSummary(email){const q=quotaFor(email),r=inventory.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&x.record_source==='official_list'));
+ if(!q?.device_status_fetched_at&&!r.length)return '—';
+ return r.length+' 台'+(r.length&&!q.stale?' / '+r.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&x.status==='online')).length+' 在线':'');
 }
 function tickCountdowns(){if(document.hidden)return;if(isMatchingQuota(quotaCurrent,rt.email))txt('qCountdown',countdown(quotaCurrent));document.querySelectorAll('.quota-countdown').forEach(el=>{const q=quotaFor(el.dataset.email);if(isMatchingQuota(q,el.dataset.email))el.textContent=countdown(q)})}
 function quotaFor(email){const row=accounts.find(a=>keyOf(a.email)===keyOf(email));return keyOf(rt.email)===keyOf(email)&&isMatchingQuota(quotaCurrent,email)?quotaCurrent:row?.quota||{};}
@@ -325,7 +357,7 @@ const inventoryById=id=>inventory.find(d=>d.id===id);
 const runtimeExternal=()=>rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running;
 function routeIssue(r){
  if(!r.email)return '该设备记录尚未关联 RDC 账号';
- if(!currentWorkspace())return '选择 GPT 账号后检查连接';
+ if(!currentWorkspace())return '选择 GPT 账号后在 GPT 中核验';
  if(!linkedLatest(r.email))return '请重新导入 GPT 关联';
  if(r.status==='offline')return '设备离线，请在目标电脑启动远控';
  if(r.status!=='online')return '刷新设备状态';
@@ -336,9 +368,13 @@ function routeIssue(r){
 const onlineLabel=s=>s==='online'?invBadge('在线','ok'):s==='offline'?invBadge('离线','bad'):invBadge('状态未知','warn');
 const routeQuota=r=>r.quota_percent===null||r.quota_percent===undefined?'尚未查询':r.quota_percent+'% 剩余'+(r.quota_state==='historical'?' · 上次更新':'');
 function renderWorkspacePicker(){
- if(workspaceScope&&!workspaceRecords.some(g=>g.label===workspaceScope)){workspaceScope='';if($('accountFilter').value==='gpt')$('accountFilter').value='all';if($('deviceScope').value==='linked')$('deviceScope').value='all'}
- const picker=$('workspaceSelect');picker.innerHTML='<option value="">全部账号</option>'+workspaceRecords.map(x=>'<option value="'+esc(x.label)+'">'+esc(x.label)+'</option>').join('');
- picker.value=workspaceScope;picker.title=workspaceScope||'全部账号';
+ if(workspaceScope&&!workspaceRecords.some(g=>g.label===workspaceScope))workspaceScope='';if(!workspaceScope&&workspaceRecords.length===1)workspaceScope=workspaceRecords[0].label;
+ const options=workspaceRecords.map(x=>'<option value="'+esc(x.label)+'">'+esc(x.label)+'</option>').join('');
+ for(const id of ['workspaceSelect','accountGpt','deviceGpt']){
+  const picker=$(id),old=id==='workspaceSelect'?workspaceScope:picker.value;
+  picker.innerHTML='<option value="">'+(id==='workspaceSelect'?'选择 GPT':'全部 GPT')+'</option>'+options;
+  picker.value=workspaceRecords.some(g=>g.label===old)?old:'';
+ }
 }
 function invCard(d,mini=false){
  const eligible=d.routes.filter(r=>linkedLatest(r.email)),usable=d.routes.filter(r=>!routeIssue(r));
@@ -347,40 +383,41 @@ function invCard(d,mini=false){
  return '<button class="inventory-card '+(!mini&&d.id===selectedInventory?'selected':'')+'" data-inv="'+esc(d.id)+'"><div class="row"><h3>'+esc(d.name)+(d.is_current_local?' · 本机当前':'')+'</h3>'+onlineLabel(d.status)+'</div><div class="helper device-identity" title="'+esc(primaryId)+'">'+(d.confirmed_group?'已分组 · '+accountCount+' 个 RDC 账号':'设备 ID '+esc(shortDeviceId(primaryId)))+'</div><div class="row" style="margin-top:7px">'+invBadge(d.routes.length+' 条授权记录')+(scope?invBadge(scope,eligible.length?'ok':''):'')+(d.confirmed_group?invBadge('已合并展示','active'):'')+'</div><p class="helper">'+(usable.length?usable.length+' 个账号可尝试连接':currentWorkspace()?'查看连接详情':'')+'</p></button>';
 }
 function renderConsole(){
- const g=currentWorkspace(), remote=inventory.filter(d=>!d.is_current_local), linked=remote.filter(d=>d.routes.some(r=>linkedLatest(r.email))), shown=g?linked:remote;
- txt('gptScopeBadge',g?'上次导入已保存':'尚未选择');
- $('gptSummary').innerHTML=g?'<p class="status-title wrap">'+esc(g.label)+'</p><div class="stat-grid"><div class="stat-cell"><b>'+g.latest.length+'</b><p>已导入 RDC 账号</p></div><div class="stat-cell"><b>'+linked.length+'</b><p>其他关联记录</p></div><div class="stat-cell"><b>'+linked.filter(d=>d.routes.some(r=>!routeIssue(r))).length+'</b><p>可尝试远控</p></div></div><p class="helper">最近导入：'+esc(timeShort(g.checked_at))+' · </p>':'<p class="status-title">选择 GPT 账号</p><p class="helper">导入或选择 GPT 账号，查看关联设备。</p><div class="stat-grid"><div class="stat-cell"><b>'+workspaceRecords.length+'</b><p>GPT 记录</p></div><div class="stat-cell"><b>'+accounts.length+'</b><p>RDC 账号</p></div><div class="stat-cell"><b>'+remote.length+'</b><p>远程设备记录</p></div></div>';
- $('homeDeviceList').innerHTML=shown.slice(0,4).map(d=>invCard(d,true)).join('')||'<div class="empty">暂无相应远程设备。请先授权读取对应 RDC 账号并刷新官方列表。</div>';
- txt('homeInventoryHint',!inventoryKnown?'':shown.length>4?'另有 '+(shown.length-4)+' 台设备记录，前往设备中心查看。':'');
+ const g=currentWorkspace(),remote=inventory.filter(d=>!d.is_current_local);
+ $('gptScopeBadge').hidden=true;
+ $('gptSummary').innerHTML=workspaceRecords.length?workspaceRecords.map(w=>'<button class="summary-link" data-gpt-view="'+esc(w.label)+'"><strong>'+esc(w.label)+'</strong><span>'+w.latest.length+' 个 RDC</span></button>').join(''):'<p class="helper">尚未导入 GPT 关联</p>';
+ $('homeDeviceList').innerHTML=remote.slice(0,4).map(d=>invCard(d,true)).join('')||'<div class="empty">尚无远程设备记录</div>';
+ txt('homeInventoryHint',remote.length>4?'另有 '+(remote.length-4)+' 台设备':'');
  const external=runtimeExternal();$('openLocalSwitch').disabled=busy||authPending||external;
- txt('localSwitchHint',external?'请在原 RDC 程序中停止连接后再切换。':'');$('localSwitchHint').hidden=!external;
+ txt('localSwitchHint',external?'请先停止当前 RDC 客户端，再切换。':'');$('localSwitchHint').hidden=!external;
+ renderSetup();
 }
 function renderDeviceCenter(){
- const q=keyOf($('deviceSearch').value),scope=$('deviceScope').value||'all',st=$('deviceState').value||'all';
- const rows=inventory.filter(d=>(!q||keyOf(d.name).includes(q)||d.routes.some(r=>(keyOf(r.email).includes(q)||keyOf(r.device_id).includes(q))))&&(scope==='all'||scope==='linked'&&d.routes.some(r=>linkedLatest(r.email))||scope==='local'&&d.is_current_local||scope==='remote'&&!d.is_current_local)&&(st==='all'||st===d.status));
+ const q=keyOf($('deviceSearch').value),scope=$('deviceScope').value||'all',st=$('deviceState').value||'all',wg=$('deviceGpt').value;
+ const rows=inventory.filter(d=>(!q||keyOf(d.name).includes(q)||d.routes.some(r=>(keyOf(r.email).includes(q)||keyOf(r.device_id).includes(q))))&&(scope==='all'||scope==='linked'&&d.routes.some(r=>linkedLatest(r.email))||scope==='local'&&d.is_current_local||scope==='remote'&&!d.is_current_local)&&(st==='all'||st===d.status)&&(!wg||d.routes.some(r=>workspaceRecords.find(w=>w.label===wg)?.latest?.some(e=>keyOf(e)===keyOf(r.email)))));
  if(!rows.some(d=>d.id===selectedInventory))selectedInventory=rows[0]?.id||'';
- $('deviceInventoryList').innerHTML=rows.map(d=>invCard(d)).join('')||'<div class="empty">没有匹配设备；未取得官方列表时请刷新或授权额度查询。</div>';
+ $('deviceInventoryList').innerHTML=rows.map(d=>invCard(d)).join('')||'<div class="empty">没有匹配设备；未取得官方列表时请刷新或授权读取额度与设备。</div>';
  txt('inventoryHint',!inventoryKnown?'':'显示 '+rows.length+' / '+inventory.length+' 台设备');
  const d=inventoryById(selectedInventory);
  if(!d){$('deviceInventoryDetail').innerHTML='<h2>选择一台电脑</h2><p class="helper">查看通过哪个 RDC 账号接入、是否在线及额度。</p>';return}
  $('deviceInventoryDetail').innerHTML='<div class="section-head"><div><h2 class="wrap">'+esc(d.name)+'</h2><p class="helper">'+(d.is_current_local?'含本机记录':'其他设备')+'</p></div>'+onlineLabel(d.status)+'</div><p class="helper">'+(d.confirmed_group?'':'')+'</p><div class="row" style="margin-top:10px"><button class="small" data-op="group" data-id="'+esc(d.id)+'">合并同一台设备</button>'+(d.confirmed_group?'<button class="small" data-op="ungroup" data-id="'+esc(d.id)+'">拆分设备</button>':'')+'</div>'+
  d.routes.map(r=>{
   const issue=routeIssue(r),label=currentWorkspace()?.label||'尚未选择 GPT',isLinked=linkedLatest(r.email);
-  return '<div class="inventory-route '+(!issue?'route-ready':'')+'"><div class="row between"><strong class="wrap">'+esc(r.email||'未关联 RDC 账号')+'</strong><span class="helper" title="'+esc(r.device_id)+'">ID '+esc(shortDeviceId(r.device_id))+'</span>'+(currentWorkspace()?(isLinked?invBadge('已关联','ok'):linkedHistorical(r.email)?invBadge('历史关联','warn'):invBadge('未发现关联','warn')):'')+'</div><div class="row between">'+onlineLabel(r.status)+'<span class="helper">RDC 额度：'+esc(routeQuota(r))+'</span></div><p class="helper" style="margin-top:5px">'+(r.status_fetched_at?'官方设备查询 '+esc(timeShort(r.status_fetched_at)):'没有最新官方设备查询')+(r.last_seen?' · 上次在线：'+esc(timeShort(r.last_seen)):'')+'</p><p class="helper wrap" style="margin-top:5px">'+(issue?esc(issue):'可尝试连接')+'</p><div class="actions"><button class="small '+(!issue?'primary':'')+'" '+(!r.email?'disabled':'')+' data-op="'+(!issue?'command':'verify-route')+'" data-route="'+esc(r.key)+'" data-id="'+esc(d.id)+'">'+(!issue?'复制远控指令':'检查连接')+'</button>'+(r.local_credential&&!r.is_current_local?'<button class="small mutate" data-op="local-pick" data-route="'+esc(r.key)+'" '+(runtimeExternal()?'disabled':'')+'>切换到本机</button>':'')+'<button class="small" data-op="filter-account" data-email="'+esc(r.email)+'">查看额度</button>'+(!r.is_current_local?'<button class="small danger" data-record-kind="device" data-record-key="'+esc(r.key)+'">移除记录</button>':'')+'</div><details><summary>授权记录详情</summary><p>官方设备号：'+esc(r.device_id)+'</p><p>来源：'+(r.record_source==='official_list'?'RDC 官方设备列表':'本机保存的授权记录')+'；'+(r.local_credential?'本机已授权':'无本机授权')+(r.app_version?' · 客户端 '+esc(r.app_version):'')+'</p></details></div>';
+  return '<div class="inventory-route '+(!issue?'route-ready':'')+'"><div class="row between"><strong class="wrap">'+esc(r.email||'未关联 RDC 账号')+'</strong><span class="helper" title="'+esc(r.device_id)+'">ID '+esc(shortDeviceId(r.device_id))+'</span>'+(currentWorkspace()?(isLinked?invBadge('已关联','ok'):linkedHistorical(r.email)?invBadge('历史关联','warn'):invBadge('未发现关联','warn')):'')+'</div><div class="row between">'+onlineLabel(r.status)+'<span class="helper">RDC 额度：'+esc(routeQuota(r))+'</span></div><p class="helper" style="margin-top:5px">'+(r.status_fetched_at?'官方设备查询 '+esc(timeShort(r.status_fetched_at)):'没有最新官方设备查询')+(r.last_seen?' · 上次在线：'+esc(timeShort(r.last_seen)):'')+'</p><p class="helper wrap" style="margin-top:5px">'+(issue?esc(issue):'可尝试连接')+'</p><div class="actions"><button class="small '+(!issue?'primary':'')+'" '+(!r.email?'disabled':'')+' data-op="'+(!issue?'command':'verify-route')+'" data-route="'+esc(r.key)+'" data-id="'+esc(d.id)+'">'+(!issue?'复制连接指令':'在 GPT 中核验')+'</button>'+(r.local_credential&&!r.is_current_local?'<button class="small mutate" data-op="local-pick" data-route="'+esc(r.key)+'" '+(runtimeExternal()?'disabled':'')+'>切换到本机</button>':'')+'<button class="small" data-op="filter-account" data-email="'+esc(r.email)+'">查看额度</button>'+(!r.is_current_local?'<button class="small danger" data-record-kind="device" data-record-key="'+esc(r.key)+'">移除记录</button>':'')+'</div><details><summary>授权记录详情</summary><p>官方设备号：'+esc(r.device_id)+'</p><p>来源：'+(r.record_source==='official_list'?'RDC 官方设备列表':'本机保存的授权记录')+'；'+(r.local_credential?'本机已授权':'无本机授权')+(r.app_version?' · 客户端 '+esc(r.app_version):'')+'</p></details></div>';
  }).join('')+'<p class="checking-info" style="margin-top:12px"></p>';
 }
 function renderRelationsPage(){
  $('workspaceCards').innerHTML=workspaceRecords.map(g=>'<button class="workspace-card '+(g.label===workspaceScope?'active':'')+'" data-workspace="'+esc(g.label)+'"><strong>'+esc(g.label)+'</strong><span class="helper">'+g.latest.length+' 个关联账号 · '+esc(timeShort(g.checked_at))+'</span></button>').join('')||'<p class="helper">暂无 GPT 关联记录。</p>';
  const g=currentWorkspace();
- if(!g){$('workspaceDetail').innerHTML='<h2>选择 GPT 连接记录</h2><p class="helper">这里会展示该工作区本次导入的 RDC 邮箱、额度以及能识别的授权设备。</p><div class="checking-info" style="margin-top:12px">点击「导入关联账号」添加。</div>';return}
+ if(!g){$('workspaceDetail').innerHTML='<h2>选择 GPT 连接记录</h2><p class="helper">这里会展示该工作区本次导入的 RDC 邮箱、额度以及能识别的授权设备。</p><div class="checking-info" style="margin-top:12px">点击「从 GPT 导入 RDC 账号信息」。</div>';return}
  const oneRow=(email,historical)=>{
   const q=quotaFor(email),pct=quotaPercent(q,email),refs=inventory.filter(d=>d.routes.some(r=>keyOf(r.email)===keyOf(email)));
   return '<div class="relation-row"><div><strong class="wrap">'+esc(email)+'</strong><div>'+invBadge(historical?'历史关联':'已关联',historical?'warn':'ok')+'</div></div><div><strong>'+esc(pct===null?'尚未查询':pct+'% 剩余')+'</strong>'+(q.stale?'<p class="helper">历史额度</p>':'')+'</div><div class="row">'+refs.map(d=>'<button class="small" data-inv="'+esc(d.id)+'">'+esc(d.name)+'</button>').join('')+(refs.length?'':'<span class="helper">暂无设备</span>')+'<button class="small danger" data-record-kind="relation" data-record-key="'+esc(email)+'" data-record-workspace="'+esc(g.label)+'">移除关联</button></div></div>';
  };
- $('workspaceDetail').innerHTML='<div class="section-head"><div><h2 class="wrap">'+esc(g.label)+'</h2><p class="helper">最近导入 '+esc(timeShort(g.checked_at))+'</p></div>'+invBadge(g.latest.length+' 个关联账号','ok')+'<button class="small danger" data-record-kind="workspace" data-record-key="'+esc(g.label)+'">移除 GPT 记录</button></div><div class="relation-row relation-head"><span>RDC 账号</span><span>独立额度</span><span>设备记录</span></div>'+g.latest.map(e=>oneRow(e,false)).join('')+(g.historical.length?'<details style="margin-top:12px"><summary>历史关联 '+g.historical.length+' 个</summary>'+g.historical.map(e=>oneRow(e,true)).join('')+'</details>':'')+'<p class="checking-info" style="margin-top:12px"></p>';
+ $('workspaceDetail').innerHTML='<div class="section-head"><div><h2 class="wrap">'+esc(g.label)+'</h2><p class="helper">最近导入 '+esc(timeShort(g.checked_at))+'</p></div>'+invBadge(g.latest.length+' 个关联账号','ok')+'<button class="small" data-op="bind-gpt">绑定 RDC</button><button class="small" data-op="reimport-gpt">更新关联</button><button class="small danger" data-record-kind="workspace" data-record-key="'+esc(g.label)+'">移除 GPT 记录</button></div><div class="relation-row relation-head"><span>RDC 账号</span><span>独立额度</span><span>设备记录</span></div>'+g.latest.map(e=>oneRow(e,false)).join('')+(g.historical.length?'<details style="margin-top:12px"><summary>历史关联 '+g.historical.length+' 个</summary>'+g.historical.map(e=>oneRow(e,true)).join('')+'</details>':'')+'<p class="checking-info" style="margin-top:12px"></p>';
 }
 function renderDeviceWorkspace(){renderWorkspacePicker();renderConsole();renderDeviceCenter();renderRelationsPage()}
-function selectWorkspace(label){const next=workspaceRecords.some(g=>g.label===label)?label:'';workspaceScope=next;if(next){$('accountFilter').value='gpt';$('deviceScope').value='linked'}else{if($('accountFilter').value==='gpt')$('accountFilter').value='all';if($('deviceScope').value==='linked')$('deviceScope').value='all'}renderDeviceWorkspace();buildRows()}
+function selectWorkspace(label){workspaceScope=workspaceRecords.some(g=>g.label===label)?label:'';renderDeviceWorkspace();buildRows()}
 function selectInventory(id){
  selectedInventory=id;$('deviceSearch').value='';$('deviceScope').value='all';$('deviceState').value='all';showPage('Devices');renderDeviceCenter();
 }
@@ -433,15 +470,24 @@ function routePrompt(d,r,verify){
  return '请在 '+target+' 的 ChatGPT 工作区内，明确选择已授权的 Remote Desktop Commander 账号 '+r.email+'。目标电脑：'+d.name+'，官方设备编号 '+r.device_id+'。先使用只读方式核对账号、设备在线状态及访问权限。'+(verify?'只做核验，不执行设备操作、不修改配置。':'核验无误后等待我的具体操作指令。')+'不要切换其他账号，不要输出登录凭证。';
 }
 function openRoute(d,r,verify){
+ const labels=gptLabels(r.email);
+ if(!currentWorkspace()||!linkedLatest(r.email)){
+  if(labels.length===1){selectWorkspace(labels[0]);}
+  else if(labels.length>1){
+   if(openOp('选择用于远控的 GPT',labels.map((g,i)=>'<button class="summary-link" data-route-gpt="'+i+'">'+esc(g)+'</button>').join(''))){
+    document.querySelectorAll('[data-route-gpt]').forEach(b=>b.onclick=()=>{const name=labels[Number(b.dataset.routeGpt)];closeOp();selectWorkspace(name);openRoute(d,r,verify)});
+   }return;
+  }else {openBinding(r.email);return}
+ }
  const p=routePrompt(d,r,verify);
- if(!openOp(verify?'核验 GPT 与指定设备':'复制远控指令','<div class="route-chain"><span class="route-node">'+esc(currentWorkspace()?.label||'尚未选择 GPT')+'</span> → <span class="route-node">'+esc(r.email)+'</span> → <span class="route-node">'+esc(d.name)+'</span></div><textarea id="routePrompt" readonly style="width:100%;min-height:120px;padding:9px;resize:vertical;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:8px">'+esc(p)+'</textarea><p class="checking-info">请在目标 GPT 登录账号下粘贴该指令。复制或打开 GPT 不会执行任何远程命令。</p>','<button id="opDismiss">关闭</button><button id="copyRoute" class="primary">复制指令</button><button id="openTargetGpt">打开 GPT 网站</button>'))return;
+ if(!openOp(verify?'核验 GPT 与指定设备':'复制远控指令','<div class="route-chain"><span class="route-node">'+esc(currentWorkspace()?.label||'尚未选择 GPT')+'</span> → <span class="route-node">'+esc(r.email)+'</span> → <span class="route-node">'+esc(d.name)+'</span></div><textarea id="routePrompt" readonly style="width:100%;min-height:120px;padding:9px;resize:vertical;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:8px">'+esc(p)+'</textarea><p class="checking-info">请在目标 GPT 登录账号下粘贴该指令。复制或打开 GPT 不会执行任何远程命令。</p>','<button id="opDismiss">关闭</button><button id="copyRoute" class="primary">复制指令</button><button id="openTargetGpt">打开 GPT 的 RDC 详情</button>'))return;
  $('copyRoute').onclick=()=>copyText(p,'已复制指定账号与设备的指令，尚未执行远程命令。');
  $('openTargetGpt').onclick=async()=>{try{check(await api().open_gpt_page())}catch(e){message(e.message,'error')}};
 }
 
 function renderSummary(){txt('sumAccounts',accounts.length);txt('sumDevices',inventory.length);txt('sumQuota',accounts.filter(a=>isMatchingQuota(a.quota,a.email)&&!a.quota.stale&&!a.quota.demo).length+' / '+accounts.length)}
 
-function renderQuota(q,local){quotaCurrent=q||{};const current=rt.email||'',owner=q.account_email||q.email||q.account||'',match=!!current&&typeof owner==='string'&&owner.toLowerCase()===current.toLowerCase(),valid=!!q.official_ok&&match,remaining=q.remaining_percent??q.remaining_pct??null,used=q.used_percent??q.usage_pct??q.pct??null,pct=remaining!==null?remaining:used!==null?used:NaN;let visible=valid&&typeof pct==='number'&&Number.isFinite(pct)&&pct>=0&&pct<=100;txt('qPct',visible?Math.max(0,Math.min(100,pct)).toFixed(pct%1?1:0)+'% '+(remaining!==null?'剩余':'已使用'):'—');pill('qState',valid?(q.demo?'演示数据':q.stale?'待刷新':''):(q.official_ok&&!match?'需刷新额度':q.auth_required?'需额度授权':'未查询'),valid&&!q.stale&&!q.demo?'ok':'warn');$('qBar').style.width=visible?Math.max(0,Math.min(100,pct))+'%':'0%';if(visible)$('qMeter').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));else $('qMeter').removeAttribute('aria-valuenow');txt('qAccount',valid?owner:current||'—');txt('qPlan',valid?[q.plan,resetLabel(q)].filter(v=>v&&v!=='—').join(' / '):'—');txt('qFetched',valid?timeShort(q.fetched_at||q.updated_at):'—');$('qState').hidden=valid&&!q.stale&&!q.demo;txt('qCountdown',valid?countdown(q):'—');txt('qTimeShort','');$('qMeter').className='meter '+(visible?quotaTone(q,pct):'');const alert=$('qAlert');const low=visible&&!q.demo&&!q.stale&&remaining!==null&&pct<warningThreshold();alert.hidden=!low;alert.className='quota-alert '+(pct===0?'zero':'');alert.textContent=pct===0?'本月额度已耗尽 · 等待重置或管理订阅。':'当前额度低于 '+warningThreshold()+'%。可查看已授权的账号及连接状态。';txt('qDetail',q.official_ok&&!match?'请刷新当前账号额度。':q.demo?'演示数据':q.auth_required?'请授权额度查询。':q.stale?'请刷新额度。':'');const days=Object.values(local.by_day||{}).map(Number).filter(Number.isFinite);const count=local.seven_day_count??local.recent_count??(days.length?days.reduce((a,b)=>a+b,0):null);txt('qLocal',count);txt('qLocalDetail','仅统计本机日志。');$('btnQuotaLogin').hidden=valid&&!q.auth_required;$('btnQuotaLogin').textContent=valid?'重新授权额度查询':'授权额度查询';}
+function renderQuota(q,local){quotaCurrent=q||{};const current=rt.email||'',owner=q.account_email||q.email||q.account||'',match=!!current&&typeof owner==='string'&&owner.toLowerCase()===current.toLowerCase(),valid=!!q.official_ok&&match,remaining=q.remaining_percent??q.remaining_pct??null,used=q.used_percent??q.usage_pct??q.pct??null,pct=remaining!==null?remaining:used!==null?used:NaN;let visible=valid&&typeof pct==='number'&&Number.isFinite(pct)&&pct>=0&&pct<=100;txt('qPct',visible?Math.max(0,Math.min(100,pct)).toFixed(pct%1?1:0)+'% '+(remaining!==null?'剩余':'已使用'):'—');pill('qState',valid?(q.demo?'演示数据':q.stale?'待刷新':''):(q.official_ok&&!match?'需刷新额度':q.auth_required?'未授权读取':'未查询'),valid&&!q.stale&&!q.demo?'ok':'warn');$('qBar').style.width=visible?Math.max(0,Math.min(100,pct))+'%':'0%';if(visible)$('qMeter').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));else $('qMeter').removeAttribute('aria-valuenow');txt('qAccount',valid?owner:current||'—');txt('qPlan',valid?[q.plan,resetLabel(q)].filter(v=>v&&v!=='—').join(' / '):'—');txt('qFetched',valid?timeShort(q.fetched_at||q.updated_at):'—');$('qState').hidden=valid&&!q.stale&&!q.demo;txt('qCountdown',valid?countdown(q):'—');txt('qTimeShort','');$('qMeter').className='meter '+(visible?quotaTone(q,pct):'');const alert=$('qAlert');const low=visible&&!q.demo&&!q.stale&&remaining!==null&&pct<warningThreshold();alert.hidden=!low;alert.className='quota-alert '+(pct===0?'zero':'');alert.textContent=pct===0?'本月额度已耗尽 · 等待重置或管理订阅。':'当前额度低于 '+warningThreshold()+'%。可查看已授权的账号及连接状态。';txt('qDetail',q.official_ok&&!match?'请刷新当前账号额度。':q.demo?'演示数据':q.auth_required?'请授权读取额度与设备。':q.stale?'请刷新额度。':'');const days=Object.values(local.by_day||{}).map(Number).filter(Number.isFinite);const count=local.seven_day_count??local.recent_count??(days.length?days.reduce((a,b)=>a+b,0):null);txt('qLocal',count);txt('qLocalDetail','仅统计本机日志。');$('btnQuotaLogin').hidden=valid&&!q.auth_required;$('btnQuotaLogin').textContent=valid?'重新授权读取额度与设备':'授权读取额度与设备';}
 async function refreshOverview(){if(overviewLoading)return;overviewLoading=true;try{const d=await api().get_overview();if(!d||d.error)throw Error(d?.error||'无响应');runtimeRender(d)}catch(e){overviewKnown=false;renderGuide();if(!busy)message('连接状态读取失败：'+e.message,'error')}finally{overviewLoading=false}}
 function deviceRow(v){
  const id=v.device_id||'',active=!!v.is_active,authorized=v.status==='authorized',token=v.token_text||'';
@@ -458,46 +504,43 @@ function buildRows(){
  $('accountViewList').setAttribute('aria-pressed',String(accountView==='list'));
  $('accountViewCards').setAttribute('aria-pressed',String(accountView==='cards'));
  const byKey=new Map();
- for(const a of accounts){if(a.email)byKey.set(keyOf(a.email),{...a,devices:[]})}
+ for(const a of accounts)if(a.email)byKey.set(keyOf(a.email),{...a,devices:[]});
  for(const d of devices){const k=keyOf(d.email);if(!byKey.has(k))byKey.set(k,{email:d.email||'',devices:[],quota:{}});byKey.get(k).devices.push(d)}
- const query=keyOf($('accountSearch').value),filter=$('accountFilter').value||'all',sort=$('accountSort').value||'current';
- let groups=[...byKey.values()];
- const total=groups.length;
+ const query=keyOf($('accountSearch').value),filter=$('accountFilter').value||'all',sort=$('accountSort').value||'current',local=$('localFilter').value||'all',scope=$('accountGpt').value;
+ let groups=[...byKey.values()];const total=groups.length;
  groups=groups.filter(a=>{
-   const current=keyOf(a.email)===keyOf(rt.email)&&!!a.email,q=quotaFor(a.email),valid=quotaPercent(q,a.email)!==null;
-   if(query&&!keyOf(a.email).includes(query)&&!a.devices.some(d=>keyOf(d.name).includes(query)||keyOf(d.device_id).includes(query)))return false;
-   if(filter==='current')return current;
-   if(filter==='verified')return valid&&!q.stale;
-   if(filter==='attention')return !valid||!!q.stale||!!q.auth_required;
-   if(filter==='unbound')return !a.devices.some(d=>d.status==='authorized');
-   if(filter==='low')return valid&&!q.stale&&quotaPercent(q,a.email)<warningThreshold();
-   if(filter==='gpt')return linkedLatest(a.email);
-   return true;
+  const email=a.email||'',current=keyOf(email)===keyOf(rt.email)&&!!email,q=quotaFor(email),valid=quotaPercent(q,email)!==null;
+  if(query&&!keyOf(email).includes(query)&&!a.devices.some(d=>keyOf(d.name).includes(query)||keyOf(d.device_id).includes(query))&&!inventory.some(d=>keyOf(d.name).includes(query)&&d.routes.some(r=>keyOf(r.email)===keyOf(email))))return false;
+  if(local==='current'&&localState(email)!=='正在使用'||local==='other'&&localState(email)!=='未连接')return false;
+  if(scope&&!workspaceRecords.find(g=>g.label===scope)?.latest.some(e=>keyOf(e)===keyOf(email)))return false;
+  if(filter==='verified')return valid&&!q.stale;
+  if(filter==='attention')return !valid||!!q.stale||!!q.auth_required;
+  if(filter==='low')return valid&&!q.stale&&quotaPercent(q,email)<warningThreshold();
+  return true;
  }).sort((a,b)=>{
   const qa=quotaFor(a.email),qb=quotaFor(b.email),pa=qa.stale?null:quotaPercent(qa,a.email),pb=qb.stale?null:quotaPercent(qb,b.email);
   if(sort==='quota'&&(pa!==null||pb!==null)){const d=(pb??-1)-(pa??-1);if(d)return d;}
   if(sort==='reset'){const ta=resetTime(qa),tb=resetTime(qb);if(ta!==tb)return (ta??Infinity)-(tb??Infinity)}
   return (sort==='current'?Number(keyOf(b.email)===keyOf(rt.email))-Number(keyOf(a.email)===keyOf(rt.email)):0)||keyOf(a.email).localeCompare(keyOf(b.email));
  });
- displayedAccounts=groups.map(a=>a.email).filter(Boolean);const rows=groups.map(a=>{
-   const email=a.email||'',id=keyOf(email),current=!!email&&id===keyOf(rt.email),q=quotaFor(email),pct=quotaPercent(q,email),valid=pct!==null,opened=expandedAccounts.has(id),bound=a.devices.filter(d=>d.status==='authorized');
-   const state=valid?(q.demo?(q.stale?'上次演示额度':'演示额度'):q.stale?'待刷新':'已更新'):(q.auth_required?'需额度授权':'未查询');
-   const quotaClass=valid?(q.demo||q.stale?'warn':'ok'):'warn';
-   const tone=valid?quotaTone(q,pct):'',meter=valid?'<div class="meter '+tone+'" role="progressbar" aria-label="官方剩余额度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>':'<div class="meter"></div>';
-   const qbutton=email?(q.auth_required?'<button class="small mutate" data-act="quota-login" data-email="'+esc(email)+'">'+(valid?'重新授权额度查询':'授权额度查询')+'</button>':!valid?'<button class="small mutate" data-act="quota-login" data-email="'+esc(email)+'">授权额度查询</button><button class="small mutate" data-act="quota-refresh" data-email="'+esc(email)+'">↻</button>':'<button class="small mutate" data-act="quota-refresh" data-email="'+esc(email)+'">↻ 刷新</button>'):'';
-   const revoke=valid||q.auth_required?'<button class="small mutate" data-act="quota-forget" data-email="'+esc(email)+'">解除额度读取授权</button>':'';
-   const extra=(!bound.length&&email&&!current&&!a.external_current)?'<button class="small danger mutate" data-act="del-account" data-email="'+esc(email)+'">永久删除本地账号</button>':'';
-   const eligible=bound.filter(d=>['valid','expiring'].includes(d.token_state));
-   const gpt=a.gpt_connection||{},gptCls=linkedLatest(a.email)?'ok':gpt.state==='not_connected'?'warn':'';
-   const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running;
-   const switchBtn=email&&!current?'<button class="primary small mutate" data-act="switch-account" data-email="'+esc(email)+'" '+(external?'disabled title="请先在原 RDC 程序中停止连接"':'')+'>切换到本机</button>':'';
-   const officialCount=inventory.filter(d=>d.routes.some(r=>keyOf(r.email)===id&&r.record_source==='official_list')).length;
-   const officialLabel=officialCount?officialCount+' 台设备':'暂无设备';const localState=bound.length&&bound.every(d=>d.token_state==='expired')?'授权过期':'';
-   const action=valid?((tone==='zero'?'已用完':tone==='low'?'额度偏低':state)):'—';
-   return '<article class="account-row '+(current?'is-current':'')+'"><div class="account-main"><div><div class="row"><span class="account-name">'+esc(email||'尚未关联 RDC 账号')+'</span>'+(current?'<span class="pill active">当前账号</span>':'')+'</div><p class="muted">'+esc(current?'本机':'')+'</p><p class="helper">'+esc(officialLabel)+'</p></div><div class="quota-block"><div class="quota-head"><div class="quota-value '+tone+'">'+(valid?pct.toFixed(pct%1?1:0)+'% 剩余':'—')+'</div><span class="pill '+quotaClass+'">' +esc(valid?(q.demo?state:q.stale?state:action==='已更新'?'':action):state)+'</span></div>'+meter+'<div class="quota-meta"><strong class="quota-countdown" data-email="'+esc(email)+'" title="'+esc(resetLabel(q))+'">'+esc(valid?countdown(q):'—')+'</strong><span>'+esc(valid?timeShort(q.fetched_at):q.auth_required?'需授权':'—')+'</span></div></div><div class="account-status">'+(localState?invBadge(localState,'warn'):'')+'<div class="gpt-record"><button class="small" title="查看此 RDC 账号在哪个 GPT 的连接列表中及上次核对时间" data-act="gpt-record" data-email="'+esc(email)+'" '+(!email?'disabled':'')+'><span class="pill '+gptCls+'">'+esc(gptLabel(a))+'</span></button></div>'+'</div><div class="account-buttons">'+switchBtn+qbutton+(email?'<button class="small" data-op="filter-device" data-email="'+esc(email)+'">查看关联设备</button>':'')+'<button class="small" data-act="toggle-devices" data-email="'+esc(email)+'" aria-expanded="'+opened+'">'+(opened?'收起更多操作 ▴':'更多操作 ▾')+'</button></div></div><div class="account-devices" '+(opened?'':'hidden')+'>'+(a.devices.map(deviceRow).join('')||'<p class="account-empty-note">暂无设备'+'</p>')+'<div class="row">'+extra+(email?revoke:'')+(email?'<button class="small" data-act="manual-gpt" data-email="'+esc(email)+'">手动编辑关联</button>':'')+(email&&!current?'<button class="small danger" data-record-kind="account" data-record-key="'+esc(email)+'">移除账号</button>':'')+'</div></div></article>';
+ displayedAccounts=groups.map(a=>a.email).filter(Boolean);
+ const rows=groups.map(a=>{
+  const email=a.email||'',id=keyOf(email),current=!!email&&id===keyOf(rt.email),q=quotaFor(email),pct=quotaPercent(q,email),valid=pct!==null,opened=expandedAccounts.has(id),bound=a.devices.filter(d=>d.status==='authorized');
+  const state=valid?(q.demo?'演示额度':q.stale?'上次额度':''):(q.auth_required?'未授权读取':'未查询');
+  const tone=valid?quotaTone(q,pct):'',meter=valid?'<div class="meter '+tone+'" role="progressbar" aria-label="剩余额度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>':'<div class="meter"></div>';
+  const quotaButton=email?(q.auth_required||!valid?'<button class="small text-action mutate" data-act="quota-login" data-email="'+esc(email)+'">授权读取</button>':''):'';
+  const refresh=email&&valid?'<button class="small mutate" data-act="quota-refresh" data-email="'+esc(email)+'">刷新</button>':'';
+  const revoke=valid||q.auth_required?'<button class="small mutate" data-act="quota-forget" data-email="'+esc(email)+'">解除额度读取授权</button>':'';
+  const extra=(!bound.length&&email&&!current&&!a.external_current)?'<button class="small danger mutate" data-act="del-account" data-email="'+esc(email)+'">永久删除本地账号</button>':'';
+  const external=runtimeExternal(),switchBtn=email&&!current?'<button class="small primary mutate" data-act="switch-account" data-email="'+esc(email)+'" '+(external?'disabled title="请先停止当前 RDC 客户端"':'')+'>切换到本机</button>':'';
+  const dev=deviceSummary(email),labels=gptLabels(email),localLabel=localState(email);
+  const devCell=email&&dev!=='—'?'<button class="text-action" data-op="filter-device" data-email="'+esc(email)+'">'+esc(dev)+'</button>':'<span class="muted">—</span>';
+  const gptCell=labels.length?'<button class="text-action" data-act="gpt-record" data-email="'+esc(email)+'">'+esc(labels.join('、'))+'</button>':'<span class="muted" title="尚无已导入关系">—</span>';
+  const bindButton=email?'<button class="small" data-op="bind-account" data-email="'+esc(email)+'">绑定到 GPT</button>':'';
+  return '<article class="account-row '+(current?'is-current':'')+'"><div class="account-main"><div class="identity-cell"><strong class="account-name">'+esc(email||'未关联 RDC 账号')+'</strong></div><div class="quota-block"><div class="quota-head"><div class="quota-value '+tone+'">'+(valid?pct.toFixed(pct%1?1:0)+'% 剩余':'—')+'</div>'+(state?'<span class="helper">'+esc(state)+'</span>':'')+'</div>'+meter+'<div class="quota-meta"><strong class="quota-countdown" data-email="'+esc(email)+'" title="'+esc(resetLabel(q))+'">'+esc(valid?countdown(q):'')+'</strong><span>'+esc(valid?timeShort(q.fetched_at):'')+'</span>'+quotaButton+'</div></div><div class="device-cell">'+devCell+'</div><div class="gpt-cell">'+gptCell+'</div><div class="local-cell"><span class="local-status '+(localLabel==='正在使用'?'online':'')+'">'+esc(localLabel)+'</span></div><div class="account-buttons">'+switchBtn+refresh+'<button class="small" data-act="toggle-devices" data-email="'+esc(email)+'" aria-expanded="'+opened+'">'+(opened?'收起':'更多')+'</button></div></div><div class="account-devices" '+(opened?'':'hidden')+'><div class="row more-actions">'+bindButton+'<button class="small" data-act="manual-gpt" data-email="'+esc(email)+'">手动备注</button>'+extra+revoke+(email&&!current?'<button class="small danger" data-record-kind="account" data-record-key="'+esc(email)+'">移除账号</button>':'')+'</div>'+(a.devices.map(deviceRow).join('')||'')+'</div></article>';
  });
- $('connections').innerHTML=rows.join('')||'<div class="empty">没有符合条件的账号。可调整筛选或新增授权。</div>';
- txt('accountCount','显示 '+groups.length+' / '+total+' 个账号');renderSummary();renderControls();
+ $('connections').innerHTML=rows.join('')||'<div class="empty">没有符合筛选条件的账号</div>';
+ txt('accountCount','显示 '+groups.length+' / '+total+' 个 RDC 账号');renderSummary();renderControls();
 }
 async function refreshRelations(force=false){
  if(relationRequest){await relationRequest;if(!force)return;if(relationRequest)return refreshRelations(true)}
@@ -548,25 +591,45 @@ function closeAuthModal(){clearTimeout(authPoll);authEpoch++;authPending=false;a
 async function beginAuth(){if(busy||authPending)return;if(!$('authAccount').value){authError('请先选择本次要授权本机的 RDC 账号。未列出时先在账号与额度添加邮箱。');return}busy=true;renderControls();$('beginAuth').disabled=true;authError('');try{const r=check(await api().begin_auth($('authDevice').value,$('authAccount').value));authUrl=r.verification_uri_complete||r.verification_uri||'';authDeadline=Date.now()+1000*(r.expires_in??600);authPending=true;authEpoch++;$('authPick').hidden=true;$('authProgress').hidden=false;txt('authCode',r.user_code||'请在官方浏览器确认');setStep(2);pollAuth(authEpoch);if(authUrl){try{const u=new URL(authUrl);if(u.protocol==='https:'&&(u.hostname==='desktopcommander.app'||u.hostname.endsWith('.desktopcommander.app')))check(await api().open_browser(authUrl))}catch(e){authError('请点击「打开官方授权页」继续。')}}}catch(e){authError('无法开始授权：'+e.message)}finally{busy=false;$('beginAuth').disabled=false;renderControls()}}
 async function pollAuth(epoch){if(epoch!==authEpoch||!authPending||authPolling)return;authPolling=true;let again=true;try{const left=Math.max(0,Math.ceil((authDeadline-Date.now())/1000));txt('authTimer','等待官方确认 · '+Math.floor(left/60)+'分 '+left%60+'秒');const s=await api().get_auth_status();if(epoch!==authEpoch)return;if(s?.state==='success'){again=false;setStep(3);txt('authTimer','授权成功，保存授权记录…');const use=authUseLocal, target=$('authAccount').value;await api().clear_auth_status();closeAuthModal();await refreshAll();message('授权成功','success');if(use&&target&&!runtimeExternal())switchAccount(target)}else if(s?.state==='error'||left<=0){again=false;if(left<=0&&s?.state!=='error'){try{await api().cancel_auth()}catch(e){authError('授权超时，取消请求失败：'+e.message)}}authPending=false;authError(s?.error||'授权超时，请重新发起。');$('authProgress').hidden=true;$('authPick').hidden=false;setStep(1);renderControls()}}catch(e){authError('授权状态暂不可用：'+e.message+'。将继续查询。')}finally{authPolling=false;if(again&&epoch===authEpoch&&authPending)authPoll=setTimeout(()=>pollAuth(epoch),2000)}}
 async function cancelAuth(){if(busy)return;if(!authPending){closeAuthModal();return}try{check(await api().cancel_auth());closeAuthModal();message('授权已取消。')}catch(e){authError('取消失败：'+e.message)}}
-async function quotaRefresh(login=false,email=null){
+async function quotaRefresh(login=false,email=null,browser="default"){
  if(quotaLoading||quotaManualPending||quotaBatchPending||busy||authPending)return;
  quotaLoading=true;quotaManualPending=true;quotaManualAccount=email||rt.email;busy=true;renderControls();
  message(login?'打开授权页面…':'正在查询官方额度…','busy');
  try{
-   const r=check(await (login?api().open_quota_login(quotaManualAccount):api().refresh_quota(quotaManualAccount)));
+   const r=check(await (login?api().open_quota_login(quotaManualAccount,browser):api().refresh_quota(quotaManualAccount)));
    await refreshOverview();
    if(quotaManualPending)message(login?'请在浏览器完成授权。':'正在查询额度…','busy')
  }catch(e){quotaManualPending=false;quotaManualAccount='';message('额度查询失败：'+e.message,'error')}
  finally{quotaLoading=false;busy=false;renderControls()}
 }
-function openRegister(){if(busy||authPending||!$('guideModal').hidden||!$('authModal').hidden||!$('gptModal').hidden||!$('importModal').hidden||!$('opModal').hidden)return;dialogFocus=document.activeElement;$('registerError').hidden=true;$('registerEmail').value='';$('registerModal').hidden=false;$('registerEmail').focus()}
+let quotaTarget='',quotaDiscover=false;
+async function browserOptions(id,preset="default"){
+ const el=$(id);el.innerHTML='<option value="default">系统默认浏览器</option>';
+ try{const r=await api().browser_choices();el.innerHTML+=(r.browsers||[]).map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');el.value=(r.browsers||[]).some(b=>b.id===preset)?preset:'default'}catch(e){}
+}
+function openRegister(email=''){
+ if(modalUnavailable()||quotaManualPending||quotaBatchPending)return;
+ quotaTarget=typeof email==='string'?email:'';dialogFocus=document.activeElement;$('registerError').hidden=true;
+ txt('registerTarget',quotaTarget||'登录要授权的 RDC 账号');$('registerModal').hidden=false;
+ browserOptions('quotaBrowser');$('saveRegister').focus();
+}
 function closeRegister(){if(busy)return;$('registerModal').hidden=true;if(dialogFocus?.isConnected)dialogFocus.focus();else $('connections').focus();dialogFocus=null}
 async function saveRegister(){
- if(busy)return;
- const email=$('registerEmail').value.trim();$('registerError').hidden=true;busy=true;renderControls();
- try{const r=check(await api().register_account(email));await refreshRelations(true);$('registerModal').hidden=true;selectWorkspace('');showPage('Accounts');$('accountFilter').value='all';message('已添加 '+r.email,'success');$('accountSearch').value=r.email;buildRows();$('accountSearch').focus()}
- catch(e){txt('registerError',e.message);$('registerError').hidden=false}
- finally{busy=false;renderControls()}
+ if(busy||quotaManualPending||quotaBatchPending)return;
+ const email=quotaTarget,browser=$('quotaBrowser').value||'default';closeRegister();
+ if(email){await quotaRefresh(true,email,browser);return}
+ quotaDiscover=true;quotaManualPending=true;renderControls();message('请在浏览器完成 RDC 授权。','busy');
+ try{check(await api().authorize_rdc_account(browser))}catch(e){quotaDiscover=false;quotaManualPending=false;message(e.message,'error');renderControls()}
+}
+function openBinding(email=''){
+ if(modalUnavailable())return;
+ const g=currentWorkspace(),choices=accounts.filter(a=>a.email);
+ const selector=email?'<strong class="wrap">'+esc(email)+'</strong>':'<label>目标 RDC 账号<select id="bindRdc"><option value="">在浏览器选择 RDC 账号</option>'+choices.map(a=>'<option value="'+esc(a.email)+'">'+esc(a.email)+'</option>').join('')+'</select></label>';
+ if(!openOp('绑定到 GPT','<p class="helper">'+(g?'目标 GPT：'+esc(g.label):'请在浏览器登录目标 GPT，并确认账号。')+'</p>'+selector+'<label>浏览器<select id="bindBrowser"><option value="default">系统默认浏览器</option></select></label><div class="bind-stage"><span>1</span><p>在浏览器登录目标 RDC，确认账号正确。</p><button id="bindOpenRdc" class="small">登录 RDC 官网</button></div><div class="bind-stage"><span>2</span><p>在同一浏览器和用户环境完成 GPT 的 RDC 授权。</p><button id="bindOpenGpt" class="small">打开 GPT 授权页</button></div><p class="helper">授权完成后返回软件，读取并核对关联结果。</p>','<button id="opDismiss">取消</button><button id="bindVerify" class="primary">读取 GPT 关联</button>'))return;
+ browserOptions('bindBrowser');
+ const open=async target=>{try{check(await api().open_binding_page(target,$('bindBrowser').value||'default'))}catch(e){message(e.message,'error')}};
+ $('bindOpenRdc').onclick=()=>open('rdc');$('bindOpenGpt').onclick=()=>open('gpt');
+ $('bindVerify').onclick=()=>{const browser=$('bindBrowser').value;const target=email||$('bindRdc')?.value||'';closeOp();openImport(g?.label||'',browser,target)};
 }
 function openGpt(email){
  if(!email||busy||authPending||!$('guideModal').hidden||!$('authModal').hidden||!$('registerModal').hidden||!$('importModal').hidden||!$('opModal').hidden)return;
@@ -586,10 +649,10 @@ async function saveGpt(){
 }
 function importPrompt(){return '请只读核对当前 ChatGPT 账号和工作区中已连接的 Remote Desktop Commander (RDC) 插件账号；只返回已确认连接的 RDC 邮箱。格式：第一行 RDC-CONNECTIONS-V1，后面每行一个邮箱。不要输出 GPT 邮箱、连接ID、任何凭证、其他插件、设备信息；不要更改设置或切换账号。如不能核实请说明，不要猜测。'}
 function resetImportPreview(){importSnapshot='';$('importPreview').hidden=true;$('importConfirm').checked=false;$('saveImport').disabled=true;$('importError').hidden=true}
-let nativeAvailable=false,bridgeMode='native',bridgeStartedAt=0,importDialogEpoch=0;
-async function openImport(){
+let importExpected="";let nativeAvailable=false,bridgeMode='native',bridgeStartedAt=0,importDialogEpoch=0;
+async function openImport(label="",browser="default",target=""){
  if(busy||authPending||['guideModal','authModal','registerModal','gptModal'].some(id=>!$(id).hidden))return;
- const dialogEpoch=++importDialogEpoch;dialogFocus=document.activeElement;resetImportPreview();$('importReadStage').hidden=false;$('importReviewStep').hidden=true;$('importReadAgain').hidden=true;$('importText').value='';$('importLabel').value='';
+ const dialogEpoch=++importDialogEpoch;dialogFocus=document.activeElement;resetImportPreview();$('importReadStage').hidden=false;$('importReviewStep').hidden=true;$('importReadAgain').hidden=true;$('importText').value='';$('importLabel').value=typeof label==='string'?label:'';importExpected=typeof target==='string'?target:'';$('knownGpts').innerHTML=workspaceRecords.map(w=>'<option value="'+esc(w.label)+'"></option>').join('');
  $('helperSetup').open=false;$('manualImport').open=false;$('importFields').hidden=true;$('importRaw').open=false;txt('helperFolder','');
  $('nativeBrowser').innerHTML='<option value="default">系统默认浏览器</option>';$('nativeBrowser').value='default';$('nativeBrowserRow').hidden=true;
  $('cancelGptBridge').hidden=true;$('beginGptBridge').disabled=true;txt('bridgeStatus','正在检查免扩展读取支持…');$('importModal').hidden=false;
@@ -601,9 +664,9 @@ async function openImport(){
  if(dialogEpoch!==importDialogEpoch||$('importModal').hidden)return;
  bridgeMode=nativeAvailable?'native':'helper';
  txt('nativeIntro',nativeAvailable?'在浏览器确认你正在登录的 GPT 账号和工作区。打开 RDC 详情后点击「读取当前 RDC 页面」浮窗；只读取本次指定页面的已连接账号，不读取密码、令牌或其他页面。':'当前系统尚不支持免扩展读取。可以使用浏览器助手或手动导入。');
- txt('beginGptBridge',nativeAvailable?'打开 RDC 详情 · 免扩展读取':'打开 RDC 详情 · 浏览器助手');
+ txt('beginGptBridge',nativeAvailable?'打开 GPT 的 RDC 详情':'通过浏览器助手打开 GPT 的 RDC 详情');
  txt('bridgeStatus',nativeAvailable?'打开详情后，点击旁边的「读取当前 RDC 页面」浮窗。':'首次需安装浏览器助手；也可使用手动导入。');
- if(!nativeAvailable)$('helperSetup').open=true;
+ if(browser!=='default'&&[...$('nativeBrowser').options].some(o=>o.value===browser))$('nativeBrowser').value=browser; if(!nativeAvailable)$('helperSetup').open=true;
  $('beginGptBridge').disabled=false;$('beginGptBridge').focus()
 }
 function closeImport(){if(busy)return;importDialogEpoch++;cancelGptBridge(false);$('importModal').hidden=true;$('importText').value='';$('importLabel').value='';resetImportPreview();if(dialogFocus?.isConnected)dialogFocus.focus();else $('connections').focus();dialogFocus=null}
@@ -638,7 +701,7 @@ async function pollGptBridge(epoch){
    }
    bridgePending=false;bridgeRequestId="";$('cancelGptBridge').hidden=true;$('beginGptBridge').disabled=false;$('nativeBrowser').disabled=false;
    $('importReadStage').hidden=true;$('importReviewStep').hidden=false;$('importReadAgain').hidden=false;$('importFields').hidden=false;$('importRaw').open=false;$('importText').value=r.text||'';
-   txt('bridgeStatus','收到 '+r.count+' 个账号'+(r.browser?'（'+r.browser+'）':'')+'，请填写或核对当前 GPT 工作区备注并确认导入。');await previewImport();
+   txt('bridgeStatus','已读取 '+r.count+' 个 RDC 账号'+(r.browser?'（'+r.browser+'）':'')+'，请填写或核对当前 GPT 工作区备注并确认导入。');await previewImport();
  }catch(e){if(epoch!==bridgeEpoch)return;await cancelGptBridge(false);txt('bridgeStatus',e.message)}
 }
 async function previewImport(){
@@ -649,9 +712,9 @@ async function previewImport(){
 }
 async function saveImport(){
  if(busy||!importSnapshot||importSnapshot!==$('importText').value||!$('importConfirm').checked)return;
- const label=$('importLabel').value.trim();if(!label){txt('importError','请填写 GPT 账号或工作区备注。');$('importError').hidden=false;return}
+ const label=$('importLabel').value.trim();if(importExpected&&!importSnapshot.split(/\r?\n/).some(e=>keyOf(e)===keyOf(importExpected))){txt('importError','尚未发现目标 RDC 账号，请在 GPT 完成绑定后重新读取。');$('importError').hidden=false;return}if(!label){txt('importError','请填写 GPT 账号或工作区备注。');$('importError').hidden=false;return}
  busy=true;renderControls();$('saveImport').disabled=true;$('importError').hidden=true;
- try{const r=check(await api().import_gpt_connections(importSnapshot,label,true));await refreshRelations(true);if(workspaceRecords.some(g=>g.label===label))selectWorkspace(label);$('accountSearch').value='';showPage('Accounts');buildRows();message('已导入 '+r.count+' 个账号','success');busy=false;closeImport()}
+ try{const r=check(await api().import_gpt_connections(importSnapshot,label,true));await refreshRelations(true);if(workspaceRecords.some(g=>g.label===label))selectWorkspace(label);$('accountSearch').value='';showPage('Accounts');buildRows();message('已导入 '+r.count+' 个 RDC 账号信息','success');busy=false;closeImport()}
  catch(e){txt('importError',e.message);$('importError').hidden=false}
  finally{busy=false;$('saveImport').disabled=!$('importConfirm').checked;renderControls()}
 }
@@ -669,7 +732,7 @@ function switchAccount(email,deviceId=null){
  if(eligible.length>1){openOp('选择本机授权',eligible.map(d=>'<div class="op-route"><strong class="grow wrap">'+esc(d.name||'本机')+' · '+esc(shortDeviceId(d.device_id))+'</strong><button class="small" data-switch-target="'+esc(email)+'" data-switch-id="'+esc(d.device_id)+'">选择</button></div>').join(''));return}if(!eligible.length){message('此账号需要重新授权。','warn');return}
  const target=eligible[0];
  if(confirm('切换到本机？\n当前账号：'+(rt.email||'未连接')+'\n目标账号：'+email+'\n切换会中断当前本机远控连接。')){
-   mutate('正在切换本地连接并验证状态',()=>api().activate_account(email,target.device_id),'本机已启动目标 RDC 账号，尚需在对应 GPT 中确认远控是否可用。');
+   mutate('正在切换到本机',()=>api().activate_account(email,target.device_id),'已启动所选 RDC 账号，请查看本机在线状态。');
  }
 }
 let frameThemeApplied='',frameThemePending='',frameSyncPromise=Promise.resolve();
@@ -706,16 +769,18 @@ function showPage(name){
  if(name==='Diagnostics')refreshLogs(true);
 }
 function bind(){
+document.body.addEventListener('click',e=>{const b=e.target.closest('button[data-setup],button[data-gpt-view]');if(!b||b.disabled||busy||authPending)return;if(b.dataset.setup)jumpSetup(b.dataset.setup);if(b.dataset.gptView){if(!$('opModal').hidden)closeOp();selectWorkspace(b.dataset.gptView);showPage('Relations')}});
+
 $('manageAccounts').onclick=()=>openRecordManager(activePage==='Relations'?'gpt':'account');$('manageDevices').onclick=()=>openRecordManager('device');$('restoreRecords').onclick=()=>openRecordManager('','','',true);
 document.body.addEventListener('click',e=>{const b=e.target.closest('button[data-record-kind]');if(b&&!b.disabled){openRecordManager(b.dataset.recordKind,b.dataset.recordKey,b.dataset.recordWorkspace||'')}});
 $('accountViewList').onclick=()=>setAccountView('list');$('accountViewCards').onclick=()=>setAccountView('cards');
 $('guideToggle').onclick=openGuide;$('guideClose').onclick=()=>closeGuide();
-GUIDE_KEYS.forEach(k=>$('guideGo-'+k).onclick=()=>jumpGuide(k));
+$('guideImport').onclick=()=>{closeGuide(false);jumpSetup('import')};$('guideBind').onclick=()=>{closeGuide(false);jumpSetup('bind')};$('guideLogin').onclick=()=>{closeGuide(false);jumpSetup('bind')};$('guideProgress').onclick=()=>{closeGuide(false);jumpSetup('progress')};
 ['Overview','Devices','Accounts','Relations','Diagnostics','Settings'].forEach(n=>$('nav'+n).onclick=()=>showPage(n));$('navAccountList').onclick=()=>showPage('Accounts');$('navPreferences').onclick=()=>showPage('Settings');$('homeDiagnostics').onclick=()=>showPage('Diagnostics');
-$('goAccounts').onclick=()=>showPage('Accounts');$('workspaceSelect').onchange=()=>selectWorkspace($('workspaceSelect').value);$('homeConnectGpt').onclick=openImport;$('homeRelations').onclick=()=>showPage('Relations');$('homeDevicesGo').onclick=()=>showPage('Devices');$('openLocalSwitch').onclick=()=>openLocalSwitch();$('deviceRefresh').onclick=refreshAllQuotas;$('authThisPC').onclick=()=>openLocalSwitch();$('remoteHelp').onclick=()=>openOp('添加其他电脑','<p>请在目标电脑安装并启动官方 RDC 客户端，使用目标 RDC 账号完成设备授权。</p><p>回来后在账号与额度授权读取该 RDC 账号，再刷新设备状态；本机不会代替其他电脑进行授权。</p>');$('opClose').onclick=closeOp;['deviceSearch','deviceScope','deviceState'].forEach(id=>$(id).addEventListener('input',renderDeviceCenter));$('refreshAccounts').onclick=()=>refreshRelations();$('refreshAllQuota').onclick=refreshAllQuotas;
-$('importReadAgain').onclick=()=>{$('importReadStage').hidden=false;$('importReadAgain').hidden=true};$('importGpt').onclick=openImport;$('beginGptBridge').onclick=()=>beginGptBridge('detail');$('retryGptDetail').onclick=()=>reopenGpt('detail');$('openGptList').onclick=()=>reopenGpt('list');$('openHelperFolder').onclick=openHelperFolder;$('beginHelper').onclick=()=>reopenGpt('detail','helper');$('showManualFields').onclick=async()=>{if(bridgePending)await cancelGptBridge(false);$('importFields').hidden=false;$('importRaw').open=true;$('importText').focus()};$('cancelGptBridge').onclick=()=>cancelGptBridge();$('closeImport').onclick=closeImport;$('copyImportPrompt').onclick=()=>copyText(importPrompt(),'已复制 GPT 只读查询指令。');$('previewImport').onclick=previewImport;$('saveImport').onclick=saveImport;$('importText').oninput=()=>{resetImportPreview();txt('bridgeStatus','邮箱列表已编辑，请重新预览和确认。')};$('importLabel').oninput=()=>{$('importConfirm').checked=false;$('saveImport').disabled=true};$('importConfirm').onchange=()=>{$('saveImport').disabled=!$('importConfirm').checked||!importSnapshot};$('addAccount').onclick=openRegister;$('closeRegister').onclick=closeRegister;$('saveRegister').onclick=saveRegister;$('closeGpt').onclick=closeGpt;$('saveGpt').onclick=saveGpt;$('gptState').onchange=()=>{ $('gptConfirmRow').hidden=$('gptState').value!=='verified_manual';$('gptConfirm').checked=false };$('copyVerifyGpt').onclick=()=>copyText(verifyPrompt(recordTarget),'已复制检查 GPT 连接的指令。');$('copySelectGpt').onclick=()=>copyText(selectPrompt(recordTarget),'已复制指定 RDC 账号的指令。');
+$('goAccounts').onclick=()=>showPage('Accounts');$('workspaceSelect').onchange=()=>selectWorkspace($('workspaceSelect').value);$('homeConnectGpt').onclick=()=>openImport(workspaceScope);$('homeRelations').onclick=()=>showPage('Relations');$('homeDevicesGo').onclick=()=>showPage('Devices');$('openLocalSwitch').onclick=()=>openLocalSwitch();$('deviceRefresh').onclick=refreshAllQuotas;$('authThisPC').onclick=()=>openLocalSwitch();$('remoteHelp').onclick=()=>openOp('连接新设备','<p>请在目标电脑安装并启动官方 RDC 客户端，使用目标 RDC 账号完成设备授权。</p><p>回来后在账号与额度授权读取该 RDC 账号，再刷新设备状态；本机不会代替其他电脑进行授权。</p>');$('opClose').onclick=closeOp;['deviceSearch','deviceScope','deviceState','deviceGpt'].forEach(id=>$(id).addEventListener('input',renderDeviceCenter));$('refreshAccounts').onclick=()=>refreshRelations();$('refreshAllQuota').onclick=refreshAllQuotas;
+$('importReadAgain').onclick=()=>{$('importReadStage').hidden=false;$('importReadAgain').hidden=true};$('importGpt').onclick=()=>openImport(activePage==='Relations'?workspaceScope:'');$('beginGptBridge').onclick=()=>beginGptBridge('detail');$('retryGptDetail').onclick=()=>reopenGpt('detail');$('openGptList').onclick=()=>reopenGpt('list');$('openHelperFolder').onclick=openHelperFolder;$('beginHelper').onclick=()=>reopenGpt('detail','helper');$('showManualFields').onclick=async()=>{if(bridgePending)await cancelGptBridge(false);$('importFields').hidden=false;$('importRaw').open=true;$('importText').focus()};$('cancelGptBridge').onclick=()=>cancelGptBridge();$('closeImport').onclick=closeImport;$('copyImportPrompt').onclick=()=>copyText(importPrompt(),'已复制 GPT 只读查询指令。');$('previewImport').onclick=previewImport;$('saveImport').onclick=saveImport;$('importText').oninput=()=>{resetImportPreview();txt('bridgeStatus','邮箱列表已编辑，请重新预览和确认。')};$('importLabel').oninput=()=>{$('importConfirm').checked=false;$('saveImport').disabled=true};$('importConfirm').onchange=()=>{$('saveImport').disabled=!$('importConfirm').checked||!importSnapshot};$('addAccount').onclick=()=>openRegister();$('closeRegister').onclick=closeRegister;$('saveRegister').onclick=saveRegister;$('closeGpt').onclick=closeGpt;$('saveGpt').onclick=saveGpt;$('gptState').onchange=()=>{ $('gptConfirmRow').hidden=$('gptState').value!=='verified_manual';$('gptConfirm').checked=false };$('copyVerifyGpt').onclick=()=>copyText(verifyPrompt(recordTarget),'已复制检查 GPT 连接的指令。');$('copySelectGpt').onclick=()=>copyText(selectPrompt(recordTarget),'已复制指定 RDC 账号的指令。');
 $('saveThreshold').onclick=()=>{const n=Number($('quotaThreshold').value);if(!Number.isInteger(n)||n<1||n>100){message('请输入 1–100 的整数。','error');return}mutate('正在保存提醒阈值',()=>api().set_quota_threshold(n),'额度提醒已保存。')};
-$('accountSearch').oninput=buildRows;$('accountFilter').onchange=buildRows;$('accountSort').onchange=buildRows;
+$('accountSearch').oninput=buildRows;$('accountFilter').onchange=buildRows;$('localFilter').onchange=buildRows;$('accountGpt').onchange=buildRows;$('accountSort').onchange=buildRows;
 ['System','Light','Dark'].forEach(n=>$('theme'+n).onclick=()=>selectTheme(n.toLowerCase()));
 $('themeQuick').onclick=()=>selectTheme((themeMode==='dark'||(themeMode==='system'&&themeMedia?.matches))?'light':'dark');
 $('checkUpdate').onclick=async()=>{try{check(await api().open_update_page())}catch(e){message('无法打开更新页：'+e.message,'error')}};
@@ -723,7 +788,7 @@ $('refreshAll').onclick=()=>refreshAll();$('copyCurrent').onclick=()=>copyText($
 $('btnStart').onclick=()=>mutate('正在启动',()=>api().start(),r=>r.ready?'远控程序已启动，请查看官方在线状态。':'启动请求已完成，请等待连接状态确认。');
 $('btnStop').onclick=()=>{if(confirm('停止当前受管理连接？正在执行的远程任务可能中断。'))mutate('正在停止连接',()=>api().stop(),'停止操作已完成，请查看当前状态。')};
 $('btnRestart').onclick=()=>{if(confirm('重新启动当前受管理连接？可能中断正在执行的远程任务。'))mutate('正在重启连接',()=>api().restart(),r=>r.ready?'远控程序已重启，请查看官方在线状态。':'重启请求已完成，请等待连接状态确认。')};
-$('btnQuotaRefresh').onclick=()=>quotaRefresh();$('btnQuotaLogin').onclick=()=>quotaRefresh(true);
+$('btnQuotaRefresh').onclick=()=>quotaRefresh();$('btnQuotaLogin').onclick=()=>openRegister(rt.email||'');
 $('btnOpenBilling').onclick=async()=>{try{check(await api().open_browser('https://auth.desktopcommander.app/'))}catch(e){message('无法打开官方账单：'+e.message,'error')}};
 $('addAuth').onclick=()=>openLocalSwitch();$('authAccount').onchange=()=>updateAuthDevices();$('beginAuth').onclick=beginAuth;$('closeAuth').onclick=cancelAuth;$('cancelAuth').onclick=cancelAuth;$('btnOpenAuthUrl').onclick=async()=>{try{if(!authUrl)throw Error('无法打开授权页面，请重试');const u=new URL(authUrl);if(u.protocol!=='https:'||!(u.hostname==='desktopcommander.app'||u.hostname.endsWith('.desktopcommander.app')))throw Error('授权页面异常，请重新发起授权');check(await api().open_browser(authUrl))}catch(e){authError(e.message)}};
 $('btnLogout').onclick=()=>{if(confirm('解除当前设备的官方授权？解除后，此 RDC 账号需要重新授权才能远控该设备。'))mutate('正在解除当前设备授权',()=>api().logout_current(),'已解除当前设备授权。')};
@@ -738,22 +803,22 @@ document.body.addEventListener('click',async e=>{
  if(b.dataset.workspace){selectWorkspace(b.dataset.workspace);return}
  if(b.dataset.useEmail){const em=b.dataset.useEmail;closeOp();useLocal(em);return}
  if(b.dataset.switchTarget){const em=b.dataset.switchTarget,id=b.dataset.switchId;closeOp();switchAccount(em,id);return}
- const action=b.dataset.op,d=inventoryById(b.dataset.id),r=d?.routes.find(r=>r.key===b.dataset.route)||inventory.flatMap(x=>x.routes).find(r=>r.key===b.dataset.route);
+ const action=b.dataset.op;if(action==='bind-gpt'){openBinding();return}if(action==='reimport-gpt'){openImport(workspaceScope);return}const d=inventoryById(b.dataset.id),r=d?.routes.find(r=>r.key===b.dataset.route)||inventory.flatMap(x=>x.routes).find(r=>r.key===b.dataset.route);
  if(action==='group')openGroup(b.dataset.id);
  if(action==='ungroup'&&d&&confirm('仅解除「'+d.name+'」的本地展示分组？不会改变官方设备授权。'))mutate('解除设备展示分组',()=>api().ungroup_inventory(d.id),'展示分组已解除。');
  if(action==='command'&&d&&r&&!routeIssue(r))openRoute(d,r,false);
- if(action==='verify-route'&&d&&r&&r.email)openRoute(d,r,true);
- if(action==='filter-device'){ $('deviceSearch').value=b.dataset.email;$('deviceScope').value='all';$('deviceState').value='all';showPage('Devices');renderDeviceCenter();}
+ if(action==='verify-route'&&d&&r&&r.email){if(r.status!=='online'&&r.email){quotaRefresh(false,r.email)}else openRoute(d,r,true);}if(action==='bind-account')openBinding(b.dataset.email||'');
+ if(action==='filter-device'){ $('deviceSearch').value=b.dataset.email;$('deviceScope').value='all';$('deviceState').value='all';$('deviceGpt').value='';showPage('Devices');renderDeviceCenter();}
  if(action==='filter-account'){ $('accountSearch').value=b.dataset.email;$('accountFilter').value='all';showPage('Accounts');buildRows()}
  if(action==='local-pick'&&r)openLocalSwitch(r);
 });
 document.body.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.id,email=b.dataset.email;if(act==='copy'){copyText(id);return}
 if(act==='toggle-devices'){const k=keyOf(email);expandedAccounts.has(k)?expandedAccounts.delete(k):expandedAccounts.add(k);buildRows();return}
 if(b.disabled||busy||authPending)return;const v=devices.find(d=>d.device_id===id)||{};
-if(act==='gpt-record'){const ws=workspaceRecords.find(w=>w.latest?.some(e=>keyOf(e)===keyOf(email)));if(ws){selectWorkspace(ws.label);showPage('Relations')}else openGpt(email)}
+if(act==='gpt-record'){const labels=gptLabels(email);if(labels.length===1){selectWorkspace(labels[0]);showPage('Relations')}else if(labels.length>1){openOp('关联的 GPT',labels.map(g=>'<button class="summary-link" data-gpt-view="'+esc(g)+'">'+esc(g)+'</button>').join(''))}else openBinding(email)}
 else if(act==='manual-gpt')openGpt(email);
 else if(act==='switch-account'||act==='use-local')useLocal(email);
-else if(act==='quota-login')quotaRefresh(true,email);
+else if(act==='quota-login')openRegister(email);
 else if(act==='quota-refresh')quotaRefresh(false,email);
 else if(act==='quota-forget'){if(confirm('仅移除 '+email+' 在本工具中的额度读取授权？不会解除远程设备连接。'))mutate('解除额度读取授权',()=>api().forget_quota(email),'已解除额度读取授权。')}
 else if(act==='activate'){switchAccount(v.email,id)}else if(act==='revoke'){if(confirm('解除设备 '+(v.name||id)+' 的官方授权？解除后，此 RDC 账号需要重新授权才能远控该设备。'))mutate('正在解除设备授权',()=>api().revoke_device(id),'已解除该设备授权。')}else if(act==='del-device'||act==='del-expired-device'){if(confirm('永久删除本机保存的设备记录？不会解除官方授权，删除的本地授权无法恢复。'))mutate('正在删除设备记录',()=>api().delete_device(id,act==='del-expired-device'),r=>r.warning||'本地设备记录已删除。')}else if(act==='del-account'){if(confirm('永久删除 '+email+' 在本工具中的账号、额度授权及关联记录？不会注销实际账号。'))mutate('正在删除账号记录',()=>api().delete_account(email),r=>r.warning||'本地账号档案已删除。')}else if(act==='auth-device')showAuth(id,v.email||'',true);else if(act==='auth-account')useLocal(email)});
@@ -761,7 +826,7 @@ document.addEventListener('keydown',e=>{
  if(!$('opModal').hidden){if(e.key==='Escape'&&!busy){e.preventDefault();closeOp();return}if(e.key==='Tab'){const items=[...$('opModal').querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled)')].filter(x=>!x.closest('[hidden]'));if(items.length&&e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}else if(items.length&&!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}}return}
  if(!$('guideModal').hidden){
   if(e.key==='Escape'){e.preventDefault();closeGuide();return}
-  if(e.key==='Tab'){const first=$('guideClose'),last=$('guideGo-update');if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+  if(e.key==='Tab'){const first=$('guideClose'),last=$('guideProgress');if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
   return
  }
  if(!$('registerModal').hidden||!$('gptModal').hidden||!$('importModal').hidden){if(e.key==='Escape'&&!busy){e.preventDefault();!$('importModal').hidden?closeImport():!$('registerModal').hidden?closeRegister():closeGpt();return}if(e.key==='Tab'){const root=!$('importModal').hidden?$('importModal'):!$('registerModal').hidden?$('registerModal'):$('gptModal');const items=[...root.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary')].filter(x=>!x.closest('[hidden]'));if(items.length){if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items[items.length-1].focus()}else if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus()}}}return}if(e.key==='Escape'&&!$('authModal').hidden&&!busy)cancelAuth()
@@ -769,13 +834,19 @@ document.addEventListener('keydown',e=>{
 }
 window.__rdcOnQuotaBatchUpdate=async(progress)=>{quotaBatchPending=!progress.finished;txt('batchStatus',progress.finished?'刷新完成：'+progress.ok+' 已查询成功 · '+progress.skipped+' 需授权查询 · '+progress.failed+' 查询失败':progress.done+'/'+progress.total+' 刷新中');txt('deviceBatchStatus',$('batchStatus').textContent);await refreshOverview();await refreshRelations();renderControls()};
 window.__rdcOnAuthUpdate=()=>{if(authPending&&!authPolling){clearTimeout(authPoll);pollAuth(authEpoch)}};
+window.__rdcOnNewAccount=async(result)=>{
+ if(!quotaDiscover)return;quotaDiscover=false;quotaManualPending=false;
+ await refreshAll();renderControls();
+ if(result?.ok){showPage('Accounts');$('accountSearch').value='';$('accountFilter').value='all';buildRows();message('已授权读取 '+result.email+' 的额度与设备','success')}
+ else message(result?.error||'授权未完成','error');
+};
 window.__rdcOnQuotaUpdate=async(email,fresh)=>{
  await refreshOverview();
  await refreshRelations();
  if(!quotaManualPending||email&&keyOf(email)!==keyOf(quotaManualAccount))return;
  const target=quotaManualAccount;quotaManualPending=false;quotaManualAccount='';renderControls();
  const q=keyOf(target)===keyOf(rt.email)?quotaCurrent:quotaFor(target);
- if(fresh!==false&&isMatchingQuota(q,target)&&!q.stale)message('目标账号官方已更新。','success');
+ if(fresh!==false&&isMatchingQuota(q,target)&&!q.stale)message('额度与设备信息已更新。','success');
  else message(q.reason||'未核实目标账号的官方额度，请查看账号页。','error');
 };
 window.addEventListener('pywebviewready',async()=>{$('logDay').innerHTML=['今天','昨天','2 天前','3 天前','4 天前','5 天前','6 天前'].map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');bind();await refreshAll();setInterval(()=>{if(!document.hidden&&!busy)refreshOverview()},5000);setInterval(()=>{if(!document.hidden&&!busy&&!authPending&&$('opModal').hidden)refreshRelations()},15000);setInterval(tickCountdowns,30000);window.addEventListener('focus',()=>{if(!busy){refreshOverview();refreshRelations()}});setInterval(()=>{if(!document.hidden&&!busy&&activePage==='Diagnostics'&&$('diagnostics').open)refreshLogs()},3000);});

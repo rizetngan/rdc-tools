@@ -18,7 +18,7 @@ window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true
 const rec=(kind,key,label,protectedRecord=false,workspace="")=>({id:JSON.stringify([kind,key,workspace]),kind,key,label,protected:protectedRecord,workspace});
 const availableRecords=[rec("account",a,a,true),rec("account",b,b),rec("account",c,c),rec("device",a+"|"+i,"Windows / "+a,true),rec("device",b+"|"+j,"MacBook / "+b),rec("workspace","GPT 演示工作区","GPT 演示工作区"),rec("relation",b,"GPT 演示工作区 / "+b,false,"GPT 演示工作区")];
 window.pywebview={api:{
- get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.10"}),
+ get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.14"}),
  set_theme:async(mode)=>{theme=mode;return {ok:true}},
  sync_window_theme:async(mode)=>{window.frameThemes.push(mode);return {ok:true,supported:true,applied:true}},
  set_keepalive:async()=>{window.guideMutations++;return {ok:true}},
@@ -55,6 +55,10 @@ window.pywebview={api:{
 
  get_accounts:async()=>({accounts:[{email:a,devices:[devices[0]],bound:[devices[0]],quota:q(a,68)},{email:b,devices:[devices[1]],bound:[devices[1]],quota:q(b,19,true)},{email:c,devices:[],bound:[],quota:{official_ok:false,account_email:c,auth_required:true,reason:"尚未授权额度"}},...window.registered.map(email=>({email,devices:[],bound:[],quota:{official_ok:false,account_email:email,auth_required:true}}))].filter(x=>!window.removed.includes(rec("account",x.email,"").id)).map(x=>({...x,gpt_connection:window.records[x.email]||{state:"unknown",label:""}}))}),
  register_account:async(email)=>{window.registered.push(email);return {ok:true,email}},
+ browser_choices:async()=>({ok:true,browsers:[{id:"chrome",name:"Chrome"},{id:"msedge",name:"Edge"}]}),
+ authorize_rdc_account:async(browser)=>{window.newBrowser=browser;window.registered.push("extra-demo@example.com");setTimeout(()=>window.__rdcOnNewAccount({ok:true,email:"extra-demo@example.com"}),50);return {ok:true,pending:true}},
+ open_binding_page:async(target,browser)=>{(window.bindingPages??=[]).push([target,browser]);return {ok:true}},
+
  set_gpt_connection:async(email,state,label,confirmed)=>{if(state==="verified_manual"&&!confirmed)return {ok:false,error:"请先核对"};window.records[email]={state,label,checked_at:"2026-12-31T11:00:00Z"};return {ok:true}},
  activate_account:async(email,id)=>{window.switches.push([email,id]);return {ok:true}},
  refresh_all_quotas:async(scope)=>{window.refreshedScope=scope;setTimeout(()=>window.__rdcOnQuotaBatchUpdate({total:3,done:3,ok:2,skipped:1,failed:0,finished:true}),50);return {ok:true,pending:true,total:3}},
@@ -93,8 +97,10 @@ with sync_playwright() as p:
    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),f'horizontal overflow {size} {view} {color}'
    if view=='Overview':
     assert page.locator('#advancedCurrent').evaluate("el => el.tagName === 'SECTION'")
-    for control in ('#ovDeviceId','#badgeProxy','#ovRuntime','#ovUpdated','#btnStart','#btnStop','#btnRestart'):
+    for control in ('#ovAccount','#ovDevice','#badgeRun','#btnStop','#btnRestart','#setupSteps'):
      assert page.locator(control).is_visible(), f"critical local control hidden: {control}"
+    assert not page.locator('#ovDeviceId').is_visible()
+    assert page.locator('.setup-row').count()==5
    if view=='Accounts':
     assert page.locator('.account-row').count()==3
     assert page.locator('#accountViewList').get_attribute('aria-pressed')=='true'
@@ -117,11 +123,11 @@ with sync_playwright() as p:
     assert all(switch_buttons.nth(i).is_disabled() for i in range(2))
     assert page.locator('.account-row.is-current button[data-act=switch-account]').count()==0
     if color=='light' and w==1180:
-     page.screenshot(path=OUT/'RDC-RC10-06-Devices-expanded-light.png',full_page=True,animations='disabled')
+     page.screenshot(path=OUT/'RDC-RC14-06-Devices-expanded-light.png',full_page=True,animations='disabled')
 
     page.locator('button[data-act=toggle-devices]').first.click()
    if color=='light' and w==1180 or color=='dark' and w==1180 or w==880 and view=='Accounts':
-    page.screenshot(path=OUT/f'RDC-RC10-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
+    page.screenshot(path=OUT/f'RDC-RC14-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
    if view=='Accounts' and color=='light' and w==1180:
     page.locator('#accountSearch').fill('MacBook')
     assert page.locator('.account-row').count()==1
@@ -136,7 +142,7 @@ with sync_playwright() as p:
     assert not page.locator('#authAccountField').is_visible()
     assert not page.locator('#authDeviceField').is_visible()
     page.locator('#authModal').wait_for(state='visible')
-    page.screenshot(path=OUT/'RDC-RC10-05-Authorization-light.png',full_page=True)
+    page.screenshot(path=OUT/'RDC-RC14-05-Authorization-light.png',full_page=True)
     page.locator('#closeAuth').click()
     page.evaluate('window.fixtureExternal=true')
     page.evaluate('refreshOverview()')
@@ -149,59 +155,58 @@ with sync_playwright() as p:
     page.locator('#themeSystem').click()
     page.wait_for_function("window.frameThemes.at(-1)===(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')")
    assert not errors, errors
-  assert page.locator('#workspaceSelect option[value=""]').text_content()=='全部账号'
-  assert page.locator('#workspaceSelect').get_attribute('title')=='全部账号'
-  # Open real guide and verify status, focus, exact navigation, no state-changing action.
+  assert page.locator('#workspaceSelect option[value=""]').text_content()=='选择 GPT'
+  # Help describes situations, homepage owns one live checklist.
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
-  assert page.locator('.guide-row').count()==7
-  assert page.locator('#guideState-update').inner_text()=='当前 2.0.0-rc.10'
-  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.10'
+  assert page.locator('.help-case').count()==4
+  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.14'
   assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
-  assert page.locator('#guideState-account').inner_text()=='已添加'
-  assert page.locator('#guideState-device').inner_text()=='本机已授权'
-  assert page.locator('#guideState-keepalive').inner_text()=='本工具无法管理此连接'
-  assert page.locator('#guideState-quota').inner_text()=='演示数据'
-  assert page.locator('#guideState-proxy').inner_text()=='直连，无需代理'
   assert page.evaluate("document.querySelector('.guide-panel').scrollWidth <= document.querySelector('.guide-panel').clientWidth")
   page.locator('#guideClose').focus();page.keyboard.press('Shift+Tab')
-  assert page.locator('#guideGo-update').evaluate("(e)=>document.activeElement===e")
+  assert page.locator('#guideProgress').evaluate("(e)=>document.activeElement===e")
   page.keyboard.press('Tab')
   assert page.locator('#guideClose').evaluate("(e)=>document.activeElement===e")
-  page.screenshot(path=OUT/f'RDC-RC10-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
-  page.keyboard.press('Escape')
-  assert not page.locator('#guideModal').is_visible()
-  assert page.locator('#guideToggle').evaluate("(e)=>document.activeElement===e")
-  for key,target,focus in [('account','Accounts','connections'),('device','Accounts','connections'),('connection','Overview','currentTitle'),('quota','Overview','quotaTitle'),('keepalive','Settings','settingsKeepaliveTitle'),('proxy','Settings','editProxy'),('update','Settings','checkUpdate')]:
-   page.locator('#guideToggle').click()
-   page.locator('#guideGo-'+key).click()
-   assert not page.locator('#guideModal').is_visible()
-   assert page.locator('#page'+target).is_visible()
-   assert page.locator('#'+focus).evaluate("(e)=>document.activeElement===e"), (key,focus)
-  for mode,state,focus in [('stale','待刷新','btnQuotaRefresh'),('auth','需额度授权','btnQuotaLogin')]:
-   page.evaluate("(mode)=>{window.guideQuotaMode=mode}",mode)
-   page.evaluate("refreshOverview()")
-   page.locator('#guideToggle').click()
-   assert page.locator('#guideState-quota').inner_text()==state
-   page.locator('#guideGo-quota').click()
-   assert page.locator('#'+focus).evaluate("(e)=>document.activeElement===e"),(mode,focus)
-  assert page.evaluate("window.guideMutations") == 0
-  assert page.locator('#keepalive').is_disabled()
-  assert not errors, errors
+  page.screenshot(path=OUT/f'RDC-RC14-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
+  page.locator('#guideProgress').click()
+  assert page.locator('#pageOverview').is_visible() and not page.locator('#guideModal').is_visible()
+  assert page.locator('.setup-row').count()==5
+  page.locator('#workspaceSelect').select_option('GPT 演示工作区')
+  assert page.locator('.setup-row.done').count()>=3
+  assert not page.locator('.setup-row.done button').count()
+  assert page.locator('#setupQuotaDetails').is_visible()
+  page.locator('#setupQuotaDetails summary').click()
+  assert page.locator('.setup-account').count()==2
+  assert page.evaluate("window.guideMutations")==0
+  assert not errors,errors
   if color=='light' and w==1180:
    page.locator('#navOverview').click()
    assert page.locator('#openLocalSwitch').is_disabled()
-   assert "请在原 RDC 程序中停止连接" in page.locator('#localSwitchHint').inner_text()
+   assert "请先停止当前 RDC 客户端" in page.locator('#localSwitchHint').inner_text()
    page.locator('#workspaceSelect').select_option('GPT 演示工作区')
    assert 'GPT 演示工作区' in page.locator('#gptSummary').inner_text()
    page.locator('#navAccounts').click()
-   assert '已关联：GPT 演示工作区' in page.locator('#connections').inner_text()
+   assert 'GPT 演示工作区' in page.locator('#connections').inner_text()
+   assert page.locator('.account-row').count()==3
+   page.locator('#accountGpt').select_option('GPT 演示工作区')
    assert page.locator('.account-row').count()==2
+   page.locator('#accountGpt').select_option('')
    page.locator('#navRelations').click()
    assert page.locator('#pageAccounts').is_visible()
    assert page.locator('#navAccounts').get_attribute('aria-selected')=='true'
    assert page.locator('#workspaceDetail').inner_text().find('关联账号')>=0
    assert '历史关联' in page.locator('#workspaceDetail').inner_text()
+   page.locator('#workspaceDetail [data-op=bind-gpt]').click()
+   page.locator('#bindBrowser').select_option('chrome')
+   page.locator('#bindOpenRdc').click()
+   page.locator('#bindOpenGpt').click()
+   assert page.evaluate('window.bindingPages')==[['rdc','chrome'],['gpt','chrome']]
+   page.locator('#bindVerify').click()
+   assert page.locator('#importModal').is_visible()
+   assert page.locator('#importLabel').input_value()=='GPT 演示工作区'
+   page.locator('#nativeBrowser').wait_for(state='visible')
+   assert page.locator('#nativeBrowser').input_value()=='chrome'
+   page.locator('#closeImport').click()
    page.locator('#navAccountList').click()
    assert page.locator('#connections').is_visible()
    page.locator('#navDevices').click()
@@ -233,9 +238,9 @@ with sync_playwright() as p:
    assert '演示Mac（确认同一电脑）' in page.locator('#deviceInventoryDetail').inner_text()
    assert page.locator('#deviceInventoryDetail .inventory-route').count()==2
    assert page.evaluate('window.switches.length')==0
-   page.screenshot(path=OUT/'RDC-RC10-13-Device-group-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC14-13-Device-group-light.png',full_page=True)
    page.locator('#navAccounts').click()
-   page.locator('#workspaceSelect').select_option('')
+   page.locator('#accountGpt').select_option('')
    current_row=page.locator('.account-row.is-current')
    if not current_row.locator('button[data-act=manual-gpt]').is_visible():
     current_row.locator('button[data-act=toggle-devices]').click()
@@ -248,29 +253,32 @@ with sync_playwright() as p:
    page.locator('#gptError').wait_for(state='visible')
    assert page.evaluate('Object.keys(window.records).length')==0
    page.locator('#gptConfirm').check()
-   page.screenshot(path=OUT/'RDC-RC10-08-GPT-connection-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC14-08-GPT-connection-light.png',full_page=True)
    page.locator('#saveGpt').click()
    page.locator('#gptModal').wait_for(state='hidden')
    assert page.evaluate('window.records["demo@example.com"].state')=='verified_manual'
    page.locator('#addAccount').click()
-   page.locator('#registerEmail').fill('extra-demo@example.com')
-   page.screenshot(path=OUT/'RDC-RC10-09-Register-account-light.png',full_page=True)
+   page.locator('#quotaBrowser').wait_for(state='visible')
+   page.locator('#quotaBrowser').select_option('msedge')
+   assert page.locator('#registerModal input[type=email]').count()==0
+   page.screenshot(path=OUT/'RDC-RC14-09-Register-account-light.png',full_page=True)
    page.locator('#saveRegister').click()
    page.locator('#registerModal').wait_for(state='hidden')
-   assert page.locator('#connections').inner_text().find('extra-demo@example.com')>=0
+   page.wait_for_function("document.querySelector('#connections').innerText.includes('extra-demo@example.com')")
+   assert page.evaluate('window.newBrowser')=='msedge'
    page.locator('#accountSearch').fill('')
    page.locator('#importGpt').click()
    assert page.locator('#importModal').is_visible()
    page.locator('#nativeBrowser').wait_for(state='visible')
-   assert '免扩展' in page.locator('#beginGptBridge').inner_text()
+   assert 'GPT' in page.locator('#beginGptBridge').inner_text()
    page.locator('#nativeBrowser').select_option('chrome')
-   page.screenshot(path=OUT/'RDC-RC11-14-GPT-import-start-light.png',animations='disabled')
+   page.screenshot(path=OUT/'RDC-RC14-14-GPT-import-start-light.png',animations='disabled')
    page.locator('#importLabel').fill('GPT 个人工作区（演示）')
    page.locator('#beginGptBridge').click()
    page.locator('#importPreview').wait_for(state='visible')
    assert not page.locator('#importReadStage').is_visible()
    assert page.locator('#importReadAgain').is_visible()
-   assert page.locator('#bridgeStatus').inner_text().find('收到 2 个账号')>=0
+   assert '2 个 RDC 账号' in page.locator('#bridgeStatus').inner_text()
    assert page.evaluate('window.nativeBrowser')=='chrome'
    assert page.evaluate('window.nativeTarget')=='detail'
    assert page.locator('#importText').input_value().find('import-demo@example.com')>=0
@@ -282,7 +290,7 @@ with sync_playwright() as p:
    page.locator('#importConfirm').check()
    assert page.locator('#saveImport').is_enabled()
    assert not page.locator('#importRaw').evaluate('(e)=>e.open')
-   page.screenshot(path=OUT/'RDC-RC11-15-GPT-import-return-light.png',animations='disabled')
+   page.screenshot(path=OUT/'RDC-RC14-15-GPT-import-return-light.png',animations='disabled')
    page.locator('#importRaw summary').click()
    page.locator('#importText').fill('RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com\nother-demo@example.com')
    assert page.locator('#saveImport').is_disabled()
@@ -292,12 +300,13 @@ with sync_playwright() as p:
    page.locator('#importConfirm').check()
    page.locator('#importRaw summary').click()
    assert page.locator('#saveImport').bounding_box()['y']+page.locator('#saveImport').bounding_box()['height']<=h
-   page.screenshot(path=OUT/'RDC-RC10-10-GPT-import-light.png',animations='disabled')
+   page.screenshot(path=OUT/'RDC-RC14-10-GPT-import-light.png',animations='disabled')
    page.locator('#saveImport').click()
    page.locator('#importModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().find('import-demo@example.com')>=0
    assert page.evaluate('window.records["demo@example.com"].label')=='工作账号（演示）'
    assert page.evaluate('window.switches.length')==0
+   page.locator('#accountGpt').select_option('GPT 个人工作区（演示）')
    page.locator('#refreshAllQuota').click()
    page.wait_for_function("document.querySelector('#batchStatus').textContent.includes('刷新完成')")
    assert sorted(page.evaluate('window.refreshedScope'))==['demo@example.com','import-demo@example.com','other-demo@example.com']
@@ -315,13 +324,13 @@ with sync_playwright() as p:
    assert page.evaluate('window.switches[0]')==['mac-demo@example.com','22222222-2222-4222-8222-222222222222']
    # Removal from the real UI: current account protected, batch apply, persistent fixture, restore.
    page.locator('#navAccounts').click()
-   page.locator('#workspaceSelect').select_option('')
+   page.locator('#accountGpt').select_option('')
    page.locator('#accountSearch').fill('')
    page.locator('#manageAccounts').click()
    assert page.locator('#opModal').is_visible()
    assert page.locator('.record-choice:disabled').count()==1
    page.locator('.op-route').filter(has_text='new-demo@example.com').locator('input').check()
-   page.screenshot(path=OUT/'RDC-RC13-Record-management-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC14-Record-management-light.png',full_page=True)
    page.locator('#recordApply').click()
    page.locator('#opModal').wait_for(state='hidden')
    assert page.locator('.account-row').filter(has_text='new-demo@example.com').count()==0

@@ -73,5 +73,9 @@ class InventoryTest(unittest.TestCase):
             personal=next(x for x in report if x["label"]=="GPT personal")
             self.assertEqual(personal["latest"],[A]);self.assertEqual(personal["historical"],[B])
             self.assertEqual(next(x for x in report if x["label"]=="GPT work")["latest"],[B])
+            # A manual unscoped note cannot invalidate either independent imported relationship.
+            c.set(B,"not_connected","old manual note")
+            report=workspaces([{"email":A,"gpt_connection":c.snapshot(A)},{"email":B,"gpt_connection":c.snapshot(B)}])
+            self.assertEqual(next(x for x in report if x["label"]=="GPT work")["latest"],[B])
             # Unscoped manual note is not a specific workspace.
             self.assertEqual(workspaces([{"email":A,"gpt_connection":{"state":"verified_manual","label":"note"}}]),[])

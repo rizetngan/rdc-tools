@@ -33,12 +33,14 @@ def workspaces(accounts):
             label=item["label"][:64]
             at=_clean(item.get("checked_at"),48)
             batch=_clean(item.get("batch_id"),32)
-            labels.setdefault(label,[]).append({"email":email,"checked_at":at,"batch_id":batch,
-                                                "verified":record.get("state")=="verified_manual"})
+            # Each imported workspace relationship was explicitly confirmed at
+            # that import. A later unscoped manual note cannot invalidate the
+            # relationship in another GPT account.
+            labels.setdefault(label,[]).append({"email":email,"checked_at":at,"batch_id":batch})
     result=[]
     for label, rows in sorted(labels.items(),key=lambda x:x[0].casefold()):
         newest=max(rows,key=lambda x:(x["checked_at"],x["batch_id"]))
-        latest=[x["email"] for x in rows if x["verified"] and x["checked_at"]==newest["checked_at"] and x["batch_id"]==newest["batch_id"]]
+        latest=[x["email"] for x in rows if x["checked_at"]==newest["checked_at"] and x["batch_id"]==newest["batch_id"]]
         historical=[x["email"] for x in rows if x["email"] not in latest]
         result.append({"label":label,"checked_at":newest["checked_at"],"latest":sorted(set(latest)),
                        "historical":sorted(set(historical))})

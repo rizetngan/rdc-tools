@@ -7,7 +7,8 @@ const staticIds=[...html.split('<script>')[0].matchAll(/\sid="([^"]+)"/g)].map(x
 assert.match(html, /<section[^>]*id="advancedCurrent"/);
 assert.doesNotMatch(html, /<details[^>]*id="advancedCurrent"/);
 const localControls=html.slice(html.indexOf('id="advancedCurrent"'), html.indexOf('id="openLocalSwitch"'));
-for(const id of ['ovDeviceId','badgeProxy','ovRuntime','ovUpdated','btnStart','btnStop','btnRestart'])assert.match(localControls,new RegExp('id="'+id+'"'));
+for(const id of ['btnStart','btnStop','btnRestart'])assert.match(localControls,new RegExp('id="'+id+'"'));
+for(const id of ['ovDeviceId','badgeProxy','ovRuntime','ovUpdated'])assert.match(html.slice(html.indexOf('id="pageDiagnostics"')),new RegExp('id="'+id+'"'));
 assert.doesNotMatch(localControls,/<summary\b|\shidden(?:[\s>]|=)/);
 assert.match(html,/closest\('button\[data-inv\][^']*button\[data-use-email\]/,'local account selector must reach delegated handler');
 const source=html.match(/<script>([\s\S]*?)<\/script>/)[1];
@@ -31,12 +32,12 @@ const api={
  get_devices:async()=>({devices:[{email:'a@example.test',device_id:'id1',name:'host',is_active:true,status:'authorized'},{email:'a@example.test',device_id:'id2',name:'host2',status:'authorized'}]}),
  get_logs:async()=>({file:'test',lines:['mock log']}),
  refresh_quota:async(email)=>{requestedEmail=email;return {ok:true,mode:'pending',account_email:email}},
- open_quota_login:async()=>({ok:true,mode:'login'}),
+ open_quota_login:async()=>({ok:true,mode:'login'}),browser_choices:async()=>({ok:true,browsers:[]}),
 };
 ['registerModal','gptModal','authModal','guideModal','importModal','opModal'].forEach(id=>get(id).hidden=true);
 get('accountSearch').value='';
 get('accountFilter').value='all';
-get('accountSort').value='current';
+get('accountSort').value='current';get('localFilter').value='all';get('accountGpt').value='';get('deviceGpt').value='';
 const context={console,setTimeout,clearTimeout,setInterval,clearInterval,Date,document:doc,window:{pywebview:{api},matchMedia:()=>themeMedia,addEventListener(){}},navigator:{},confirm:()=>true};
 vm.createContext(context);vm.runInContext(source,context);
 const run=s=>vm.runInContext(s,context);
@@ -61,10 +62,10 @@ const run=s=>vm.runInContext(s,context);
  assert(!els.revokeOther.disabled);
  assert.match(els.qPct.textContent,/0% 剩余/);assert.match(els.qAlert.textContent,/已耗尽/);assert(!els.qAlert.hidden);assert.equal(els.qLocal.textContent,'12');
  assert.match(els.connections.innerHTML,/id1/);assert.match(els.connections.innerHTML,/id2/);
- assert.match(els.connections.innerHTML,/当前账号/);
+ assert.match(els.connections.innerHTML,/local-status/);
  assert.match(els.connections.innerHTML,/42% 剩余/);
- assert.match(els.connections.innerHTML,/待刷新/);
- assert.match(els.connections.innerHTML,/b@example.test/);assert.match(els.connections.innerHTML,/未导入关联/);
+ assert.match(els.connections.innerHTML,/上次额度/);
+ assert.match(els.connections.innerHTML,/b@example.test/);assert.match(els.connections.innerHTML,/尚无已导入关系/);
  run("showPage('Accounts')");assert(!els.pageAccounts.hidden&&els.pageOverview.hidden);
  run("setAccountView('cards')");assert.equal(els.accountViewCards['aria-pressed'],'true');assert.match(els.connections.innerHTML,/a@example.test/);run("setAccountView('list')");assert.equal(els.accountViewList['aria-pressed'],'true');
  run("showPage('Relations')");assert(!els.pageAccounts.hidden&&!els.pageRelations.hidden&&els.accountListPane.hidden);assert.equal(els.navAccounts['aria-selected'],'true');
@@ -73,29 +74,26 @@ const run=s=>vm.runInContext(s,context);
  get('accountSearch').value='host2';run('buildRows()');assert.match(els.connections.innerHTML,/a@example.test/);assert(!els.connections.innerHTML.includes('b@example.test'));
  get('accountSearch').value='';get('accountFilter').value='attention';run('buildRows()');assert.match(els.connections.innerHTML,/b@example.test/);
  get('accountFilter').value='all';run('buildRows()');
- run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起更多操作/);
+ run("expandedAccounts.add('a@example.test');buildRows()");assert.match(els.connections.innerHTML,/收起/);
 
  assert(els.keepalive.checked&&els.keepalive.disabled);
- // Guide is a read-only index. Unverified/optional/external states must not imply missing authorization.
- run("openGuide()");assert(!els.guideModal.hidden);
- assert.match(els['guideState-account'].textContent+els['guideState-account'].innerHTML,/已添加/);
- assert.match(els['guideState-keepalive'].innerHTML,/本工具无法管理此连接/);
- assert.match(els['guideState-device'].innerHTML,/查看授权/);
- assert.match(els['guideState-update'].innerHTML,/2\.0\.0-rc\.6/);assert.equal(els.settingsVersion.textContent,'RDC Tools · 2.0.0-rc.6');
- run("jumpGuide('keepalive')");assert(els.guideModal.hidden&&!els.pageSettings.hidden&&els.keepalive.disabled);
- run("overviewKnown=false;relationsKnown=false;configKnown=false");
- assert.equal(run("guideModel().account.label"),'加载中');
- assert.equal(run("guideModel().device.label"),'加载中');assert.equal(run("guideModel().connection.label"),'加载中');
- assert.equal(run("guideModel().keepalive.label"),'加载中');assert.equal(run("guideModel().quota.label"),'未查询');
- run("overviewKnown=true;relationsKnown=true;configKnown=true;rt={email:'a@example.test',device_id:'id1',state:'online',running:true,managed:true,proxy_ok:true};guideConfig={autostart_agent:false};devices[0].token_state='valid';quotaCurrent={official_ok:true,account_email:'a@example.test',remaining_percent:0}");
- assert.equal(run("guideModel().device.label"),'本机已授权');
- assert.equal(run("guideModel().quota.label"),'已更新');assert.equal(run("guideModel().proxy.label"),'直连，无需代理');
- assert.equal(run("guideModel().keepalive.label"),'未开启自动启动');
- run("quotaCurrent.stale=true");assert.equal(run("guideModel().quota.label"),'待刷新');
- run("quotaCurrent.auth_required=true");assert.equal(run("guideModel().quota.label"),'需额度授权');
- run("quotaCurrent={official_ok:true,account_email:'b@example.test',remaining_percent:50}");assert.equal(run("guideModel().quota.label"),'未查询');
- run("rt={state:'stopped',running:false};devices=[];accounts=[]");assert.equal(run("guideModel().account.label"),'添加账号');assert.equal(run("guideModel().device.label"),'需授权');
- run("openGuide();jumpGuide('account')");assert(!els.pageAccounts.hidden&&els.guideModal.hidden);
+ // Homepage fresh/partial progress is derived from the selected real relation.
+ run("openGuide()");assert(!els.guideModal.hidden);run("closeGuide()");assert(els.guideModal.hidden);
+ run("workspaceRecords=[{label:'GPT A',latest:['a@example.test','b@example.test'],historical:[]}];workspaceScope='GPT A';rt={email:'a@example.test',state:'online',running:true,managed:true};overviewKnown=true;quotaCurrent={official_ok:true,account_email:'a@example.test',remaining_percent:0};accounts[1].quota.auth_required=true;renderSetup()");
+ assert.equal(run("setupModel()[0].done"),true);
+ assert.equal(run("setupModel()[2].done"),true);
+ assert.equal(run("setupModel()[3].detail"),'1/2 个已授权');
+ assert.equal(run("setupModel()[3].done"),false);
+ assert.equal(run("setupModel()[4].done"),true);
+ assert.equal(run("localState('a@example.test')"),'正在使用');
+ assert.equal(run("localState('b@example.test')"),'未连接');
+ run("rt={email:'a@example.test',state:'offline',running:true};inventory=[]");
+ assert.equal(run("localState('a@example.test')"),'未连接');
+ assert.equal(run("setupModel()[4].done"),false);
+ run("overviewKnown=false;workspaceScope=''");
+ assert.equal(run("localState('a@example.test')"),'—');
+ assert.equal(run("setupModel()[0].done"),false);
+ run("closeGuide();workspaceRecords=[];workspaceScope=''");
  await run("refreshAll()");
 
  run("renderQuota({official_ok:true,account_email:'b@example.test',remaining_percent:90},{})");

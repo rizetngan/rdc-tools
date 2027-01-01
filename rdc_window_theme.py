@@ -31,8 +31,8 @@ def frame_attributes(dark: bool, build: int):
     """
     out = [(20, int(dark))]
     if build >= 22000:
-        out.extend([(35, _colorref(0x1B222C if dark else 0xFFFFFF)),
-                    (36, _colorref(0xEDF2FA if dark else 0x18212F))])
+        out.extend([(35, _colorref(0x1B232B if dark else 0xF0F3F6)),
+                    (36, _colorref(0xE8EDF2 if dark else 0x1B2936))])
     return out
 
 

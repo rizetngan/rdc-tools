@@ -130,8 +130,22 @@ class Api:
             return {"ok": False, "error": "无法解除本地分组。"}
 
     def open_gpt_page(self):
-        webbrowser.open("https://chatgpt.com/")
-        return {"ok": True}
+        return self.open_binding_page("gpt", "default")
+
+    def browser_choices(self):
+        return {"ok": True, "browsers": [{"id": b, "name": BROWSERS[b]} for b in installed_browsers()]}
+
+    def open_binding_page(self, target, browser="default"):
+        # Only the official login/connection pages, never a supplied URL.
+        pages = {"rdc": "https://mcp.desktopcommander.app/", "gpt": GPT_URL}
+        if target not in pages or (browser != "default" and browser not in installed_browsers()):
+            return {"ok": False, "error": "请选择有效浏览器和官方页面"}
+        try:
+            if not launch_browser(pages[target], browser):
+                raise ValueError("浏览器未打开")
+            return {"ok": True}
+        except (OSError, ValueError):
+            return {"ok": False, "error": "无法打开浏览器，请选择其他浏览器"}
 
     def get_logs(self, lines: int = 120, day_offset: int = 0):
         return {
@@ -413,8 +427,32 @@ class Api:
 
     # ---------------------------------------------------------- 额度
 
-    def open_quota_login(self, email=None):
-        return self._app.launch_quota_refresh(interactive=True, email=email)
+    def open_quota_login(self, email=None, browser="default"):
+        return self._app.launch_quota_refresh(interactive=True, email=email, browser=browser)
+
+    def authorize_rdc_account(self, browser="default"):
+        if self._app.preview:
+            return {"ok": False, "error": "预览模式不执行真实授权"}
+        if browser != "default" and browser not in installed_browsers():
+            return {"ok": False, "error": "请选择已安装的浏览器"}
+        if not self._app._quota_thread_lock.acquire(blocking=False):
+            return {"ok": False, "error": "已有额度刷新或授权正在进行"}
+        def work():
+            result = {"ok": False, "error": "授权未完成"}
+            try:
+                result = self._core.quota.authorize_new(browser)
+                if result.get("ok"):
+                    result = self.register_account(result["email"])
+            except Exception:
+                result = {"ok": False, "error": "账号读取失败，请重新授权"}
+            finally:
+                self._app._quota_thread_lock.release()
+                self._app._notify_js("window.__rdcOnNewAccount && window.__rdcOnNewAccount(" +
+                                     json.dumps(result, ensure_ascii=True) + ")")
+                if result.get("ok") and not self._app._quitting:
+                    bring_back(self._app.window)
+        threading.Thread(target=work, daemon=True, name="rdc-new-account").start()
+        return {"ok": True, "pending": True}
 
     def get_quota(self):
         return self._core.fetch_official_quota()
@@ -570,16 +608,18 @@ class RDCApp:
         return next((row["email"] for row in self.quota_accounts()
                      if row.get("email", "").casefold() == target.strip().casefold()), None)
 
-    def launch_quota_refresh(self, interactive=False, email=None):
+    def launch_quota_refresh(self, interactive=False, email=None, browser="default"):
         email = self.allowed_quota_account(email)
         if not email:
             return {"ok": False, "error": "目标账号不在本地档案内"}
+        if browser != "default" and (not interactive or browser not in installed_browsers()):
+            return {"ok": False, "error": "请选择已安装的浏览器"}
         if not self._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "正在刷新或授权，请稍候"}
         def work():
             result = {}
             try:
-                result = self.core.quota.refresh(email, interactive=interactive)
+                result = self.core.quota.refresh(email, interactive=interactive, **({"browser": browser} if browser != "default" else {}))
             except Exception:
                 pass
             finally:

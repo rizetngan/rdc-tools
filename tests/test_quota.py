@@ -59,6 +59,23 @@ class QuotaTests(unittest.TestCase):
         with self.assertRaises(QuotaError):
             parse_who_am_i(response('b@example.com'), 'a@example.com')
 
+    def test_discover_uses_verified_official_identity_without_placeholder(self):
+        vault=FakeVault()
+        async def mock(email, stored, interactive):
+            self.assertIsNone(email);self.assertIsNone(stored);self.assertTrue(interactive)
+            return parse_who_am_i(response('Actual@example.com'), None), {'mock':True}
+        manager=QuotaManager(vault,mock)
+        self.assertEqual(manager.authorize_new(),{"ok":True,"email":"actual@example.com"})
+        self.assertEqual(vault.writes,["actual@example.com"])
+        self.assertTrue(manager.snapshot("actual@example.com")["official_ok"])
+
+    def test_discover_rejects_unverified_identity(self):
+        vault=FakeVault()
+        async def mock(email, stored, interactive):
+            return {"account":"a@example.com","official_ok":False}, {"mock":True}
+        self.assertFalse(QuotaManager(vault,mock).authorize_new()["ok"])
+        self.assertEqual(vault.writes,[])
+
     def test_nonmatching_grant_not_persisted(self):
         vault = FakeVault()
         async def mock(email, stored, interactive):
