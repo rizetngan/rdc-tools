@@ -56,6 +56,12 @@ jobs:
           VERSION: ${{ inputs.version || '2.0.0-rc.17' }}
         run: python packaging/build.py --version "$VERSION"
         shell: bash
+      - name: Full native in-app update integration (disposable Windows runner)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          VERSION: ${{ inputs.version || '2.0.0-rc.17' }}
+        run: ./tests/windows_update_e2e.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: package-${{ matrix.os }}
