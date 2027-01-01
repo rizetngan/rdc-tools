@@ -163,7 +163,7 @@ class Api:
     def browser_choices(self):
         installed = installed_browsers()
         return {"ok": True, "browsers": [{"id": b, "name": BROWSERS[b]} for b in installed],
-                "private": [{"id": "private:" + b, "name": BROWSERS[b] + " 独立授权窗口"} for b in installed if b in PRIVATE_FLAGS]}
+                "private": [{"id": "private:" + b, "name": BROWSERS[b] + " 独立授权窗口"} for b in installed if is_windows() and b in PRIVATE_FLAGS]}
 
     def open_binding_page(self, target, browser="default"):
         # Only the official login/connection pages, never a supplied URL.

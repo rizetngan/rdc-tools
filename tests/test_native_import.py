@@ -9,13 +9,20 @@ import rdc_native_import as m
 
 class TestNativeImport(unittest.TestCase):
     def test_private_quota_window_has_explicit_supported_flag(self):
-        with mock.patch.object(m,"installed_browsers",return_value={"chrome":"chrome.exe","msedge":"msedge.exe"}), mock.patch.object(m.subprocess,"Popen") as popen:
+        with mock.patch.object(m.sys,"platform","win32"), mock.patch.object(m,"installed_browsers",return_value={"chrome":"chrome.exe","msedge":"msedge.exe"}), mock.patch.object(m.subprocess,"Popen") as popen:
             self.assertTrue(m.launch_browser("https://mcp.desktopcommander.app/authorize","private:chrome"))
             self.assertEqual(popen.call_args.args[0],["chrome.exe","--incognito","https://mcp.desktopcommander.app/authorize"])
             self.assertTrue(m.launch_browser(m.GPT_URL,"msedge"))
             self.assertEqual(popen.call_args.args[0],["msedge.exe",m.GPT_URL])
             with self.assertRaises(ValueError):
                 m.launch_browser(m.GPT_URL,"private:unsupported")
+    def test_mac_selected_browser_uses_app_bundle(self):
+        with mock.patch.object(m.sys,"platform","darwin"), mock.patch.object(m,"installed_browsers",return_value={"chrome":"/Applications/Google Chrome.app"}), mock.patch.object(m.subprocess,"Popen") as popen:
+            self.assertTrue(m.launch_browser(m.GPT_URL,"chrome"))
+            self.assertEqual(popen.call_args.args[0],["open","-a","/Applications/Google Chrome.app",m.GPT_URL])
+            with self.assertRaises(ValueError):
+                m.launch_browser(m.GPT_URL,"private:chrome")
+
     def test_explicit_session_marker_and_cancel(self):
         session = m.NativeImportSession()
         def listen(request, flow, signal, deadline):
