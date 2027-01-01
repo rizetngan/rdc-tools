@@ -79,7 +79,7 @@ const run=s=>vm.runInContext(s,context);
  assert(els.keepalive.checked&&els.keepalive.disabled);
  // Homepage fresh/partial progress is derived from the selected real relation.
  run("openGuide()");assert(!els.guideModal.hidden);run("closeGuide()");assert(els.guideModal.hidden);
- run("workspaceRecords=[{label:'GPT A',latest:['a@example.test','b@example.test'],historical:[]}];workspaceScope='GPT A';rt={email:'a@example.test',state:'online',running:true,managed:true};overviewKnown=true;quotaCurrent={official_ok:true,account_email:'a@example.test',remaining_percent:0};accounts[1].quota.auth_required=true;renderSetup()");
+ run("workspaceRecords=[{label:'GPT A',identity:{email:'gpt-a@example.test',confirmed:true},latest:['a@example.test','b@example.test'],historical:[]}];workspaceScope='GPT A';rt={email:'a@example.test',state:'online',running:true,managed:true};overviewKnown=true;quotaCurrent={official_ok:true,account_email:'a@example.test',remaining_percent:0};accounts[1].quota.auth_required=true;renderSetup()");
  assert.equal(run("setupModel()[0].done"),true);
  assert.equal(run("setupModel()[2].done"),true);
  assert.equal(run("setupModel()[3].detail"),'1/2 个已授权');

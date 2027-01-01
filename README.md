@@ -1,3 +1,5 @@
+<img src="web/assets/rdc-icon.png" width="72" height="72" alt="RDC Tools logo" />
+
 # RDC Tools
 
 轻量的 Desktop Commander Remote 管理面板：管理自己已授权的账号与设备、查看连接和官方额度，并安全地启停本工具托管的客户端。
@@ -116,3 +118,8 @@ python rdc_gui.pyw --qa-preview --page Accounts --theme light
 ## RC10 GPT 导入改进
 
 [浏览器助手 0.3.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0-rc.10/RDC-GPT-Importer-0.3.0.zip) · [安装和操作](browser-import/README.md) · [跳转边界和验收](docs/RC10-GPT-NAVIGATION.md)。GPT 插件的可用性由当前账号和工作区决定，固定链接不保证全部情形可访问。其中合成环境验证了登入重定向、动态定位、旧标记失效、列表变化拒绝回传和第二个 GPT 测试账号隔离；不代表真实多个账号已实测。
+
+
+## Agent 安装 / Agent installation
+
+[安装包与 Agent 安装指令 / Packages and Agent instructions](docs/AGENT-INSTALL.md)

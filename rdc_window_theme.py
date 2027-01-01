@@ -73,3 +73,27 @@ def apply_frame_theme(hwnd: int, mode: str) -> dict:
         return {"ok": True, "supported": bool(results and results[0]), "applied": bool(results and results[0])}
     except (OSError, AttributeError, ValueError, TypeError):
         return {"ok": True, "supported": False, "applied": False}
+
+def apply_window_icon(hwnd:int, path) -> tuple:
+    """Apply the shared ICO to this process's actual window, never another app."""
+    if sys.platform!="win32" or not hwnd:return ()
+    try:
+        from pathlib import Path
+        if not Path(path).is_file():return ()
+        user32=ctypes.WinDLL("user32",use_last_error=True)
+        owner=user32.GetWindowThreadProcessId
+        owner.argtypes=(wintypes.HWND,ctypes.POINTER(wintypes.DWORD));owner.restype=wintypes.DWORD
+        pid=wintypes.DWORD(0)
+        if not owner(hwnd,ctypes.byref(pid)) or pid.value!=os.getpid():return ()
+        load=user32.LoadImageW
+        load.argtypes=(wintypes.HINSTANCE,wintypes.LPCWSTR,wintypes.UINT,ctypes.c_int,ctypes.c_int,wintypes.UINT)
+        load.restype=wintypes.HANDLE
+        send=user32.SendMessageW
+        send.argtypes=(wintypes.HWND,wintypes.UINT,wintypes.WPARAM,wintypes.LPARAM);send.restype=wintypes.LPARAM
+        handles=[]
+        for kind,size in [(0,16),(1,32)]:
+            icon=load(None,str(path),1,size,size,0x0010)
+            if icon:
+                send(hwnd,0x0080,kind,icon);handles.append(icon)
+        return tuple(handles)
+    except (OSError,AttributeError,ValueError,TypeError):return ()

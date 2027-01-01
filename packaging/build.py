@@ -42,6 +42,8 @@ def smoke_test(executable: Path, version: str):
     result = json.loads(report.read_text(encoding="utf-8"))
     if not result.get("ok") or result.get("entrypoint") != "rdc_gui.pyw" or result.get("version") != version:
         raise RuntimeError("Packaged entrypoint smoke test failed")
+    if result.get("brand_icon") != "rdc-icon":
+        raise RuntimeError("Packaged brand icon missing")
     if result.get("helper_version") != "0.3.0":
         raise RuntimeError("Bundled browser helper missing or wrong version")
     if platform.system() == "Windows" and result.get("native_reader") is not True:
@@ -65,13 +67,13 @@ def build_native_reader():
     exe = ROOT / "build" / "native-import" / "ReadRdc.exe"
     exe.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(csc), "/nologo", "/target:exe", "/platform:anycpu", "/optimize+",
-                    "/codepage:65001", "/out:" + str(exe), *refs, str(src)], check=True, timeout=60)
+                    "/codepage:65001", "/win32icon:"+str(ROOT/"web/assets/rdc-icon.ico"), "/out:" + str(exe), *refs, str(src)], check=True, timeout=60)
     probe = subprocess.run([str(exe), "--self-test"], capture_output=True, check=True, timeout=15)
     if not json.loads(probe.stdout.decode("utf-8-sig")).get("ok"):
         raise RuntimeError("Native UIA reader self-test failed")
     overlay=exe.parent/"ReaderOverlay.exe"
     subprocess.run([str(csc), "/nologo", "/target:exe", "/platform:anycpu", "/optimize+",
-                    "/codepage:65001", "/out:"+str(overlay),str(ROOT/"native-import"/"ReaderOverlay.cs")],
+                    "/codepage:65001", "/win32icon:"+str(ROOT/"web/assets/rdc-icon.ico"), "/out:"+str(overlay),str(ROOT/"native-import"/"ReaderOverlay.cs")],
                    check=True,timeout=60)
     return exe, overlay
 
@@ -97,9 +99,9 @@ def build(version: str):
     ]
     if system == "Windows":
         reader, overlay = build_native_reader()
-        command += ["--add-data", f"{reader}{os.pathsep}native-import", "--add-data", f"{overlay}{os.pathsep}native-import"]
+        command += ["--icon", str(ROOT/"web/assets/rdc-icon.ico"), "--add-data", f"{reader}{os.pathsep}native-import", "--add-data", f"{overlay}{os.pathsep}native-import"]
     if system == "Darwin":
-        command += ["--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
+        command += ["--icon", str(ROOT/"web/assets/rdc-icon.icns"), "--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
     command.append(str(ROOT / "rdc_gui.pyw"))
     subprocess.run(command, check=True)
     # Console host uses stdio native messaging; independent from the windowed GUI.
@@ -108,6 +110,7 @@ def build(version: str):
     (ROOT / "build" / "bridge").mkdir(parents=True, exist_ok=True)
     subprocess.run([sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean",
                     "--console", "--onefile", "--name", bridge_name, "--paths", str(ROOT),
+                    *(["--icon",str(ROOT/"web/assets/rdc-icon.ico")] if system=="Windows" else []),
                     "--distpath", str(bridge_dist), "--workpath", str(ROOT / "build" / "bridge"),
                     "--specpath", str(ROOT / "build" / "bridge"), str(ROOT / "rdc_gpt_bridge.py")], check=True)
     bridge_binary = bridge_dist / (bridge_name + (".exe" if system == "Windows" else ""))

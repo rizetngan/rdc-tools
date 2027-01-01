@@ -35,13 +35,15 @@ window.pywebview={api:{
    {id:"route:"+a+"|"+k,name:"MacBook（演示）",status:"online",is_current_local:false,routes:[route(a,k,"MacBook","online",68,"fresh")]},
    {id:"route:"+c+"|"+l,name:"办公备用设备（演示）",status:"unknown",is_current_local:false,routes:[route(c,l,"办公备用设备","unknown",null,"unknown")]}];
    if(window.fixtureGroup){const g=window.fixtureGroup,rs=rows.filter(d=>d.routes.some(r=>g.keys.includes(r.key))).flatMap(d=>d.routes);const remaining=rows.filter(d=>!d.routes.some(r=>g.keys.includes(r.key)));remaining.push({id:"group:demo",name:g.label,status:rs.some(r=>r.status==="online")?"online":"unknown",is_current_local:rs.some(r=>r.is_current_local),confirmed_group:true,routes:rs});rows.splice(0,rows.length,...remaining)}
-   const ws=[{label:"GPT 演示工作区",latest:[a,b],historical:[c],checked_at:"2026-12-31T10:00:00Z"},{label:"第二 GPT（演示）",latest:[c],historical:[],checked_at:"2026-12-31T10:00:00Z"}];
+   const ws=[{label:"GPT 演示工作区",identity:{email:"gpt-one@example.test",workspace:"GPT 演示工作区",confirmed:true},display:"gpt-one@example.test / GPT 演示工作区",latest:[a,b],historical:[c],checked_at:"2026-12-31T10:00:00Z"},{label:"第二 GPT（演示）",identity:{email:"gpt-two@example.test",confirmed:true},display:"gpt-two@example.test",latest:[c],historical:[],checked_at:"2026-12-31T10:00:00Z"}];
    for(const [email,rec] of Object.entries(window.records))for(const it of rec.imports||[]){let x=ws.find(w=>w.label===it.label);if(!x){x={label:it.label,latest:[],historical:[],checked_at:it.checked_at};ws.push(x)}x.latest.push(email)}
    return {ok:true,inventory:rows.map(d=>({...d,routes:d.routes.filter(r=>!window.removed.includes(rec("device",r.key,"").id)&&!window.removed.includes(rec("account",r.email,"").id))})).filter(d=>d.routes.length),workspaces:ws.filter(w=>!window.removed.includes(rec("workspace",w.label,"").id)).map(w=>({...w,latest:w.latest.filter(e=>!window.removed.includes(rec("relation",e,"",false,w.label).id)&&!window.removed.includes(rec("account",e,"").id))}))}
  },
  group_inventory:async(keys,label,confirmed)=>{if(!confirmed||keys.length<2)return {ok:false,error:"请确认"};window.fixtureGroup={keys,label};return {ok:true,group_id:"group:demo"}},
  ungroup_inventory:async()=>{window.fixtureGroup=null;return {ok:true}},
  open_gpt_page:async()=>({ok:true}),
+ check_for_update:async()=>({state:'available',latest:'2.0.0-rc.99'}),
+ open_update_page:async()=>({ok:true}),
 
  native_import_available:async()=>({ok:true,available:true,browsers:[{id:"chrome",name:"Chrome"},{id:"msedge",name:"Edge"},{id:"firefox",name:"Firefox"}]}),
  begin_native_gpt_import:async(id,target,browser)=>{window.bridgeActive=id;window.bridgePolls=0;window.nativeTarget=target;window.nativeBrowser=browser;return {ok:true,expires_in:600}},
@@ -51,7 +53,7 @@ window.pywebview={api:{
  poll_gpt_bridge:async(id)=>{if(window.bridgeActive!==id)return {ok:false,error:"inactive"};window.bridgePolls++;if(window.bridgePolls<2)return {ok:true,pending:true};window.bridgeActive=false;return {ok:true,pending:false,count:2,text:"RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com"}},
  cancel_gpt_bridge:async(id)=>{if(window.bridgeActive===id)window.bridgeActive=false;return {ok:true}},
  preview_gpt_import:async(text)=>({ok:true,rows:text.split("\n").filter(x=>x.includes("@")).map(email=>({email,registered:[a,b,c,...window.registered].includes(email),previous_state:window.records[email]?.state||"unknown"}))}),
- import_gpt_connections:async(text,label,confirmed)=>{if(!confirmed)return {ok:false,error:"请确认"};let n=0;const rows=text.split("\n").filter(x=>x.includes("@"));for(const email of rows){if(![a,b,c,...window.registered].includes(email)){window.registered.push(email);n++}window.records[email]={...window.records[email],state:"verified_manual",checked_at:"2026-12-31T11:00:00Z",imports:[{label,checked_at:"2026-12-31T11:00:00Z"}]}}return {ok:true,count:rows.length,registered:n}},
+ import_gpt_connections:async(text,label,confirmed,email,workspace)=>{label=label||email+' / '+workspace;if(!confirmed)return {ok:false,error:"请确认"};let n=0;const rows=text.split("\n").filter(x=>x.includes("@"));for(const email of rows){if(![a,b,c,...window.registered].includes(email)){window.registered.push(email);n++}window.records[email]={...window.records[email],state:"verified_manual",checked_at:"2026-12-31T11:00:00Z",imports:[{label,checked_at:"2026-12-31T11:00:00Z"}]}}return {ok:true,count:rows.length,registered:n,label}},
 
  get_accounts:async()=>({accounts:[{email:a,devices:[devices[0]],bound:[devices[0]],quota:q(a,68)},{email:b,devices:[devices[1]],bound:[devices[1]],quota:q(b,19,true)},{email:c,devices:[],bound:[],quota:{official_ok:false,account_email:c,auth_required:true,reason:"尚未授权额度"}},...window.registered.map(email=>({email,devices:[],bound:[],quota:{official_ok:false,account_email:email,auth_required:true}}))].filter(x=>!window.removed.includes(rec("account",x.email,"").id)).map(x=>({...x,gpt_connection:window.records[x.email]||{state:"unknown",label:""}}))}),
  register_account:async(email)=>{window.registered.push(email);return {ok:true,email}},
@@ -285,11 +287,13 @@ with sync_playwright() as p:
    assert 'GPT' in page.locator('#beginGptBridge').inner_text()
    page.locator('#nativeBrowser').select_option('chrome')
    page.screenshot(path=OUT/'RDC-RC15-14-GPT-import-start-light.png',animations='disabled')
-   page.locator('#importLabel').fill('GPT 个人工作区（演示）')
    page.locator('#beginGptBridge').click()
    page.locator('#importPreview').wait_for(state='visible')
    assert not page.locator('#importReadStage').is_visible()
    assert page.locator('#importReadAgain').is_visible()
+   page.locator('#importLabel').select_option('')
+   page.locator('#importGptEmail').fill('gpt-new@example.test')
+   page.locator('#importGptWorkspace').fill('GPT 个人工作区（演示）')
    assert '2 个 RDC 账号' in page.locator('#bridgeStatus').inner_text()
    assert page.evaluate('window.nativeBrowser')=='chrome'
    assert page.evaluate('window.nativeTarget')=='detail'
@@ -318,7 +322,7 @@ with sync_playwright() as p:
    assert page.locator('#connections').inner_text().find('import-demo@example.com')>=0
    assert page.evaluate('window.records["demo@example.com"].label')=='工作账号（演示）'
    assert page.evaluate('window.switches.length')==0
-   page.locator('#accountGpt').select_option('GPT 个人工作区（演示）')
+   page.locator('#accountGpt').select_option('gpt-new@example.test / GPT 个人工作区（演示）')
    page.locator('#refreshAllQuota').click()
    page.wait_for_function("document.querySelector('#batchStatus').textContent.includes('刷新完成')")
    assert sorted(page.evaluate('window.refreshedScope'))==['demo@example.com','import-demo@example.com','other-demo@example.com']

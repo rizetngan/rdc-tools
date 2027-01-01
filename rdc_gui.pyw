@@ -17,17 +17,19 @@ import pystray
 import webview
 from PIL import Image, ImageDraw
 
+from rdc_update import UpdateChecker
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
 from rdc_startup import configure_login
 from rdc_connections import ConnectionRecords
+from rdc_gpt_identity import GPTIdentityStore, identity_label, normalize_identity
 from rdc_gpt_import import apply_connection_list, preview_connection_list
 from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
 from rdc_inventory import DeviceGroups, build_inventory, workspaces
 from rdc_archive import RecordArchive, catalog, visible_snapshot, record_id
 from rdc_gpt_import import parse_connection_list
 from rdc_focus import bring_back, should_return
-from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme
+from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme, apply_window_icon
 from rdc_native_import import (NativeImportSession, supported as native_import_supported,
                                installed_browsers, launch_browser, BROWSERS, PRIVATE_FLAGS)
 
@@ -49,18 +51,9 @@ except OSError:
 
 
 def make_icon() -> Image.Image:
-    """生成托盘图标，跨平台无外部文件依赖。"""
-    size = 64
-    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    d.rounded_rectangle((3, 3, size - 4, size - 4), radius=14, fill=(30, 41, 59, 255))
-    d.rounded_rectangle((9, 9, size - 10, size - 10), radius=10, outline=(96, 165, 250, 255), width=3)
-    # 简化的设备与连线图形
-    d.rounded_rectangle((18, 17, 46, 39), radius=4, outline=(226, 232, 240, 255), width=3)
-    d.line((32, 39, 32, 50), fill=(96, 165, 250, 255), width=3)
-    d.line((22, 50, 42, 50), fill=(96, 165, 250, 255), width=3)
-    d.ellipse((27, 24, 37, 34), fill=(96, 165, 250, 255))
-    return img
+    """One shared vector-derived icon for the GUI, tray and native bundle."""
+    with Image.open(BASE_DIR / "web" / "assets" / "rdc-icon.png") as im:
+        return im.convert("RGBA").resize((64,64),Image.Resampling.LANCZOS)
 
 
 class Api:
@@ -70,6 +63,7 @@ class Api:
         # pywebview 会递归暴露非下划线属性，内部引用必须私有化
         self._app = app
         self._core = app.core
+        self._updates = UpdateChecker(APP_VERSION)
 
     # ---------------------------------------------------------- 读取
 
@@ -93,8 +87,11 @@ class Api:
             return {"ok": False, "error": "主题设置无效"}
         return self._app.sync_window_frame(mode)
 
+    def check_for_update(self, force=False):
+        return self._updates.check(force is True)
+
     def open_update_page(self):
-        webbrowser.open("https://github.com/rizetngan/rdc-tools/releases")
+        webbrowser.open(self._updates.page())
         return {"ok": True}
 
     def get_devices(self):
@@ -148,7 +145,7 @@ class Api:
 
     def open_binding_page(self, target, browser="default"):
         # Only the official login/connection pages, never a supplied URL.
-        pages = {"rdc": "https://mcp.desktopcommander.app/", "gpt": GPT_URL}
+        pages = {"rdc": "https://mcp.desktopcommander.app/", "gpt": GPT_URL, "chat": "https://chatgpt.com/"}
         if target not in pages or (browser != "default" and browser not in installed_browsers()):
             return {"ok": False, "error": "请选择有效浏览器和官方页面"}
         try:
@@ -331,11 +328,32 @@ class Api:
         except ValueError as exc:
             return {"ok": False, "error": str(exc)}
 
-    def import_gpt_connections(self, text, label, confirmed=False):
+    def confirm_gpt_identity(self, label, email, workspace="", confirmed=False):
         try:
+            known = {w["label"] for w in self._app.inventory_snapshot()["workspaces"]}
+            if label not in known:
+                raise ValueError("该 GPT 关联记录不存在")
+            result = self._app.gpt_identities.confirm(label,email,workspace,confirmed)
+            return {"ok":True,"identity":result}
+        except (ValueError,OSError,TypeError) as exc:
+            return {"ok":False,"error":str(exc)}
+
+    def import_gpt_connections(self, text, label, confirmed=False, identity_email="", workspace=""):
+        try:
+            if identity_email:
+                identity_email,workspace=normalize_identity(identity_email,workspace)
+                label=label.strip() or identity_label(identity_email,workspace)
+                # Verify any already-known label points to this exact identity.
+                old=self._app.gpt_identities.snapshot(label)
+                if old and (old["email"]!=identity_email or old["workspace"].casefold()!=workspace.casefold()):
+                    raise ValueError("该记录属于另一个 GPT 邮箱或工作区，请选择正确记录")
+                self._app.gpt_identities.validate(label,identity_email,workspace,confirmed)
             known = [row.get("email") for row in self._app.all_quota_accounts()]
             result = apply_connection_list(text, known, self._core.register_account,
                                            self._app.connections, label, confirmed)
+            if identity_email:
+                self._app.gpt_identities.confirm(label.strip(),identity_email,workspace,confirmed)
+            result["label"]=label.strip()
             emails = parse_connection_list(text)
             self._app.archive.reinstate([record_id("workspace",label.strip())]+
                  [record_id("account",e) for e in emails]+[record_id("relation",e,label.strip()) for e in emails])
@@ -513,6 +531,7 @@ class RDCApp:
         self.instance = instance
         self._tray_ready = False
         self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
+        self.gpt_identities = GPTIdentityStore(self.core.data_dir / "gpt-identities.json")
         self.device_groups = DeviceGroups(self.core.data_dir / "device-groups.json")
         self.archive = RecordArchive(self.core.data_dir / "removed-records.json")
         self.api = Api(self)
@@ -582,7 +601,7 @@ class RDCApp:
         runtime["email"] = self.core.current_email() or runtime.get("email","")
         if active:runtime["device_id"] = active["device_id"]
         inv = build_inventory(rows, local, runtime, self.device_groups.snapshot())
-        return rows, local, inv, workspaces(rows), runtime
+        return rows, local, inv, self.gpt_identities.enrich(workspaces(rows)), runtime
 
     def visible_records(self):
         rows, local, inv, ws, runtime = self._unfiltered_records()
@@ -791,6 +810,7 @@ class RDCApp:
     def _prepare_window_frame(self):
         if is_windows():
             self._frame_hwnd = native_hwnd(self.window)
+            self._brand_icon_handles = apply_window_icon(self._frame_hwnd, BASE_DIR / "web" / "assets" / "rdc-icon.ico")
             self.sync_window_frame(effective_theme(self.core.config.get("theme", "system")))
 
     def run(self, background=False):
@@ -841,7 +861,9 @@ def main():
                 assert vault.read(account) is None
         elif sys.platform == "darwin":
             from keyring.backends.macOS import Keyring
-        report = {"ok": WEB_INDEX.is_file(), "platform": sys.platform, "resource": WEB_INDEX.name,
+        with Image.open(BASE_DIR / "web" / "assets" / "rdc-icon.png") as brand:
+            assert brand.size == (512,512)
+        report = {"ok": WEB_INDEX.is_file(), "brand_icon": "rdc-icon", "platform": sys.platform, "resource": WEB_INDEX.name,
                   "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
                   "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
                   "native_reader": native_import_supported(), "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
