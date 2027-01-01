@@ -36,6 +36,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
             if key in VISITED and case=="changed_workspace":scope="Other Workspace"
             page=HEAD+'<main><h1>Account</h1><div><span>Email</span><span>The email address associated with your account</span><span>'+email+'</span></div><div><span>Workspace</span><span>'+scope+'</span></div></main>'
         elif url.path==DETAIL:
+            if case=="slow_render":time.sleep(1.25)
             VISITED.add(key)
             page=HEAD+'<main><h1>Remote Desktop Commander</h1><h2>Connected accounts</h2><div role=list><div role=listitem><span>one@example.test</span></div><div role=listitem><span>two@example.test</span></div></div><button>Connect another account</button></main>'
         else:
@@ -98,7 +99,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="rdc-native-flow-ci-",ignore_cleanup_errors=True) as path:
         folder=Path(path);exe,_=compile_fixture(folder)
         for name in ("chrome","msedge"):
-            for case in ("stable","changed_email","changed_workspace"):
+            for case in ("stable","slow_render","changed_email","changed_workspace"):
                 label=name+"/"+case
                 flow=secrets.token_urlsafe(18);profile=folder/(name+"-"+case);profile.mkdir()
                 url=f"http://127.0.0.1:{server.server_port}{ACCOUNT}?case={case}&key={name}-{case}#rdc-tools-import={flow}"
@@ -106,9 +107,9 @@ def main():
                 try:
                     proc=subprocess.Popen([str(browser_path(name)),"--user-data-dir="+str(profile),"--no-first-run","--no-default-browser-check","--new-window",url])
                     hwnd=foreground_fixture(name);time.sleep(1.5)
-                    r=subprocess.run([str(exe),flow],capture_output=True,timeout=50,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
+                    r=subprocess.run([str(exe),flow],capture_output=True,timeout=70,check=True,creationflags=subprocess.CREATE_NO_WINDOW)
                     out=json.loads(r.stdout.decode("utf-8-sig"))
-                    if case=="stable":
+                    if case in ("stable","slow_render"):
                         assert out.get("ok") and out.get("browser")==name and out.get("emails")==["one@example.test","two@example.test"] and out.get("identity")==dict(email="first@example.test",workspace="Personal Workspace",workspace_visible=True),out
                     else:
                         assert not out.get("ok") and out.get("code")=="changed",out

@@ -470,9 +470,11 @@ internal static class ReadRdc {
         do {
             if(GetForegroundWindow()!=hwnd)return null;
             foreach(var w in new[]{TreeWalker.ControlViewWalker,TreeWalker.RawViewWalker}) {
-                var t=GetTarget(hwnd,flow,w);
-                if(t!=null&&t.Document!=null&&t.Address!=null&&!String.IsNullOrEmpty(t.TabKey)&&
-                   (tabKey==null||tabKey==t.TabKey))return t;
+                try {
+                    var t=GetTarget(hwnd,flow,w);
+                    if(t!=null&&t.Document!=null&&t.Address!=null&&!String.IsNullOrEmpty(t.TabKey)&&
+                       (tabKey==null||tabKey==t.TabKey))return t;
+                }catch(ElementNotAvailableException){}catch(COMException){}
             }
             Thread.Sleep(220);
         }while(DateTime.UtcNow<end);
@@ -482,14 +484,36 @@ internal static class ReadRdc {
         return a!=null&&b!=null&&a.Email==b.Email&&String.Equals(a.Workspace,b.Workspace,StringComparison.OrdinalIgnoreCase);
     }
     static Identity StableIdentity(IntPtr hwnd,string flow,string tab,Target t) {
-        var a=ReadAccount(t);Thread.Sleep(180);
-        var b=ReadAccount(WaitTarget(hwnd,flow,AccountPath,tab,1000));
-        return Same(a,b)?b:null;
+        var deadline=DateTime.UtcNow.AddSeconds(12);
+        Identity prior=null;
+        do {
+            if(GetForegroundWindow()!=hwnd)return null;
+            try {
+                var current=WaitTarget(hwnd,flow,AccountPath,tab,350);
+                var next=ReadAccount(current);
+                if(Same(prior,next))return next;
+                prior=next;
+            }catch(ElementNotAvailableException){prior=null;}catch(COMException){prior=null;}
+            Thread.Sleep(220);
+        }while(DateTime.UtcNow<deadline);
+        return null;
     }
     static string[] StableList(IntPtr hwnd,string flow,string tab,Target t) {
-        var a=ReadList(t);Thread.Sleep(180);
-        var b=ReadList(WaitTarget(hwnd,flow,DetailPath,tab,1000));
-        return a!=null&&b!=null&&a.SequenceEqual(b)?b:null;
+        // Address bar can update before the renderer swaps out the old UIA tree.
+        // Wait for two complete, fresh captures in the same proven tab.
+        var deadline=DateTime.UtcNow.AddSeconds(12);
+        string[] prior=null;
+        do {
+            if(GetForegroundWindow()!=hwnd)return null;
+            try {
+                var current=WaitTarget(hwnd,flow,DetailPath,tab,350);
+                var next=ReadList(current);
+                if(prior!=null&&next!=null&&prior.SequenceEqual(next))return next;
+                prior=next;
+            }catch(ElementNotAvailableException){prior=null;}catch(COMException){prior=null;}
+            Thread.Sleep(220);
+        }while(DateTime.UtcNow<deadline);
+        return null;
     }
     static string NextUrl(Target current,string path,string flow) {
         string value=current.Url;
@@ -546,6 +570,11 @@ internal static class ReadRdc {
             var after=StableIdentity(hwnd,flow,tab,back);
             if(!Same(before,after)||GetForegroundWindow()!=hwnd){Fail("changed");return 0;}
             Print(new {ok=true,browser=browser,identity=new {email=after.Email,workspace=after.Workspace,workspace_visible=!String.IsNullOrEmpty(after.Workspace)},emails=list});return 0;
-        }catch{Fail("unsupported");return 0;}
+        }catch(Exception ex){
+#if UIA_FIXTURE
+            Console.Error.WriteLine("fixture exception type: "+ex.GetType().FullName+" / "+ex.StackTrace);
+#endif
+            Fail("unsupported");return 0;
+        }
     }
 }
