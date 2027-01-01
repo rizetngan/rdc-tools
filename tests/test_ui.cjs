@@ -66,7 +66,7 @@ const run=s=>vm.runInContext(s,context);
  assert.match(els.connections.innerHTML,/local-status/);
  assert.match(els.connections.innerHTML,/42% 剩余/);
  assert.match(els.connections.innerHTML,/上次额度/);
- assert.match(els.connections.innerHTML,/b@example.test/);assert.match(els.connections.innerHTML,/尚无已导入关系/);
+ assert.match(els.connections.innerHTML,/b@example.test/);assert.match(els.connections.innerHTML,/尚未读取关联/);
  run("showPage('Accounts')");assert(!els.pageAccounts.hidden&&els.pageOverview.hidden);
  run("setAccountView('cards')");assert.equal(els.accountViewCards['aria-pressed'],'true');assert.match(els.connections.innerHTML,/a@example.test/);run("setAccountView('list')");assert.equal(els.accountViewList['aria-pressed'],'true');
  run("showPage('Relations')");assert(!els.pageAccounts.hidden&&!els.pageRelations.hidden&&els.accountListPane.hidden);assert.equal(els.navAccounts['aria-selected'],'true');
