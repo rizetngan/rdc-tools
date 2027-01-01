@@ -93,6 +93,10 @@ const run=s=>vm.runInContext(s,context);
  run("overviewKnown=false;workspaceScope=''");
  assert.equal(run("localState('a@example.test')"),'—');
  assert.equal(run("setupModel()[0].done"),false);
+ run("inventory=[{id:'a',name:' Office-PC ',routes:[{email:'a@example.test',name:'Office-PC',device_id:'id1'}]},{id:'b',name:'office-pc',routes:[{email:'b@example.test',name:'OFFICE-PC',device_id:'id2'}]},{id:'c',name:'Other PC',routes:[{email:'a@example.test',name:'Other PC',device_id:'id3'}]},{id:'d',name:'未命名设备',routes:[{email:'a@example.test',name:'未命名设备'}]},{id:'e',name:'未命名设备',routes:[{email:'b@example.test',name:'未命名设备'}]}]");
+ assert.equal(run("sameNameCandidates(inventory[0]).map(x=>x.id).join(',')"),'b');
+ assert.equal(run("sameNameCandidates(inventory[3]).length"),0);
+ run("inventory=[]");
  run("closeGuide();workspaceRecords=[];workspaceScope=''");
  await run("refreshAll()");
 

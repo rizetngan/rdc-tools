@@ -183,16 +183,121 @@ button,select,input{border-radius:6px;min-height:32px;box-shadow:none}.primary{f
 .relation-row{grid-template-columns:minmax(116px,1.25fr) minmax(80px,.8fr) minmax(68px,.7fr) minmax(60px,.65fr) minmax(78px,.9fr);gap:8px;align-items:center;padding:10px 0}
 .relation-row .relation-actions{gap:3px}.relation-row button.small{min-height:26px;padding:3px 6px;font-size:11px}
 @media(max-width:760px){.relation-row{grid-template-columns:1fr 1fr}.relation-row .relation-actions{grid-column:1/3}.relation-head{display:none}}
+
+/* RC15 · Antigravity reference: graphite materials, quiet depth and compact native-style controls.
+   The visual system is independent of business state and continues to use semantic tokens. */
+:root,:root[data-theme=light]{
+ --bg:#f1f3f5;--chrome:#f1f3f5;--panel:#fdfdfe;--panelTop:#fff;--soft:#e9edf1;--line:#dbe0e5;--ink:#1f2a33;--muted:#66737f;
+ --blue:#2765db;--blueSoft:#e8eefc;--action:#2867e8;--green:#13856b;--greenSoft:#e3f3ed;--amber:#9a621c;--amberSoft:#f6eddb;--red:#bb414a;--redSoft:#fae7e8;
+ --row-alt:#f6f8fa;--row-select:#eaf0ff;--text-action:#265cc1;--surface-shadow:0 7px 22px #3145590b,0 1px 2px #3145590b;
+ --raised-shadow:0 1px 2px #30455d13,inset 0 1px 0 #ffffffad;--soft-border:#e2e6ea;--nav-bg:#e6eaee;
+}
+:root[data-theme=dark]{
+ --bg:#15191d;--chrome:#15191d;--panel:#1c2126;--panelTop:#20252b;--soft:#222930;--line:#2d343b;--ink:#eff2f4;--muted:#a5b0bb;
+ --blue:#75a7ff;--blueSoft:#20324d;--action:#2865ed;--green:#40cfaa;--greenSoft:#214038;--amber:#e9b465;--amberSoft:#403326;--red:#f18c96;--redSoft:#412b32;
+ --row-alt:#20262d;--row-select:#202c3f;--text-action:#7faeff;--surface-shadow:0 9px 24px #00000026,inset 0 1px 0 #ffffff04;
+ --raised-shadow:0 2px 5px #00000024,inset 0 1px 0 #ffffff08;--soft-border:#272d33;--nav-bg:#1b2025;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --bg:#15191d;--chrome:#15191d;--panel:#1c2126;--panelTop:#20252b;--soft:#222930;--line:#2d343b;--ink:#eff2f4;--muted:#a5b0bb;
+ --blue:#75a7ff;--blueSoft:#20324d;--action:#2865ed;--green:#40cfaa;--greenSoft:#214038;--amber:#e9b465;--amberSoft:#403326;--red:#f18c96;--redSoft:#412b32;
+ --row-alt:#20262d;--row-select:#202c3f;--text-action:#7faeff;--surface-shadow:0 9px 24px #00000026,inset 0 1px 0 #ffffff04;
+ --raised-shadow:0 2px 5px #00000024,inset 0 1px 0 #ffffff08;--soft-border:#272d33;--nav-bg:#1b2025;
+}}
+body{background:var(--bg);font:13px/1.5 "Segoe UI Variable Text","Microsoft YaHei UI","PingFang SC","Segoe UI",sans-serif;letter-spacing:0;-webkit-font-smoothing:antialiased}
+header.rdc-topbar{padding:15px 22px 11px;border:0;background:var(--chrome);box-shadow:none}
+.top-main{gap:14px;position:relative}.top-brand{gap:10px;font-weight:730;letter-spacing:-.2px}
+.top-brand .brand{height:32px;width:32px;padding:1px;border:1px solid #36557b;border-radius:9px;background:linear-gradient(145deg,#1d2c42,#131b27);box-shadow:0 4px 9px #0003;display:grid;place-items:center}
+.brand svg{width:27px;height:27px;display:block}
+.top-nav{padding:4px!important;border:1px solid transparent!important;background:var(--nav-bg)!important;border-radius:999px!important;gap:2px!important;box-shadow:inset 0 1px 1px #00000008;align-items:center}
+.top-nav button{display:flex;align-items:center;gap:6px;min-height:35px;padding:4px 12px 4px 5px!important;font-weight:550;border-radius:999px!important;background:transparent!important;color:var(--muted)}
+.nav-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;flex:none}.nav-icon svg{height:17px;width:17px;display:block}
+.top-nav button[aria-selected=true]{background:transparent!important;color:var(--ink)!important;font-weight:700;box-shadow:none}
+.top-nav button[aria-selected=true] .nav-icon{background:var(--panelTop);color:#2865db;box-shadow:var(--raised-shadow)}
+:root[data-theme=dark] .top-nav button[aria-selected=true] .nav-icon{background:#f4f6f8;color:#17212c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top-nav button[aria-selected=true] .nav-icon{background:#f4f6f8;color:#17212c}}
+.top-tools{gap:6px}.top-tools button{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 9px;border:0;background:var(--nav-bg);border-radius:999px;color:var(--muted);font-weight:550}
+.top-tools button:hover:not(:disabled){background:var(--soft);color:var(--ink)}.top-tools button svg{width:16px;height:16px;flex:none}
+.top-tools .theme-quick{display:grid;place-items:center;padding:0;width:34px;min-height:34px}
+main{padding:19px 22px 28px!important;max-width:1500px!important;gap:14px}
+.card,.summary-card{border:1px solid var(--soft-border);border-radius:14px;background:linear-gradient(180deg,var(--panelTop) 0%,var(--panel) 90%);box-shadow:var(--surface-shadow)}
+.console-grid .card{border-color:var(--soft-border);padding:17px;background:linear-gradient(180deg,var(--panelTop),var(--panel));box-shadow:var(--surface-shadow)}
+.card h2,.section-head h2{font-size:15px;font-weight:650;letter-spacing:-.1px}.console-grid .section-head{margin-bottom:11px}
+.page-head h2{font-size:21px;font-weight:700;letter-spacing:-.3px}
+button,input,select{border:1px solid var(--soft-border);border-radius:8px;background:var(--soft);color:var(--ink);box-shadow:none;min-height:32px}
+button{font-weight:550;transition:background .12s,color .12s,box-shadow .12s}
+button:hover:not(:disabled){border-color:var(--line);background:color-mix(in srgb,var(--soft) 70%,var(--ink) 6%);box-shadow:var(--raised-shadow)}
+button.primary,:root[data-theme=dark] button.primary,:root[data-theme=light] button.primary{background:var(--action);border-color:var(--action);color:#fff;box-shadow:0 2px 5px #1550c22b,inset 0 1px 0 #ffffff16;font-weight:650}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.primary{color:#fff}}
+button.primary:hover:not(:disabled){background:#3675f3;border-color:#3675f3;color:#fff}
+button:disabled{opacity:.52;box-shadow:none}
+input,select{background:var(--nav-bg);border-color:var(--soft-border);box-shadow:inset 0 1px 2px #18233103}
+input:focus,select:focus{border-color:var(--blue)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.section-switch,.account-view-toggle{border:0;background:var(--nav-bg);padding:4px;border-radius:999px;box-shadow:inset 0 1px 1px #00000008}
+.section-switch button,.account-view-toggle button{border:0;background:transparent;border-radius:999px;min-height:30px;color:var(--muted)}
+.section-switch button[aria-pressed=true],.account-view-toggle button[aria-pressed=true]{color:var(--ink);background:var(--panelTop);font-weight:650;box-shadow:var(--raised-shadow)}
+.account-toolbar{gap:7px;margin-bottom:10px}.account-toolbar input{min-width:150px}.account-toolbar select{border-radius:8px}
+.accounts-head .actions button{min-height:34px}.accounts-head .actions .small{font-size:12px}
+#pageAccounts .account-list-caption{background:var(--panel);border:0;border-radius:12px 12px 0 0;padding:11px 14px;color:var(--muted);font-weight:600}
+#pageAccounts .account-list{background:var(--panel);border:0;border-radius:0 0 12px 12px;box-shadow:var(--surface-shadow)}
+#pageAccounts .account-row{border:0;border-bottom:1px solid var(--soft-border);background:var(--panel)}
+#pageAccounts .account-row:nth-child(even){background:var(--row-alt)}
+#pageAccounts .account-row.is-current{background:var(--row-select);box-shadow:inset 3px 0 var(--action)}
+#pageAccounts .account-row:hover{background:color-mix(in srgb,var(--panel) 85%,var(--blue) 5%)}
+#pageAccounts .account-main{padding:9px 14px;min-height:69px}
+#pageAccounts .account-main .account-name{font-size:13px;font-weight:650;letter-spacing:.005em}
+#pageAccounts .account-main .quota-block{border-radius:7px;padding:7px 8px;background:var(--soft)}
+#pageAccounts .account-main .quota-block.quota-tone-good{background:var(--greenSoft)}
+#pageAccounts .account-main .quota-block.quota-tone-low{background:var(--amberSoft)}
+#pageAccounts .account-main .quota-block.quota-tone-zero{background:var(--redSoft)}
+#pageAccounts .account-main .quota-block.quota-tone-empty,#pageAccounts .account-main .quota-block.quota-tone-stale{background:var(--soft)}
+#pageAccounts .quota-block .meter{height:5px;margin:6px 0 5px;background:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:99px;overflow:hidden}
+#pageAccounts .quota-block .meter span{border-radius:99px}
+#pageAccounts .quota-block .quota-value{font-size:16px;letter-spacing:-.35px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.2}
+#pageAccounts .quota-block.quota-tone-good .quota-value{color:var(--green)}
+#pageAccounts .quota-block .quota-meta{font-size:10px;line-height:1.4}
+#pageAccounts .account-main .account-buttons button{min-height:29px;border-radius:7px;font-size:11px}
+#pageAccounts .account-main .account-buttons button.primary,.relation-actions button.primary{background:var(--blueSoft);color:var(--blue);border-color:color-mix(in srgb,var(--blue) 25%,var(--soft-border));box-shadow:none}
+#pageAccounts .account-main .account-buttons button.primary:hover:not(:disabled),.relation-actions button.primary:hover:not(:disabled){background:var(--action);color:white;border-color:var(--action)}
+#pageAccounts.cards-mode .account-list{background:transparent;box-shadow:none}
+#pageAccounts.cards-mode .account-row{border:1px solid var(--soft-border);border-radius:13px;background:linear-gradient(180deg,var(--panelTop),var(--panel));box-shadow:var(--surface-shadow)}
+.text-action,.summary-link{color:var(--text-action)}.text-action:hover:not(:disabled),.summary-link:hover:not(:disabled){box-shadow:none;background:transparent!important}
+.pill{border-radius:6px;font-weight:570;padding:3px 7px}.pill.ok{color:var(--green)}.pill.warn{color:var(--amber)}
+.console-grid .current-quota-card .big{font-size:34px;font-weight:740;letter-spacing:-.9px}
+.console-grid .current-quota-card .meter{height:8px;background:var(--soft);border-radius:99px}.meter span{border-radius:99px}
+.setup-row{border-top:1px solid var(--soft-border)}.setup-row strong{font-weight:570;font-size:13px}
+.setup-row .step-mark{border-color:var(--soft-border);box-shadow:inset 0 1px 0 #ffffff05;background:var(--nav-bg)}
+.setup-row.done .step-mark{background:var(--greenSoft);color:var(--green)}
+.setup-row button.small{border:0;background:var(--blueSoft);color:var(--blue);min-height:29px;font-weight:600}
+.setup-row button.small:hover:not(:disabled){background:var(--action);color:white}
+.inventory-mini-list{border:0;border-radius:13px;box-shadow:var(--surface-shadow);background:var(--panel)}
+.inventory-card{border:0;border-radius:0!important;background:var(--panel);border-bottom:1px solid var(--soft-border);padding:12px 14px;min-height:69px}
+.inventory-card:nth-child(even){background:var(--row-alt)}
+.inventory-card.selected{background:var(--row-select);box-shadow:inset 3px 0 var(--action)}
+.inventory-card h3{font-size:13px;font-weight:650}.device-card-meta{gap:8px}
+.duplicate-marker{color:var(--amber);background:var(--amberSoft);padding:2px 6px;border-radius:5px;font-size:11px}
+.device-group-tools{margin-top:8px;margin-bottom:9px;gap:6px}
+.device-name-edit{font-size:12px;color:var(--muted)}.device-name-edit label{margin-top:8px}
+.inventory-route,.op-route{border:1px solid var(--soft-border);border-radius:10px;background:var(--soft);box-shadow:none}
+.inventory-route.route-ready{background:var(--soft);border-color:var(--soft-border)}
+.workspace-card{border:0;background:var(--soft);border-radius:9px;margin-bottom:2px}.workspace-card.active{background:var(--row-select);box-shadow:inset 3px 0 var(--action)}
+.modal{border:1px solid var(--soft-border);border-radius:15px;background:linear-gradient(180deg,var(--panelTop),var(--panel));box-shadow:0 20px 65px #10141c6b;max-width:min(100%,570px)}
+.checking-info{background:var(--soft);border-color:var(--soft-border);border-radius:9px}
+.banner{border-radius:8px;border-color:var(--soft-border)}
+@media(max-width:900px){header.rdc-topbar{padding:12px 14px}.top-main{gap:8px}.top-brand{font-size:14px}.top-nav button{padding:4px 9px 4px 4px!important}.nav-icon{width:27px;height:27px}.nav-icon svg{width:16px;height:16px}.top-tools button{padding:4px 7px}.top-tools button svg{width:15px;height:15px}.console-grid .card{padding:13px}}
+@media(max-width:650px){.top-nav{order:3;justify-content:center}.top-tools button span{font-size:12px}.top-nav button{justify-content:center}.top-main{gap:7px}}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}}
 </style>
 </head>
 <body>
 <header class="rdc-topbar">
-<div class="top-main"><div class="top-brand"><div class="brand">DC</div><strong>RDC Tools</strong></div>
+<div class="top-main"><div class="top-brand"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 8h11a4 4 0 0 1 4 4v4h-5v-2.4c0-.7-.6-1.3-1.3-1.3H7z" fill="#91c4ff"/><path d="M25 24H14a4 4 0 0 1-4-4v-4h5v2.4c0 .7.6 1.3 1.3 1.3H25z" fill="#447cf1"/><path d="M5 8h5v4.3H5zM22 19.7h5V24h-5z" fill="#c2d8ff"/></svg></div><strong>RDC Tools</strong></div>
 <nav class="nav top-nav" aria-label="主导航" role="tablist">
-<button id="navOverview" role="tab" aria-controls="pageOverview" aria-selected="true">控制台</button>
-<button id="navAccounts" role="tab" aria-controls="pageAccounts" aria-selected="false">账号与额度</button>
-<button id="navDevices" role="tab" aria-controls="pageDevices" aria-selected="false">设备中心</button>
-</nav><div class="top-tools"><button id="navSettings" class="small" aria-controls="pageSettings" aria-pressed="false">设置</button><button id="guideToggle" class="guide-trigger small" aria-haspopup="dialog" aria-expanded="false" aria-controls="guideModal">使用帮助</button><button id="themeQuick" class="theme-quick" title="切换主题" aria-label="切换主题">◐</button></div></div>
+<button id="navOverview" role="tab" aria-controls="pageOverview" aria-selected="true"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span><span>控制台</span></button>
+<button id="navAccounts" role="tab" aria-controls="pageAccounts" aria-selected="false"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.4"/><path d="M3.8 20v-2.4a5.3 5.3 0 0 1 5.3-5.3h1.8a5.3 5.3 0 0 1 5.3 5.3V20M17 5.3a3.2 3.2 0 0 1 0 6.2M18.3 13.8a4.6 4.6 0 0 1 2 3.8V20"/></svg></span><span>账号与额度</span></button>
+<button id="navDevices" role="tab" aria-controls="pageDevices" aria-selected="false"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 17v3"/></svg></span><span>设备中心</span></button>
+</nav><div class="top-tools"><button id="navSettings" class="small" aria-controls="pageSettings" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--chrome)"/><circle cx="16" cy="12" r="2" fill="var(--chrome)"/><circle cx="10" cy="17" r="2" fill="var(--chrome)"/></svg><span>设置</span></button><button id="guideToggle" class="guide-trigger small" aria-haspopup="dialog" aria-expanded="false" aria-controls="guideModal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.7 1.5c-.9 1-2.2 1.2-2.2 3M12 17h.01"/></svg><span>使用帮助</span></button><button id="themeQuick" class="theme-quick" title="切换主题" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></div>
 <button id="refreshAll" hidden>刷新显示</button></header>
 <main>
 <div id="message" class="banner" role="status" aria-live="polite" hidden></div>
@@ -370,7 +475,7 @@ function gptLabel(row){const labels=gptLabels(row?.email);return labels.length?l
 function localState(email){if(!overviewKnown)return '—';if(keyOf(email)!==keyOf(rt.email))return '未连接';const official=inventory.flatMap(d=>d.routes).find(r=>r.is_current_local&&keyOf(r.email)===keyOf(email));const label=official?.status==='online'&&rt.running?'在线':statusLabel(rt)[0];return label==='在线'?'正在使用':!rt.running||label==='离线'||label==='未连接'||label==='连接异常'||label==='已停止'?'未连接':'—'}
 function deviceSummary(email){const q=quotaFor(email),r=inventory.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&x.record_source==='official_list'));
  if((!isMatchingQuota(q,email)||!q.device_status_fetched_at)&&!r.length)return '—';
- const known=r.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&['online','offline'].includes(x.status)));return r.length+' 台'+(r.length&&known.length===r.length&&!q.stale?' / '+r.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&x.status==='online')).length+' 在线':'');
+ const known=r.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&['online','offline'].includes(x.status)));const unresolved=r.some(d=>sameNameCandidates(d,r).length);return r.length+(unresolved?' 条记录':' 台')+(r.length&&known.length===r.length&&!q.stale?' / '+r.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&x.status==='online')).length+' 在线':'');
 }
 function tickCountdowns(){if(document.hidden)return;if(isMatchingQuota(quotaCurrent,rt.email))txt('qCountdown',countdown(quotaCurrent));document.querySelectorAll('.quota-countdown').forEach(el=>{const q=quotaFor(el.dataset.email);if(isMatchingQuota(q,el.dataset.email))el.textContent=countdown(q)})}
 function quotaFor(email){const row=accounts.find(a=>keyOf(a.email)===keyOf(email));return keyOf(rt.email)===keyOf(email)&&isMatchingQuota(quotaCurrent,email)?quotaCurrent:row?.quota||{};}
@@ -401,10 +506,20 @@ function renderWorkspacePicker(){
   picker.value=workspaceRecords.some(g=>g.label===old)?old:'';
  }
 }
+function comparableDeviceNames(d){
+ const unusable=new Set(['未命名设备','未知设备','unknown','unnamed device','device','—']);
+ return new Set([d.name,...(d.routes||[]).map(r=>r.name)].map(keyOf).filter(n=>n&&!unusable.has(n)));
+}
+function sameNameCandidates(d,all=inventory){
+ if(!d||!d.routes?.some(r=>r.email))return [];
+ const names=comparableDeviceNames(d);
+ if(!names.size)return [];
+ return all.filter(x=>x.id!==d.id&&x.routes?.some(r=>r.email)&&[...comparableDeviceNames(x)].some(n=>names.has(n)));
+}
 function invCard(d,mini=false){
- const primaryId=d.routes[0]?.device_id||'',duplicate=inventory.filter(x=>keyOf(x.name)===keyOf(d.name)).length>1;
+ const primaryId=d.routes[0]?.device_id||'',duplicates=sameNameCandidates(d),duplicate=duplicates.length>0;
  const accountCount=new Set(d.routes.map(r=>keyOf(r.email)).filter(Boolean)).size;
- return '<button class="inventory-card '+(!mini&&d.id===selectedInventory?'selected':'')+'" data-inv="'+esc(d.id)+'"><div class="row"><h3>'+esc(d.name)+(d.is_current_local?' · 本机':'')+'</h3>'+onlineLabel(d.status)+'</div><div class="device-card-meta"><span class="helper">'+accountCount+' 个 RDC 账号</span>'+(duplicate?'<span class="helper device-identity" title="'+esc(primaryId)+'">ID '+esc(shortDeviceId(primaryId))+'</span>':'')+'</div></button>';
+ return '<button class="inventory-card '+(!mini&&d.id===selectedInventory?'selected':'')+'" data-inv="'+esc(d.id)+'"><div class="row"><h3>'+esc(d.name)+(d.is_current_local?' · 本机':'')+'</h3>'+onlineLabel(d.status)+'</div><div class="device-card-meta"><span class="helper">'+accountCount+' 个 RDC 账号</span>'+(duplicate?'<span class="helper device-identity" title="'+esc(primaryId)+'">ID '+esc(shortDeviceId(primaryId))+'</span><span class="duplicate-marker">同名记录 '+(duplicates.length+1)+'</span>':'')+'</div></button>';
 }
 function renderConsole(){
  const g=currentWorkspace(),remote=inventory.filter(d=>!d.is_current_local);
@@ -422,10 +537,10 @@ function renderDeviceCenter(){
  const rows=inventory.filter(d=>(!q||keyOf(d.name).includes(q)||d.routes.some(r=>(keyOf(r.email).includes(q)||keyOf(r.device_id).includes(q))))&&(scope==='all'||scope==='linked'&&d.routes.some(r=>linkedLatest(r.email))||scope==='local'&&d.is_current_local||scope==='remote'&&!d.is_current_local)&&(st==='all'||st===d.status)&&(!wg||d.routes.some(r=>workspaceRecords.find(w=>w.label===wg)?.latest?.some(e=>keyOf(e)===keyOf(r.email)))));
  if(!rows.some(d=>d.id===selectedInventory))selectedInventory=rows[0]?.id||'';
  $('deviceInventoryList').innerHTML=rows.map(d=>invCard(d)).join('')||'<div class="empty">没有匹配设备；未取得官方列表时请刷新或授权读取额度与设备。</div>';
- txt('inventoryHint',!inventoryKnown?'':'显示 '+rows.length+' / '+inventory.length+' 台设备');
+ txt('inventoryHint',!inventoryKnown?'':'显示 '+rows.length+' / '+inventory.length+' 条设备记录');
  const d=inventoryById(selectedInventory);
  if(!d){$('deviceInventoryDetail').innerHTML='<h2>选择一台电脑</h2><p class="helper">查看通过哪个 RDC 账号接入、是否在线及额度。</p>';return}
- $('deviceInventoryDetail').innerHTML='<div class="section-head"><div><h2 class="wrap">'+esc(d.name)+'</h2><p class="helper">'+(d.is_current_local?'本机':'其他设备')+'</p></div>'+onlineLabel(d.status)+'</div><p class="helper">'+(d.confirmed_group?'':'')+'</p><div class="row" style="margin-top:10px"><button class="small" data-op="group" data-id="'+esc(d.id)+'">合并同一台设备</button>'+(d.confirmed_group?'<button class="small" data-op="ungroup" data-id="'+esc(d.id)+'">拆分设备</button>':'')+'</div>'+
+ $('deviceInventoryDetail').innerHTML='<div class="section-head"><div><h2 class="wrap">'+esc(d.name)+'</h2><p class="helper">'+(d.is_current_local?'本机':'其他设备')+'</p></div>'+onlineLabel(d.status)+'</div><div class="row device-group-tools">'+(sameNameCandidates(d).length?'<button class="small primary" data-op="group-suggested" data-id="'+esc(d.id)+'">核对同名设备（'+(sameNameCandidates(d).length+1)+' 条）</button>':'')+'<button class="small" data-op="group" data-id="'+esc(d.id)+'">合并同一台设备</button>'+(d.confirmed_group?'<button class="small" data-op="ungroup" data-id="'+esc(d.id)+'">拆分设备</button>':'')+'</div>'+
  d.routes.map(r=>{
   const issue=routeIssue(r),label=currentWorkspace()?.label||'尚未选择 GPT',isLinked=linkedLatest(r.email);
   return '<div class="inventory-route '+(!issue?'route-ready':'')+'"><div class="row between"><strong class="wrap">'+esc(r.email||'未关联 RDC 账号')+'</strong><span class="helper" title="'+esc(r.device_id)+'">ID '+esc(shortDeviceId(r.device_id))+'</span>'+'</div><div class="row between">'+onlineLabel(r.status)+'<span class="helper">RDC 额度：'+esc(routeQuota(r))+'</span></div><div class="route-gpt"><span class="helper">关联 GPT</span> '+(gptLabels(r.email).length?gptLabels(r.email).map(g=>'<button class="text-action" data-gpt-view="'+esc(g)+'">'+esc(g)+'</button>').join(''):'<span class="muted">—</span>')+'</div><p class="helper wrap" style="margin-top:5px">'+(issue?esc(issue):'')+'</p><div class="actions"><button class="small '+(!issue?'primary':'')+'" '+(!r.email?'disabled':'')+' data-op="'+(!issue?'command':'verify-route')+'" data-route="'+esc(r.key)+'" data-id="'+esc(d.id)+'">'+(!issue?'复制连接指令':'在 GPT 中核验')+'</button>'+(r.local_credential&&!r.is_current_local?'<button class="small mutate" data-op="local-pick" data-route="'+esc(r.key)+'" '+(runtimeExternal()?'disabled':'')+'>切换到本机</button>':'')+'<button class="small" data-op="filter-account" data-email="'+esc(r.email)+'">查看额度</button>'+(!r.is_current_local?'<button class="small danger" data-record-kind="device" data-record-key="'+esc(r.key)+'">移除记录</button>':'')+'</div><details><summary>授权记录详情</summary><p>官方设备号：'+esc(r.device_id)+'</p><p>来源：'+(r.record_source==='official_list'?'RDC 官方设备列表':'本机保存的授权记录')+'；'+(r.local_credential?'本机已授权':'无本机授权')+(r.app_version?' · 客户端 '+esc(r.app_version):'')+'</p></details></div>';
@@ -483,12 +598,18 @@ function openLocalSwitch(route=null){
  }
 }
 
-function openGroup(id){
+function openGroup(id,suggested=false){
  const d=inventoryById(id);if(!d)return;
- const selected=new Set(d.routes.map(r=>r.key));
- const choices=inventory.flatMap(x=>x.routes.filter(r=>r.email).map(r=>'<label class="op-route"><input class="group-choice" type="checkbox" value="'+esc(r.key)+'" '+(selected.has(r.key)?'checked':'')+'><span class="wrap"><strong>'+esc(x.name)+'</strong><br>'+esc(r.email)+'<br><span class="helper">'+esc(r.device_id)+'</span></span></label>')).join('');
- if(!openOp('确认同一台实体电脑','<p class="checking-info">确认是同一台电脑，合并后各账号授权保留。</p><label>设备显示名称<input id="groupLabel" maxlength="80" value="'+esc(d.name)+'"></label><div class="stack" style="max-height:230px;overflow:auto">'+choices+'</div><label class="checkbox"><input id="groupConfirm" type="checkbox">我已确认这些设备授权属于同一台电脑</label><p class="errorbox" id="groupError" hidden></p>','<button id="opDismiss">取消</button><button id="saveGroup" class="primary">保存设备分组</button>'))return;
- $('saveGroup').onclick=async()=>{if(busy)return;const keys=[...document.querySelectorAll('.group-choice:checked')].map(x=>x.value);if(keys.length<2||!$('groupConfirm').checked){txt('groupError','请选择至少两条记录并确认属于同一电脑。');$('groupError').hidden=false;return}busy=true;renderControls();try{const res=check(await api().group_inventory(keys,$('groupLabel').value.trim(),true));selectedInventory=res.group_id;await refreshRelations(true);busy=false;closeOp();message('设备已合并展示。','success')}catch(e){txt('groupError',e.message);$('groupError').hidden=false}finally{busy=false;renderControls()}};
+ const candidates=suggested?[d,...sameNameCandidates(d)]:inventory;
+ const selected=new Set((suggested?candidates:[d]).flatMap(x=>x.routes.filter(r=>r.email).map(r=>r.key)));
+ // Same-name matching is a suggestion only. Never mutate until explicit confirmation.
+ const choices=candidates.flatMap(x=>x.routes.filter(r=>r.email).map(r=>'<label class="op-route"><input class="group-choice" type="checkbox" value="'+esc(r.key)+'" '+(selected.has(r.key)?'checked':'')+'><span class="wrap"><strong>'+esc(x.name)+'</strong> '+(r.is_current_local?invBadge('本机','active'):'')+'<br>'+esc(r.email)+' · '+(r.status==='online'?'在线':r.status==='offline'?'离线':'未核实')+'<br><span class="helper">'+esc(r.device_id)+'</span></span></label>')).join('');
+ const title=suggested?'核对同名设备':'合并同一台设备';
+ const desc=suggested?'这些记录名称相同，但可能属于不同电脑。只勾选确实属于同一台电脑的记录；所有账号授权均保留。':'选中属于同一台电脑的记录；所有账号授权均保留。';
+ if(!openOp(title,'<p class="checking-info">'+desc+'</p><details class="device-name-edit"><summary>显示名称：'+esc(d.name)+'</summary><label>修改显示名称<input id="groupLabel" maxlength="80" value="'+esc(d.name)+'"></label></details><div class="stack" style="max-height:280px;overflow:auto">'+choices+'</div><label class="checkbox" style="display:flex"><input id="groupConfirm" type="checkbox">我确认勾选的记录属于同一台电脑</label><p class="errorbox" id="groupError" hidden></p>','<button id="opDismiss">取消</button><button id="saveGroup" class="primary" disabled>确认合并</button>'))return;
+ const update=()=>{$('saveGroup').disabled=!$('groupConfirm').checked||document.querySelectorAll('.group-choice:checked').length<2};
+ $('groupConfirm').onchange=update;document.querySelectorAll('.group-choice').forEach(el=>el.onchange=update);
+ $('saveGroup').onclick=async()=>{if(busy)return;const keys=[...document.querySelectorAll('.group-choice:checked')].map(x=>x.value);if(keys.length<2||!$('groupConfirm').checked){txt('groupError','请选择至少两条记录并确认属于同一电脑。');$('groupError').hidden=false;return}busy=true;renderControls();try{const res=check(await api().group_inventory(keys,$('groupLabel').value.trim()||d.name,true));selectedInventory=res.group_id;await refreshRelations(true);busy=false;closeOp();message('已合并电脑展示，账号授权未改变。','success')}catch(e){txt('groupError',e.message);$('groupError').hidden=false}finally{busy=false;renderControls();if(!$('opModal').hidden)update()}};
 }
 function routePrompt(d,r,verify){
  const target=currentWorkspace()?.label||'用户当前 GPT 工作区';
@@ -562,7 +683,7 @@ function buildRows(){
   const devCell=email&&dev!=='—'?'<button class="text-action" data-op="filter-device" data-email="'+esc(email)+'">'+esc(dev)+'</button>':'<span class="muted">—</span>';
   const gptCell=labels.length?'<button class="text-action" data-act="gpt-record" data-email="'+esc(email)+'">'+esc(labels.join('、'))+'</button>':'<span class="muted" title="尚无已导入关系">—</span>';
   const bindButton=email?'<button class="small" data-op="bind-account" data-email="'+esc(email)+'">绑定到 GPT</button>':'';
-  return '<article class="account-row '+(current?'is-current':'')+'"><div class="account-main"><div class="identity-cell"><strong class="account-name">'+esc(email||'未关联 RDC 账号')+'</strong></div><div class="quota-block"><div class="quota-head"><div class="quota-value '+tone+'">'+(valid?pct.toFixed(pct%1?1:0)+'% 剩余':'—')+'</div>'+(state?'<span class="helper">'+esc(state)+'</span>':'')+'</div>'+meter+'<div class="quota-meta"><strong class="quota-countdown" data-email="'+esc(email)+'" title="'+esc(resetLabel(q))+'">'+esc(valid?countdown(q):'')+'</strong><span>'+esc(valid?timeShort(q.fetched_at):'')+'</span></div></div><div class="device-cell">'+devCell+'</div><div class="gpt-cell">'+gptCell+'</div><div class="local-cell"><span class="local-status '+(localLabel==='正在使用'?'online':'')+'">'+esc(localLabel)+'</span></div><div class="account-buttons">'+switchBtn+quotaButton+refresh+'<button class="small" data-act="toggle-devices" data-email="'+esc(email)+'" aria-expanded="'+opened+'">'+(opened?'收起':'更多')+'</button></div></div><div class="account-devices" '+(opened?'':'hidden')+'><div class="row more-actions">'+bindButton+'<button class="small" data-act="manual-gpt" data-email="'+esc(email)+'">手动备注</button>'+extra+revoke+(email&&!current?'<button class="small danger" data-record-kind="account" data-record-key="'+esc(email)+'">移除账号</button>':'')+'</div>'+(a.devices.map(deviceRow).join('')||'')+'</div></article>';
+  return '<article class="account-row '+(current?'is-current':'')+'"><div class="account-main"><div class="identity-cell"><strong class="account-name">'+esc(email||'未关联 RDC 账号')+'</strong></div><div class="quota-block quota-tone-'+(tone||'empty')+'"><div class="quota-head"><div class="quota-value '+tone+'">'+(valid?pct.toFixed(pct%1?1:0)+'% 剩余':'—')+'</div>'+(state?'<span class="helper">'+esc(state)+'</span>':'')+'</div>'+meter+'<div class="quota-meta"><strong class="quota-countdown" data-email="'+esc(email)+'" title="'+esc(resetLabel(q))+'">'+esc(valid?countdown(q):'')+'</strong><span>'+esc(valid?timeShort(q.fetched_at):'')+'</span></div></div><div class="device-cell">'+devCell+'</div><div class="gpt-cell">'+gptCell+'</div><div class="local-cell"><span class="local-status '+(localLabel==='正在使用'?'online':'')+'">'+esc(localLabel)+'</span></div><div class="account-buttons">'+switchBtn+quotaButton+refresh+'<button class="small" data-act="toggle-devices" data-email="'+esc(email)+'" aria-expanded="'+opened+'">'+(opened?'收起':'更多')+'</button></div></div><div class="account-devices" '+(opened?'':'hidden')+'><div class="row more-actions">'+bindButton+'<button class="small" data-act="manual-gpt" data-email="'+esc(email)+'">手动备注</button>'+extra+revoke+(email&&!current?'<button class="small danger" data-record-kind="account" data-record-key="'+esc(email)+'">移除账号</button>':'')+'</div>'+(a.devices.map(deviceRow).join('')||'')+'</div></article>';
  });
  $('connections').innerHTML=rows.join('')||'<div class="empty">没有符合筛选条件的账号</div>';
  txt('accountCount','显示 '+groups.length+' / '+total+' 个 RDC 账号');renderSummary();renderControls();
@@ -830,7 +951,7 @@ document.body.addEventListener('click',async e=>{
  if(b.dataset.useEmail){const em=b.dataset.useEmail;closeOp();useLocal(em);return}
  if(b.dataset.switchTarget){const em=b.dataset.switchTarget,id=b.dataset.switchId;closeOp();switchAccount(em,id);return}
  const action=b.dataset.op;if(action==='bind-gpt'){openBinding();return}if(action==='reimport-gpt'){openImport(workspaceScope);return}const d=inventoryById(b.dataset.id),r=d?.routes.find(r=>r.key===b.dataset.route)||inventory.flatMap(x=>x.routes).find(r=>r.key===b.dataset.route);
- if(action==='group')openGroup(b.dataset.id);
+ if(action==='group')openGroup(b.dataset.id);if(action==='group-suggested')openGroup(b.dataset.id,true);
  if(action==='ungroup'&&d&&confirm('仅解除「'+d.name+'」的本地展示分组？不会改变官方设备授权。'))mutate('解除设备展示分组',()=>api().ungroup_inventory(d.id),'展示分组已解除。');
  if(action==='command'&&d&&r&&!routeIssue(r))openRoute(d,r,false);
  if(action==='verify-route'&&d&&r&&r.email){if(r.status!=='online'&&r.email){quotaRefresh(false,r.email)}else openRoute(d,r,true);}if(action==='bind-account')openBinding(b.dataset.email||'');

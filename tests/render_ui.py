@@ -18,7 +18,7 @@ window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true
 const rec=(kind,key,label,protectedRecord=false,workspace="")=>({id:JSON.stringify([kind,key,workspace]),kind,key,label,protected:protectedRecord,workspace});
 const availableRecords=[rec("account",a,a,true),rec("account",b,b),rec("account",c,c),rec("device",a+"|"+i,"Windows / "+a,true),rec("device",b+"|"+j,"MacBook / "+b),rec("workspace","GPT 演示工作区","GPT 演示工作区"),rec("relation",b,"GPT 演示工作区 / "+b,false,"GPT 演示工作区")];
 window.pywebview={api:{
- get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.14"}),
+ get_config:async()=>({config:{theme,autostart_agent:true,desired_running:false},version:"2.0.0-rc.15"}),
  set_theme:async(mode)=>{theme=mode;return {ok:true}},
  sync_window_theme:async(mode)=>{window.frameThemes.push(mode);return {ok:true,supported:true,applied:true}},
  set_keepalive:async()=>{window.guideMutations++;return {ok:true}},
@@ -125,11 +125,11 @@ with sync_playwright() as p:
     assert all(switch_buttons.nth(i).is_disabled() for i in range(2))
     assert page.locator('.account-row.is-current button[data-act=switch-account]').count()==0
     if color=='light' and w==1180:
-     page.screenshot(path=OUT/'RDC-RC14-06-Devices-expanded-light.png',full_page=True,animations='disabled')
+     page.screenshot(path=OUT/'RDC-RC15-06-Devices-expanded-light.png',full_page=True,animations='disabled')
 
     page.locator('button[data-act=toggle-devices]').first.click()
    if color=='light' and w==1180 or color=='dark' and w==1180 or w==880 and view=='Accounts':
-    page.screenshot(path=OUT/f'RDC-RC14-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
+    page.screenshot(path=OUT/f'RDC-RC15-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
    if view=='Accounts' and color=='light' and w==1180:
     page.locator('#accountSearch').fill('MacBook')
     assert page.locator('.account-row').count()==2  # includes official remote devices as well as local profiles
@@ -144,7 +144,7 @@ with sync_playwright() as p:
     assert not page.locator('#authAccountField').is_visible()
     assert not page.locator('#authDeviceField').is_visible()
     page.locator('#authModal').wait_for(state='visible')
-    page.screenshot(path=OUT/'RDC-RC14-05-Authorization-light.png',full_page=True)
+    page.screenshot(path=OUT/'RDC-RC15-05-Authorization-light.png',full_page=True)
     page.locator('#closeAuth').click()
     page.evaluate('window.fixtureExternal=true')
     page.evaluate('refreshOverview()')
@@ -162,14 +162,14 @@ with sync_playwright() as p:
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()
   assert page.locator('.help-case').count()==4
-  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.14'
+  assert page.locator('#settingsVersion').text_content()=='RDC Tools · 2.0.0-rc.15'
   assert not page.evaluate("(()=>{const ids=Array.from(document.querySelectorAll('[id]')).map(e=>e.id);return ids.filter((id,index)=>ids.indexOf(id)!==index)})()")
   assert page.evaluate("document.querySelector('.guide-panel').scrollWidth <= document.querySelector('.guide-panel').clientWidth")
   page.locator('#guideClose').focus();page.keyboard.press('Shift+Tab')
   assert page.locator('#guideProgress').evaluate("(e)=>document.activeElement===e")
   page.keyboard.press('Tab')
   assert page.locator('#guideClose').evaluate("(e)=>document.activeElement===e")
-  page.screenshot(path=OUT/f'RDC-RC14-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
+  page.screenshot(path=OUT/f'RDC-RC15-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
   page.locator('#guideProgress').click()
   assert page.locator('#pageOverview').is_visible() and not page.locator('#guideModal').is_visible()
   assert page.locator('.setup-row').count()==5
@@ -235,17 +235,22 @@ with sync_playwright() as p:
    assert '33333333-3333-4333-8333-333333333333' in page.locator('#routePrompt').input_value()
    assert '尚未执行' not in page.locator('#routePrompt').input_value()
    page.keyboard.press('Escape')
-   page.locator('#deviceInventoryDetail [data-op=group]').click()
+   assert page.locator('#deviceInventoryList .duplicate-marker').count()==2
+   page.locator('#deviceInventoryDetail [data-op=group-suggested]').click()
+   assert page.locator('.group-choice:checked').count()==2
+   assert page.locator('#saveGroup').is_disabled()
+   assert page.evaluate('window.fixtureGroup') is None
+   page.locator('.device-name-edit summary').click()
    page.locator('#groupLabel').fill('演示Mac（确认同一电脑）')
-   page.locator('.group-choice').filter(has_text='').count()
-   page.locator('.group-choice[value="mac-demo@example.com|22222222-2222-4222-8222-222222222222"]').check()
    page.locator('#groupConfirm').check()
+   assert page.locator('#saveGroup').is_enabled()
    page.locator('#saveGroup').click()
    page.locator('#opModal').wait_for(state='hidden')
    assert '演示Mac（确认同一电脑）' in page.locator('#deviceInventoryDetail').inner_text()
    assert page.locator('#deviceInventoryDetail .inventory-route').count()==2
+   assert page.locator('#deviceInventoryList .duplicate-marker').count()==0
    assert page.evaluate('window.switches.length')==0
-   page.screenshot(path=OUT/'RDC-RC14-13-Device-group-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC15-13-Device-group-light.png',full_page=True)
    page.locator('#navAccounts').click()
    page.locator('#accountGpt').select_option('')
    current_row=page.locator('.account-row.is-current')
@@ -260,7 +265,7 @@ with sync_playwright() as p:
    page.locator('#gptError').wait_for(state='visible')
    assert page.evaluate('Object.keys(window.records).length')==0
    page.locator('#gptConfirm').check()
-   page.screenshot(path=OUT/'RDC-RC14-08-GPT-connection-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC15-08-GPT-connection-light.png',full_page=True)
    page.locator('#saveGpt').click()
    page.locator('#gptModal').wait_for(state='hidden')
    assert page.evaluate('window.records["demo@example.com"].state')=='verified_manual'
@@ -268,7 +273,7 @@ with sync_playwright() as p:
    page.locator('#quotaBrowser').wait_for(state='visible')
    page.locator('#quotaBrowser').select_option('msedge')
    assert page.locator('#registerModal input[type=email]').count()==0
-   page.screenshot(path=OUT/'RDC-RC14-09-Register-account-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC15-09-Register-account-light.png',full_page=True)
    page.locator('#saveRegister').click()
    page.locator('#registerModal').wait_for(state='hidden')
    page.wait_for_function("document.querySelector('#connections').innerText.includes('extra-demo@example.com')")
@@ -279,7 +284,7 @@ with sync_playwright() as p:
    page.locator('#nativeBrowser').wait_for(state='visible')
    assert 'GPT' in page.locator('#beginGptBridge').inner_text()
    page.locator('#nativeBrowser').select_option('chrome')
-   page.screenshot(path=OUT/'RDC-RC14-14-GPT-import-start-light.png',animations='disabled')
+   page.screenshot(path=OUT/'RDC-RC15-14-GPT-import-start-light.png',animations='disabled')
    page.locator('#importLabel').fill('GPT 个人工作区（演示）')
    page.locator('#beginGptBridge').click()
    page.locator('#importPreview').wait_for(state='visible')
@@ -297,7 +302,7 @@ with sync_playwright() as p:
    page.locator('#importConfirm').check()
    assert page.locator('#saveImport').is_enabled()
    assert not page.locator('#importRaw').evaluate('(e)=>e.open')
-   page.screenshot(path=OUT/'RDC-RC14-15-GPT-import-return-light.png',animations='disabled')
+   page.screenshot(path=OUT/'RDC-RC15-15-GPT-import-return-light.png',animations='disabled')
    page.locator('#importRaw summary').click()
    page.locator('#importText').fill('RDC-CONNECTIONS-V1\ndemo@example.com\nimport-demo@example.com\nother-demo@example.com')
    assert page.locator('#saveImport').is_disabled()
@@ -307,7 +312,7 @@ with sync_playwright() as p:
    page.locator('#importConfirm').check()
    page.locator('#importRaw summary').click()
    assert page.locator('#saveImport').bounding_box()['y']+page.locator('#saveImport').bounding_box()['height']<=h
-   page.screenshot(path=OUT/'RDC-RC14-10-GPT-import-light.png',animations='disabled')
+   page.screenshot(path=OUT/'RDC-RC15-10-GPT-import-light.png',animations='disabled')
    page.locator('#saveImport').click()
    page.locator('#importModal').wait_for(state='hidden')
    assert page.locator('#connections').inner_text().find('import-demo@example.com')>=0
@@ -337,7 +342,7 @@ with sync_playwright() as p:
    assert page.locator('#opModal').is_visible()
    assert page.locator('.record-choice:disabled').count()==1
    page.locator('.op-route').filter(has_text='new-demo@example.com').locator('input').check()
-   page.screenshot(path=OUT/'RDC-RC14-Record-management-light.png',full_page=True)
+   page.screenshot(path=OUT/'RDC-RC15-Record-management-light.png',full_page=True)
    page.locator('#recordApply').click()
    page.locator('#opModal').wait_for(state='hidden')
    assert page.locator('.account-row').filter(has_text='new-demo@example.com').count()==0

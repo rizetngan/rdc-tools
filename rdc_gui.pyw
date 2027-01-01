@@ -802,7 +802,7 @@ class RDCApp:
             height=820,
             min_size=(880, 620),
             hidden=bool(background),
-            background_color="#1b222c" if effective_theme(self.core.config.get("theme", "system")) == "dark" else "#ffffff",
+            background_color="#15191d" if effective_theme(self.core.config.get("theme", "system")) == "dark" else "#f1f3f5",
             text_select=True,
         )
         self.window.events.closing += self._on_closing
