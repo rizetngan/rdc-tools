@@ -14,7 +14,7 @@ const i="11111111-1111-4111-8111-111111111111",j="22222222-2222-4222-8222-222222
 const devices=[{email:a,device_id:i,name:"Windows 工作电脑（演示）",is_active:true,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"},{email:b,device_id:j,name:"MacBook（演示）",is_active:false,is_online:false,status:"authorized",token_state:"valid",token_text:"演示档案"}];
 const q=(email,remaining,stale=false)=>({official_ok:true,account_email:email,remaining_percent:remaining,plan:"",resets_at:"每月1日 08:00 (UTC+8)",fetched_at:"演示数据",stale,demo:true,reason:"演示额度，不是真实账户用量。"});
 let theme="system";window.frameThemes=[];
-window.startupMinimized=true;window.startupSaves=[];window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;window.removed=[];window.refreshedScope=null;
+window.updatePrepares=0;window.startupMinimized=true;window.startupSaves=[];window.guideMutations=0;window.guideQuotaMode="demo";window.fixtureExternal=true;window.switches=[];window.records={};window.registered=[];window.bridgeActive=false;window.bridgePolls=0;window.fixtureGroup=null;window.removed=[];window.refreshedScope=null;
 const rec=(kind,key,label,protectedRecord=false,workspace="")=>({id:JSON.stringify([kind,key,workspace]),kind,key,label,protected:protectedRecord,workspace});
 const availableRecords=[rec("account",a,a,true),rec("account",b,b),rec("account",c,c),rec("device",a+"|"+i,"Windows / "+a,true),rec("device",b+"|"+j,"MacBook / "+b),rec("workspace","GPT 演示工作区","GPT 演示工作区"),rec("relation",b,"GPT 演示工作区 / "+b,false,"GPT 演示工作区")];
 window.pywebview={api:{
@@ -43,7 +43,10 @@ window.pywebview={api:{
  group_inventory:async(keys,label,confirmed)=>{if(!confirmed||keys.length<2)return {ok:false,error:"请确认"};window.fixtureGroup={keys,label};return {ok:true,group_id:"group:demo"}},
  ungroup_inventory:async()=>{window.fixtureGroup=null;return {ok:true}},
  open_gpt_page:async()=>({ok:true}),
- check_for_update:async()=>({state:'available',latest:'2.0.0-rc.99'}),
+ check_for_update:async()=>({state:'available',latest:'2.0.0-rc.99',can_install:true}),
+ update_progress:async()=>({state:'downloading',received:1,total:2}),
+ prepare_app_update:async(version,confirmed)=>{window.updatePrepares++;return {ok:false,error:'模拟校验失败，旧版未改动'}},
+ apply_app_update:async()=>{throw Error('failed preparation must never apply')},
  open_update_page:async()=>({ok:true}),
 
  native_import_available:async()=>({ok:true,available:true,browsers:[{id:"chrome",name:"Chrome"},{id:"msedge",name:"Edge"},{id:"firefox",name:"Firefox"}]}),
@@ -169,6 +172,15 @@ with sync_playwright() as p:
   page.locator('#startupMinimized').check()
   page.wait_for_function('window.startupSaves.length===2 && !document.querySelector("#startupMinimized").disabled')
   assert page.evaluate('window.startupSaves')==[False,True]
+  page.locator('#installUpdate').wait_for(state='visible')
+  page.once("dialog",lambda dialog:dialog.dismiss())
+  page.locator('#installUpdate').click()
+  assert page.evaluate('window.updatePrepares')==0
+  page.once("dialog",lambda dialog:dialog.accept())
+  page.locator('#installUpdate').click()
+  page.wait_for_function('window.updatePrepares===1 && !document.querySelector("#installUpdate").disabled')
+  assert '模拟校验失败' in page.locator('#updateStatus').inner_text()
+  assert page.locator('#installUpdate').is_enabled()
   # Help describes situations, homepage owns one live checklist.
   page.locator('#guideToggle').click()
   assert page.locator('#guideModal').is_visible()

@@ -18,6 +18,7 @@ import webview
 from PIL import Image, ImageDraw
 
 from rdc_update import UpdateChecker
+from rdc_update_install import AppUpdater
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
 from rdc_startup import configure_login, hide_on_login
@@ -64,6 +65,7 @@ class Api:
         self._app = app
         self._core = app.core
         self._updates = UpdateChecker(APP_VERSION)
+        self._updater = AppUpdater(self._updates, self._core.data_dir, BASE_DIR / 'native-import' / 'UpdateWorker.exe')
 
     # ---------------------------------------------------------- 读取
 
@@ -88,7 +90,27 @@ class Api:
         return self._app.sync_window_frame(mode)
 
     def check_for_update(self, force=False):
-        return self._updates.check(force is True)
+        result = self._updates.check(force is True)
+        result["can_install"] = not self._app.preview and self._updater.available()
+        return result
+
+    def update_progress(self):
+        return self._updater.status()
+
+    def prepare_app_update(self, version, confirmed=False):
+        if self._app.preview or confirmed is not True:
+            return {"ok": False, "error": "请确认更新版本后再继续"}
+        return self._updater.prepare(version)
+
+    def apply_app_update(self):
+        if self._app.preview:
+            return {"ok": False, "error": "预览不能安装更新"}
+        result = self._updater.apply()
+        if result.get("ok"):
+            timer = threading.Timer(0.8, self._app.quit)
+            timer.daemon = True
+            timer.start()
+        return result
 
     def open_update_page(self):
         webbrowser.open(self._updates.page())
@@ -884,6 +906,7 @@ def main():
         report = {"ok": WEB_INDEX.is_file(), "brand_icon": "rdc-icon", "platform": sys.platform, "resource": WEB_INDEX.name,
                   "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
                   "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
+                  "update_worker": (BASE_DIR / "native-import" / "UpdateWorker.exe").is_file(),
                   "native_reader": native_import_supported(), "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:

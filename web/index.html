@@ -344,7 +344,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 <div class="setting-line"><div><h3>开机自启后最小化到托盘</h3><p class="helper" id="startupMinimizedHint">仅影响开机自启，手动打开仍显示主窗口。</p></div><label class="checkbox"><input id="startupMinimized" type="checkbox" checked disabled>开启</label></div>
 <div class="setting-line"><div><h3>额度提醒</h3><p class="helper">低于设定比例时提醒。</p></div><div class="row"><input id="quotaThreshold" type="number" min="1" max="100" value="20" aria-label="额度提醒阈值百分比" style="width:80px"> % <button id="saveThreshold" class="small mutate">保存</button></div></div><div class="setting-line"><div><h3>配置目录</h3><p id="ovDataDir" class="mono">—</p></div><span id="ovProxy" class="helper">—</span></div>
 </section>
-<section class="card settings-list"><h2>外观与版本</h2><div class="setting-line"><div><h3>显示主题</h3><p class="helper">可跟随 Windows / macOS 外观。</p></div><div class="theme-segments"><button id="themeSystem" aria-pressed="true">系统</button><button id="themeLight" aria-pressed="false">浅色</button><button id="themeDark" aria-pressed="false">深色</button></div></div><div class="setting-line"><div><h3 id="settingsVersion">RDC Tools · 正在读取版本</h3><p id="updateStatus" class="helper">启动后自动检查 GitHub 版本</p></div><div class="row"><button id="checkUpdate" class="small">检查更新</button><button id="openRelease" class="small primary" hidden>获取新版 ↗</button></div></div></section>
+<section class="card settings-list"><h2>外观与版本</h2><div class="setting-line"><div><h3>显示主题</h3><p class="helper">可跟随 Windows / macOS 外观。</p></div><div class="theme-segments"><button id="themeSystem" aria-pressed="true">系统</button><button id="themeLight" aria-pressed="false">浅色</button><button id="themeDark" aria-pressed="false">深色</button></div></div><div class="setting-line"><div><h3 id="settingsVersion">RDC Tools · 正在读取版本</h3><p id="updateStatus" class="helper">启动后自动检查 GitHub 版本</p></div><div class="row"><button id="checkUpdate" class="small">检查更新</button><button id="openRelease" class="small" hidden>获取新版 ↗</button><button id="installUpdate" class="small primary" hidden>立即更新</button></div></div></section>
 <section class="card"><h2>记录管理</h2><div class="setting-line"><div><h3>已移除记录</h3><p class="helper">查看或恢复本软件中移除的账号、设备和关联。</p></div><button id="restoreRecords" class="small">恢复记录</button></div></section><section class="card"><h2>设备授权</h2><div class="setting-line"><div><h3>解除当前设备授权</h3><p class="helper">解除后，该 RDC 账号需要重新授权才能远控此设备。</p></div><button id="btnLogout" class="small danger mutate">解除授权</button></div></section></div>
 <div id="pageDiagnostics" class="subpage diagnostic-page" role="region" aria-labelledby="navDiagnostics" hidden>
 <div class="page-head"><div><p class="eyebrow">Diagnostics</p><h2>故障诊断</h2><p></p></div></div>
@@ -944,6 +944,7 @@ $('accountSearch').oninput=buildRows;$('accountFilter').onchange=buildRows;$('lo
 ['System','Light','Dark'].forEach(n=>$('theme'+n).onclick=()=>selectTheme(n.toLowerCase()));
 $('themeQuick').onclick=()=>selectTheme((themeMode==='dark'||(themeMode==='system'&&themeMedia?.matches))?'light':'dark');
 $('checkUpdate').onclick=()=>scanUpdate(true);
+ $('installUpdate').onclick=()=>installUpdate();
  $('openRelease').onclick=async()=>{try{check(await api().open_update_page())}catch(e){message('无法打开更新页：'+e.message,'error')}};
  $('updateBadge').onclick=()=>showPage('Settings');
 $('refreshAll').onclick=()=>refreshAll();$('copyCurrent').onclick=()=>copyText($('ovDeviceId').title||$('ovDeviceId').textContent);
@@ -1012,19 +1013,31 @@ window.__rdcOnQuotaUpdate=async(email,fresh)=>{
  if(fresh!==false&&isMatchingQuota(q,target)&&!q.stale)message('额度与设备信息已更新。','success');
  else message(q.reason||'未核实目标账号的官方额度，请查看账号页。','error');
 };
-let updateBusy=false;
+let updateBusy=false,updateInstalling=false,updateCandidate=null;
 async function scanUpdate(force=false){
- if(updateBusy||typeof api().check_for_update!=='function')return;
+ if(updateBusy||updateInstalling||typeof api().check_for_update!=='function')return;
  updateBusy=true;$('checkUpdate').disabled=true;
  if(force)txt('updateStatus','正在检查 GitHub 版本…');
  try{
   const r=await api().check_for_update(force);
-  const available=r.state==='available';
+  const available=r.state==='available';updateCandidate=available?r:null;$('installUpdate').hidden=!(available&&r.can_install===true);txt('openRelease',available&&r.can_install?'版本说明 ↗':'获取新版 ↗');
   $('updateBadge').hidden=!available;$('openRelease').hidden=!available;
-  if(available){txt('updateBadge','新版 '+r.latest);txt('updateStatus','可更新至 '+r.latest+' · 下载前请查看版本说明。')}
+  if(available){txt('updateBadge','新版 '+r.latest);txt('updateStatus','可更新至 '+r.latest+(r.can_install?' · 点击立即更新，自动下载并重新打开软件。':' · 当前安装方式请选择下载包。'))}
   else txt('updateStatus',r.state==='current'?'当前已是此更新渠道的最新版本':r.state==='ahead'?'当前版本比 GitHub 已发布版本更新':r.state==='unsupported'?'当前平台或源码版本需要手动检查':r.state==='no_release'?'暂未找到适用的公开安装包':'暂时无法连接 GitHub，可稍后重试');
  }catch(e){txt('updateStatus','暂时无法连接 GitHub，可稍后重试')}
  finally{updateBusy=false;$('checkUpdate').disabled=false}
+}
+async function installUpdate(){
+ if(updateBusy||updateInstalling||busy||authPending||quotaManualPending||quotaBatchPending||bridgePending||!updateCandidate?.can_install)return;
+ const version=updateCandidate.latest;
+ if(!confirm('更新至 '+version+'？下载并校验后会自动关闭并重新打开 RDC Tools，保留已有账号和授权。请先完成正在处理的操作。'))return;
+ updateInstalling=true;busy=true;renderControls();$('installUpdate').disabled=true;$('checkUpdate').disabled=true;
+ txt('updateStatus','正在下载并验证更新包…');
+ const poll=setInterval(async()=>{try{const p=await api().update_progress();if(p.state==='downloading'&&p.received){txt('updateStatus','正在下载 '+(p.total?Math.floor(p.received/p.total*100)+'%':(p.received/1048576).toFixed(1)+' MB')+'…')}}catch(e){}},700);
+ let handedOff=false;
+ try{check(await api().prepare_app_update(version,true));clearInterval(poll);txt('updateStatus','校验通过，正在安全更新及重新启动…');check(await api().apply_app_update());handedOff=true}
+ catch(e){txt('updateStatus',e.message);message(e.message,'error')}
+ finally{clearInterval(poll);if(!handedOff){busy=false;updateInstalling=false;$('installUpdate').disabled=false;$('checkUpdate').disabled=false;renderControls()}}
 }
 window.addEventListener('pywebviewready',async()=>{$('logDay').innerHTML=['今天','昨天','2 天前','3 天前','4 天前','5 天前','6 天前'].map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');bind();await refreshAll();scanUpdate(false);setInterval(()=>scanUpdate(false),6*3600*1000);setInterval(()=>{if(!document.hidden&&!busy)refreshOverview()},5000);setInterval(()=>{if(!document.hidden&&!busy&&!authPending&&$('opModal').hidden)refreshRelations()},15000);setInterval(tickCountdowns,30000);window.addEventListener('focus',()=>{if(!busy){refreshOverview();refreshRelations()}});setInterval(()=>{if(!document.hidden&&!busy&&activePage==='Diagnostics'&&$('diagnostics').open)refreshLogs()},3000);});
 </script>
