@@ -23,13 +23,19 @@ class QuotaOperation:
                     self._state.get("running") and phase in self.PHASES):
                 self._state["phase"] = phase
 
+    def verified(self, operation_id, email):
+        with self._lock:
+            if self._state.get("operation_id") == operation_id and self._state.get("running"):
+                self._state.update(verified=True, ok=True, phase="devices",
+                                   email=email, devices_fresh=False)
+
     def finish(self, operation_id, ok, email="", error="", devices_fresh=None):
         with self._lock:
             if self._state.get("operation_id") != operation_id:
                 return
             self._state.update(running=False, phase="done" if ok else "failed",
                                email=email or self._state.get("email", ""),
-                               ok=bool(ok), error=str(error or "")[:500],
+                               ok=bool(ok), verified=bool(ok), error=str(error or "")[:500],
                                devices_fresh=devices_fresh)
 
     def status(self, operation_id):

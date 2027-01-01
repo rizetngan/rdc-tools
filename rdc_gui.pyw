@@ -562,11 +562,23 @@ class Api:
         operation_id = self._app.quota_operation.begin("new")
         def work():
             result = {"ok": False, "error": "授权未完成"}
+            registered = {}
             device_synced = False
+            def verified(email):
+                nonlocal registered
+                registered = self.register_account(email)
+                if registered.get("ok"):
+                    self._app.quota_operation.verified(operation_id, email)
+                    if not self._app._quitting and self._app.window:
+                        t = threading.Timer(0, bring_back, args=(self._app.window,))
+                        t.daemon = True
+                        t.start()
             try:
-                result = self._core.quota.authorize_new(browser, progress=lambda phase: self._app.quota_operation.phase(operation_id, phase))
+                result = self._core.quota.authorize_new(
+                    browser, progress=lambda phase: self._app.quota_operation.phase(operation_id, phase),
+                    on_verified=verified)
                 if result.get("ok"):
-                    result = self.register_account(result["email"])
+                    result = registered if registered.get("ok") else self.register_account(result["email"])
                     if result.get("ok"):
                         device_synced = devices_fresh(self._core.quota.snapshot(result["email"]))
             except Exception:
@@ -577,7 +589,7 @@ class Api:
                 self._app._quota_thread_lock.release()
                 self._app._notify_js("window.__rdcOnNewAccount && window.__rdcOnNewAccount(" +
                                      json.dumps(result, ensure_ascii=True) + ")")
-                if result.get("ok") and not self._app._quitting:
+                if result.get("ok") and not registered.get("ok") and not self._app._quitting:
                     bring_back(self._app.window)
         try:
             threading.Thread(target=work, daemon=True, name="rdc-new-account").start()
@@ -787,6 +799,13 @@ class RDCApp:
                 options = {"browser": browser} if browser != "default" else {}
                 if operation_id and not self.preview:
                     options["progress"] = lambda phase: self.quota_operation.phase(operation_id, phase)
+                    def verified(target):
+                        self.quota_operation.verified(operation_id, target)
+                        if interactive and not self._quitting and self.window:
+                            t = threading.Timer(0, bring_back, args=(self.window,))
+                            t.daemon = True
+                            t.start()
+                    options["on_verified"] = verified
                 result = self.core.quota.refresh(email, interactive=interactive, **options)
             except Exception:
                 pass
@@ -800,7 +819,7 @@ class RDCApp:
                 self._notify_js("window.__rdcOnQuotaUpdate && window.__rdcOnQuotaUpdate(" +
                                 json.dumps(email, ensure_ascii=True) + "," + json.dumps(fresh) + ")")
                 # Only a user's own explicitly authorized, matching official result may return focus.
-                if fresh and should_return(interactive, result) and not self._quitting:
+                if fresh and should_return(interactive, result) and not self._quitting and (not operation_id or not self.quota_operation.status(operation_id).get("verified")):
                     bring_back(self.window)
         try:
             threading.Thread(target=work, daemon=True, name="quota-refresh").start()
