@@ -103,6 +103,8 @@ with sync_playwright() as p:
     assert page.locator('.setup-row').count()==5
    if view=='Accounts':
     assert page.locator('.account-row').count()==3
+    assert page.locator('.quota-block button[data-act=quota-login]').count()==0
+    assert page.locator('.local-cell button').count()==0
     assert page.locator('#accountViewList').get_attribute('aria-pressed')=='true'
     page.locator('#accountViewCards').click()
     assert page.locator('#connections').evaluate("e=>e.classList.contains('card-view')")
@@ -212,6 +214,11 @@ with sync_playwright() as p:
    page.locator('#navDevices').click()
    page.locator('#deviceScope').select_option('all')
    assert page.locator('#deviceInventoryList .inventory-card').count()==4
+   page.locator('#deviceGpt').select_option('第二 GPT（演示）')
+   page.locator('#deviceRefresh').click()
+   page.wait_for_function("document.querySelector('#deviceBatchStatus').textContent.includes('刷新完成')")
+   assert page.evaluate('window.refreshedScope')==['new-demo@example.com']
+   page.locator('#deviceGpt').select_option('')
    page.locator('#deviceScope').select_option('remote')
    assert page.locator('#deviceInventoryList .inventory-card').count()==3
    page.locator('#deviceSearch').fill('MacBook')
