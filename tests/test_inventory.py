@@ -13,6 +13,11 @@ def q(email,devices,stale=False,pct=80):
 def row(name,status):return {"name":name,"status":status,"last_seen":"2m ago","app_version":"0.3.9"}
 
 class InventoryTest(unittest.TestCase):
+    def test_explicit_empty_device_list_is_not_unknown(self):
+        result=SimpleNamespace(isError=False,content=[SimpleNamespace(type="text",text="No Desktop Commander devices are connected yet.\n\nTo add a device:")])
+        self.assertEqual(parse_device_inventory(result),{})
+        result.content[0].text="Desktop Commander devices\n\nUnexpected response"
+        self.assertIsNone(parse_device_inventory(result))
     def test_official_parser_identity_whitelist(self):
         raw=SimpleNamespace(isError=False,content=[SimpleNamespace(type="text",text=f"Desktop Commander devices\n\n1. Host One\n   Status: Online\n   ID: {I}\n   Last seen: 2m ago\n   App version: 0.3.9\n   token: secret\n\n2. Host Two\n   Status: Offline\n   ID: {J}\n\nManage devices: https://example.test")])
         a=parse_device_inventory(raw)

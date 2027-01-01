@@ -130,7 +130,7 @@ with sync_playwright() as p:
     page.screenshot(path=OUT/f'RDC-RC14-{idx}-{view}-{color}-{w}.png',full_page=True,animations='disabled')
    if view=='Accounts' and color=='light' and w==1180:
     page.locator('#accountSearch').fill('MacBook')
-    assert page.locator('.account-row').count()==1
+    assert page.locator('.account-row').count()==2  # includes official remote devices as well as local profiles
     page.locator('#accountSearch').fill('')
     page.locator('#accountFilter').select_option('attention')
     assert page.locator('.account-row').count()==2

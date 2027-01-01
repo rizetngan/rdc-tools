@@ -117,6 +117,9 @@ def parse_device_inventory(result):
         if getattr(item, 'type', '') != 'text' or not isinstance(item.text, str):
             continue
         lines = item.text.strip().splitlines()
+        # The official list_devices response has an explicit empty-list form.
+        if lines and lines[0].strip() == 'No Desktop Commander devices are connected yet.':
+            return {}
         if not lines or lines[0].strip() != 'Desktop Commander devices':
             continue
         blocks = []
