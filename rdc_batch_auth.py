@@ -100,6 +100,12 @@ class BatchQuotaAuthorization:
                     break
                 self._row(i, "refreshing")
                 try:
+                    registered = {}
+                    def verified(target):
+                        nonlocal registered
+                        registered = self.register(target)
+                        if registered.get("ok"):
+                            self._row(i, "syncing", "账号与额度已核实，正在后台读取设备。")
                     # Read a previously granted identity in the background only;
                     # the existing MCP query may not open a browser in this mode.
                     result = self.quota.refresh(email, interactive=False)
@@ -113,7 +119,8 @@ class BatchQuotaAuthorization:
                         self._row(i, "authorizing")
                         # New interactive grant only after explicit batch consent.
                         grant = self.quota.authorize_new(browser, expected_email=email,
-                            progress=lambda phase: self._row(i, {"browser": "authorizing", "verifying": "verifying", "devices": "refreshing"}.get(phase, "authorizing")))
+                            progress=lambda phase: self._row(i, {"browser": "authorizing", "verifying": "verifying", "devices": "syncing" if registered.get("ok") else "refreshing"}.get(phase, "authorizing")),
+                            on_verified=verified)
                         if not grant.get("ok") or grant.get("email", "").casefold() != email:
                             self._row(i, "failed", grant.get("error") or "官方账号未核对，授权未保存。")
                             break
@@ -121,7 +128,7 @@ class BatchQuotaAuthorization:
                     if not fresh_for(result, email):
                         self._row(i, "failed", "未核实目标账号的新额度。")
                         break
-                    saved = self.register(email)
+                    saved = registered if registered.get("ok") else self.register(email)
                     if not saved.get("ok"):
                         self._row(i, "failed", "授权已核实，但未能登记账号，请重试。")
                         break

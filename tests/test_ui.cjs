@@ -162,6 +162,12 @@ const run=s=>vm.runInContext(s,context);
  assert.equal(els.btnQuotaLogin.disabled,false);
  // Successful readback for new account with no callback event.
  run("quotaReadback=true;quotaReadbackId='new-fixture';quotaDiscover=true;quotaManualPending=true");
+ api.quota_authorization_status=async id=>({operation_id:id,kind:'new',email:'a@example.test',running:true,phase:'devices',ok:true,verified:true});
+ await run("pollQuotaReadback('new-fixture',true)");
+ assert.match(els.message.textContent,/已授权 a@example.test，正在后台同步设备/);
+ assert.match(els.message.className,/success/);
+ assert.equal(run("quotaManualPending"),true); // serializes a second query, not a failed first authorization
+ run("clearTimeout(quotaReadbackTimer)");
  api.quota_authorization_status=async id=>({operation_id:id,kind:'new',email:'a@example.test',running:false,phase:'done',ok:true});
  await run("pollQuotaReadback('new-fixture',true)");
  assert.equal(run("quotaManualPending"),false);

@@ -6,6 +6,7 @@ from another application. Its own OAuth grant lives in the OS credential vault.
 from __future__ import annotations
 
 import asyncio
+import copy
 import hashlib
 import json
 import logging
@@ -347,7 +348,7 @@ class LoopbackCallback:
         self.thread.join(timeout=2)
 
 
-async def _official_query(account, data, interactive, proxy=None, browser="default", progress=None):
+async def _official_query(account, data, interactive, proxy=None, browser="default", progress=None, on_verified=None):
     """One public MCP request. No browser interaction unless requested."""
     import httpx
     from mcp import ClientSession
@@ -403,8 +404,23 @@ async def _official_query(account, data, interactive, proxy=None, browser="defau
                 async with ClientSession(reader, writer) as session:
                     await session.initialize()
                     result = await session.call_tool('who_am_i', arguments={}, read_timeout_seconds=timedelta(seconds=25))
-                    # No device query before the official identity is verified.
-                    quota = parse_who_am_i(result, account)
+                    # No device query or persistent grant before official identity is verified.
+                    candidate = parse_who_am_i(result, account)
+                    if on_verified is not None:
+                        # A user-visible claim of authorization requires a saved, verified grant.
+                        grant = copy.deepcopy(storage.data)
+                        tokens = grant.get("tokens") or {}
+                        token = tokens.get("access_token")
+                        if (not isinstance(token, str) or not token or
+                                str(tokens.get("token_type", "Bearer")).casefold() != "bearer"):
+                            raise QuotaError("官方授权信息不完整，未保存。")
+                        on_verified(candidate, grant)
+                        # Optional reads and session termination use the same verified bearer.
+                        # Never initiate another OAuth/browser flow after the identity checkpoint.
+                        # The existing same-origin HTTP hook also checks these requests.
+                        client.auth = None
+                        client.headers["Authorization"] = "Bearer " + token
+                    quota = candidate
                     if progress:
                         progress("devices")
                     try:
@@ -416,14 +432,16 @@ async def _official_query(account, data, interactive, proxy=None, browser="defau
                     except Exception:
                         # Device status is optional; the verified quota remains valid.
                         pass
+                    finally:
+                        # SDK v1.30 sends optional session DELETE on context exit. Do
+                        # not let its former 45s HTTP read timeout delay the next job.
+                        # Identity and list_devices have already used their own limits.
+                        client.timeout = httpx.Timeout(3.0)
         return quota, storage.data
     except Exception:
-        # A transport cleanup or optional device call may fail after who_am_i.
-        # Preserve already verified quota, but do not claim fresh device state.
+        # A transport cleanup failure does not invalidate who_am_i or an already
+        # parsed, authenticated device list. A failed list never populated it.
         if quota is not None:
-            quota.pop('device_status', None)
-            quota.pop('device_inventory', None)
-            quota.pop('device_status_fetched_at', None)
             return quota, storage.data
         raise
     finally:
@@ -617,34 +635,85 @@ class QuotaManager:
             return (time.monotonic() - self._last_attempt.get(key, -1e10) >= min_interval
                     and (key not in self._values or time.monotonic() - self._values[key][0] >= self.ttl))
 
-    def refresh(self, account, interactive=False, browser="default", progress=None):
-        """Blocking operation; call from a GUI background worker, never main thread."""
+    def _commit_query_result(self, account, result, grant, write_grant=True):
+        """Only official identity-matched quota and the app's own grant are stored."""
+        self._safe_cache_entry(account, result)
+        if write_grant:
+            self.vault.write(account, grant)
+        with self._lock:
+            self._last_attempt[account] = time.monotonic()
+            self._values[account] = (time.monotonic(), self._merge_device_snapshot(account,result))
+            self._errors.pop(account, None)
+            self._save_cache()
+
+    def _early_commit(self, expected, early, result, grant, on_verified):
+        account = canonical_email(result.get("account", ""))
+        if expected is not None and account != expected:
+            raise QuotaError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。")
+        self._commit_query_result(account, result, grant)
+        early.update(account=account, grant=copy.deepcopy(grant))
+        if on_verified is not None:
+            # A UI/readback notification is not part of the secure commit.
+            # Its failure cannot undo a successfully verified and saved grant.
+            try:
+                on_verified(account)
+            except Exception:
+                pass
+
+    def _finish_commit(self, expected, early, result, grant, on_verified):
+        account = canonical_email(result.get("account", ""))
+        if expected is not None and account != expected:
+            raise QuotaError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。")
+        if not early:
+            self._early_commit(expected, early, result, grant, on_verified)
+        else:
+            if early["account"] != account:
+                raise QuotaError("官方授权账号发生变化，未保存。")
+            # Normally identical: only one secure grant write. If an SDK
+            # refresh already in flight completed, preserve its same-client
+            # rotated grant; never adopt a different OAuth client silently.
+            previous=early["grant"]
+            if grant != previous and grant.get("client_info") != previous.get("client_info"):
+                raise QuotaError("官方授权客户端发生变化，未保存。")
+            self._commit_query_result(account, result, grant, write_grant=grant != previous)
+        return account
+
+    def refresh(self, account, interactive=False, browser="default", progress=None, on_verified=None):
+        """Blocking operation; call from a GUI background worker, never main thread.
+
+        For explicit requests, commit the verified grant/quota before optional
+        device synchronization, then finish in the same official session.
+        """
         try:
             account = canonical_email(account)
         except QuotaError as exc:
             return {'official_ok': False, 'reason': str(exc), 'auth_required': True}
         if not self._refresh_lock.acquire(blocking=False):
             return {**self.snapshot(account), 'busy': True}
+        early = {}
         try:
             with self._lock:
                 self._last_attempt[account] = time.monotonic()
                 proxy = self._proxy
             try:
                 stored = self.vault.read(account)
-                if self.query is None:
-                    options = {"browser": browser} if browser != "default" else {}
-                    if progress is not None:
-                        options["progress"] = progress
-                    result, grant = asyncio.run(_bounded_query(account, stored, interactive, proxy=proxy, **options))
-                else:
-                    result, grant = asyncio.run(self.query(account, stored, interactive))
-                if canonical_email(result.get('account', '')) != account or not result.get('official_ok'):
-                    raise QuotaError('未能核对官方账号，授权未保存。')
-                self.vault.write(account, grant)
-                with self._lock:
-                    self._values[account] = (time.monotonic(), self._merge_device_snapshot(account,result))
-                    self._errors.pop(account, None)
-                    self._save_cache()
+                try:
+                    if self.query is None:
+                        options = {"browser": browser} if browser != "default" else {}
+                        if progress is not None:
+                            options["progress"] = progress
+                        if on_verified is not None:
+                            options["on_verified"] = lambda result, grant: self._early_commit(account,early,result,grant,on_verified)
+                        result, grant = asyncio.run(_bounded_query(account, stored, interactive, proxy=proxy, **options))
+                    else:
+                        result, grant = asyncio.run(self.query(account, stored, interactive))
+                except Exception:
+                    # Optional list/transport timeout after the checkpoint cannot
+                    # turn an already saved matching authorization into a failure.
+                    if early:
+                        return self.snapshot(account)
+                    raise
+                self._finish_commit(account,early,result,grant,on_verified)
             except Exception as exc:
                 safe = _find_error(exc)
                 reason = str(safe) if safe else '官方额度暂时无法读取，请稍后重试或检查网络。'
@@ -654,32 +723,30 @@ class QuotaManager:
         finally:
             self._refresh_lock.release()
 
-    def authorize_new(self, browser="default", expected_email=None, progress=None):
-        """Explicit official authorization; optionally pin the requested identity.
-        No placeholder account and no browser cookie/session access."""
+    def authorize_new(self, browser="default", expected_email=None, progress=None, on_verified=None):
+        """Explicit official authorization; optionally pin the requested identity."""
         if not self._refresh_lock.acquire(blocking=False):
             return {"ok": False, "error": "已有授权或刷新正在进行"}
+        early = {}
         try:
             with self._lock:
                 proxy = self._proxy
             expected = canonical_email(expected_email) if expected_email is not None else None
-            if self.query is None:
-                options = {"browser": browser} if browser != "default" else {}
-                if progress is not None:
-                    options["progress"] = progress
-                result, grant = asyncio.run(_bounded_query(expected, None, True, proxy=proxy, **options))
-            else:
-                result, grant = asyncio.run(self.query(expected, None, True))
-            account = canonical_email(result.get("account", ""))
-            if expected is not None and account != expected:
-                raise QuotaError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。")
-            self._safe_cache_entry(account, result)
-            self.vault.write(account, grant)
-            with self._lock:
-                self._last_attempt[account] = time.monotonic()
-                self._values[account] = (time.monotonic(), self._merge_device_snapshot(account,result))
-                self._errors.pop(account, None)
-                self._save_cache()
+            try:
+                if self.query is None:
+                    options = {"browser": browser} if browser != "default" else {}
+                    if progress is not None:
+                        options["progress"] = progress
+                    if on_verified is not None:
+                        options["on_verified"] = lambda result, grant: self._early_commit(expected,early,result,grant,on_verified)
+                    result, grant = asyncio.run(_bounded_query(expected, None, True, proxy=proxy, **options))
+                else:
+                    result, grant = asyncio.run(self.query(expected, None, True))
+            except Exception:
+                if early:
+                    return {"ok": True, "email": early["account"]}
+                raise
+            account = self._finish_commit(expected,early,result,grant,on_verified)
             return {"ok": True, "email": account}
         except Exception as exc:
             safe = _find_error(exc)
