@@ -1,0 +1,48 @@
+name: Publish verified 2.0.1
+on:
+  push:
+    branches: ["publish/2.0.1"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Verify exact source, completed checks and draft assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "13552f6c8b915381657e3fbca5927a6f98d3e113"
+          test "$(gh run view 53106396098 --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" = "success"
+          test "$(gh run view 53107890749 --repo "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)" = "success"
+          gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,targetCommitish,tagName,assets --jq '{draft:.isDraft,prerelease:.isPrerelease,target:.targetCommitish,tag:.tagName,count:(.assets|length)}'
+          test "$(gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = "true"
+          test "$(gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)" = "false"
+          test "$(gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json targetCommitish --jq .targetCommitish)" = "13552f6c8b915381657e3fbca5927a6f98d3e113"
+          mkdir verified
+          gh release download v2.0.1 --repo "$GITHUB_REPOSITORY" --dir verified --pattern '*'
+          test "$(find verified -type f | wc -l | tr -d ' ')" = "19"
+          cd verified
+          for name in RDC-Tools-2.0.1-windows-x64-setup.exe RDC-Tools-2.0.1-windows-x64.zip RDC-Tools-2.0.1-macos-arm64.dmg RDC-Tools-2.0.1-macos-arm64.zip RDC-Tools-2.0.1-macos-x64.dmg RDC-Tools-2.0.1-macos-x64.zip RDC-GPT-Importer-0.3.1.zip; do
+            test -f "$name"
+            sha256sum -c "$name.sha256"
+          done
+          for preview in 01-Overview-light-1180 02-Accounts-dark-1180 11-Devices-light-1180 12-Relations-light-1180 04-Settings-light-1180; do test -f "RDC-2.0.1-$preview.png"; done
+      - name: Publish approved stable release
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release edit v2.0.1 --repo "$GITHUB_REPOSITORY" --draft=false --latest
+          test "$(gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = "false"
+          test "$(gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json isPrerelease --jq .isPrerelease)" = "false"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "v2.0.1"
+          actual="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v2.0.1" --jq .object.sha)"
+          type="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v2.0.1" --jq .object.type)"
+          if [ "$type" = tag ]; then actual="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$actual" --jq .object.sha)"; fi
+          test "$actual" = "13552f6c8b915381657e3fbca5927a6f98d3e113"
+          gh release view v2.0.1 --repo "$GITHUB_REPOSITORY" --json url,tagName,isDraft,isPrerelease,assets,targetCommitish --jq '{url:.url,tag:.tagName,draft:.isDraft,prerelease:.isPrerelease,target:.targetCommitish,assets:(.assets|length)}'
+          echo "Published stable v2.0.1 from verified source"
