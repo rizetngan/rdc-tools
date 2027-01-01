@@ -175,5 +175,12 @@ const run=s=>vm.runInContext(s,context);
  await run("pollQuotaRefreshBatch('batch-fixture')");
  assert.equal(run("quotaBatchPending"),false);
  assert.match(els.batchStatus.textContent,/刷新完成/);
+ // Do not consume or clear a completed native authorization before updating UI.
+ let clearCalls=0;api.clear_auth_status=async()=>{clearCalls++;throw Error('lost acknowledgment')};
+ api.get_auth_status=async()=>({ok:true,state:'success',email:'a@example.test',device_id:'id1'});
+ run("authPending=true;authPolling=false;authEpoch++;authDeadline=Date.now()+10000");
+ await run("pollAuth(authEpoch)");
+ assert.equal(clearCalls,0);assert.equal(run("authPending"),false);
+ assert.match(els.message.textContent,/授权成功/);
  console.log('PASS: external process protections, local-ready vs official-online, quota zero and account identity, manual quota callback, recent usage, unified device list, keepalive, mutation serialization, persistent errors, authorization wizard, paused logs.');
 })().catch(e=>{console.error(e);process.exitCode=1});
