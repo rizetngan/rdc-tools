@@ -216,11 +216,13 @@ class EarlyCommitTests(unittest.TestCase):
                 self.assertNotIn("device_inventory", manager.snapshot("new@example.com"))
                 time.sleep(.20)
             finally:
+                marks["release"]=time.monotonic()
                 release.set()
                 worker.join(4)
         self.assertFalse(worker.is_alive())
         self.assertEqual(result_box["result"],{"ok":True,"email":"new@example.com"})
-        self.assertGreaterEqual(marks["done"]-marks["verified"],.19)
+        self.assertLess(marks["verified"],marks["release"])
+        self.assertLessEqual(marks["release"],marks["done"])
         self.assertEqual(vault.writes,["new@example.com"])
 
     def test_real_sdk_mock_transport_verified_before_device_list_and_no_duplicate_query(self):
@@ -293,6 +295,7 @@ class EarlyCommitTests(unittest.TestCase):
                 self.assertTrue(live["device_inventory_stale"])
                 time.sleep(.20)
             finally:
+                marks["release"]=time.monotonic()
                 release.set()
                 worker.join(5)
         self.assertFalse(worker.is_alive())
@@ -304,7 +307,8 @@ class EarlyCommitTests(unittest.TestCase):
         self.assertEqual(sum(path=="/token" for _,path in calls),1)
         self.assertEqual(vault.writes,[account])
         self.assertLessEqual(marks["verified"],marks["list_started"])
-        self.assertGreaterEqual(marks["done"]-marks["verified"],.19)
+        self.assertLess(marks["verified"],marks["release"])
+        self.assertLessEqual(marks["release"],marks["done"])
 
     def test_no_early_success_if_secure_store_fails(self):
         class FailingVault(Vault):

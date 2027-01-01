@@ -635,9 +635,15 @@ class QuotaManager:
             return (time.monotonic() - self._last_attempt.get(key, -1e10) >= min_interval
                     and (key not in self._values or time.monotonic() - self._values[key][0] >= self.ttl))
 
-    def _commit_query_result(self, account, result, grant, write_grant=True):
+    def _commit_query_result(self, account, result, grant, write_grant=True, strict_cache=True):
         """Only official identity-matched quota and the app's own grant are stored."""
-        self._safe_cache_entry(account, result)
+        if canonical_email(result.get("account", "")) != account or result.get("official_ok") is not True:
+            raise QuotaError("未能核对官方账号，授权未保存。")
+        # Existing refresh adapters may return an identity + quota without
+        # fetched_at; the disk cache still independently validates those rows.
+        # A newly authorized/early committed official result is always strict.
+        if strict_cache:
+            self._safe_cache_entry(account, result)
         if write_grant:
             self.vault.write(account, grant)
         with self._lock:
@@ -646,11 +652,11 @@ class QuotaManager:
             self._errors.pop(account, None)
             self._save_cache()
 
-    def _early_commit(self, expected, early, result, grant, on_verified):
+    def _early_commit(self, expected, early, result, grant, on_verified, strict_cache=True):
         account = canonical_email(result.get("account", ""))
         if expected is not None and account != expected:
             raise QuotaError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。")
-        self._commit_query_result(account, result, grant)
+        self._commit_query_result(account, result, grant, strict_cache=strict_cache)
         early.update(account=account, grant=copy.deepcopy(grant))
         if on_verified is not None:
             # A UI/readback notification is not part of the secure commit.
@@ -660,12 +666,12 @@ class QuotaManager:
             except Exception:
                 pass
 
-    def _finish_commit(self, expected, early, result, grant, on_verified):
+    def _finish_commit(self, expected, early, result, grant, on_verified, strict_cache=True):
         account = canonical_email(result.get("account", ""))
         if expected is not None and account != expected:
             raise QuotaError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。")
         if not early:
-            self._early_commit(expected, early, result, grant, on_verified)
+            self._early_commit(expected, early, result, grant, on_verified, strict_cache=strict_cache)
         else:
             if early["account"] != account:
                 raise QuotaError("官方授权账号发生变化，未保存。")
@@ -675,7 +681,7 @@ class QuotaManager:
             previous=early["grant"]
             if grant != previous and grant.get("client_info") != previous.get("client_info"):
                 raise QuotaError("官方授权客户端发生变化，未保存。")
-            self._commit_query_result(account, result, grant, write_grant=grant != previous)
+            self._commit_query_result(account, result, grant, write_grant=grant != previous, strict_cache=strict_cache)
         return account
 
     def refresh(self, account, interactive=False, browser="default", progress=None, on_verified=None):
@@ -713,7 +719,7 @@ class QuotaManager:
                     if early:
                         return self.snapshot(account)
                     raise
-                self._finish_commit(account,early,result,grant,on_verified)
+                self._finish_commit(account,early,result,grant,on_verified,strict_cache=on_verified is not None)
             except Exception as exc:
                 safe = _find_error(exc)
                 reason = str(safe) if safe else '官方额度暂时无法读取，请稍后重试或检查网络。'
