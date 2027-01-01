@@ -250,6 +250,10 @@ with sync_playwright() as p:
    page.locator('#navAccountList').click()
    assert page.locator('#connections').is_visible()
    page.locator('#navDevices').click()
+   page.locator('#deviceSyncGpt').click()
+   assert page.locator('#opBody [data-op=sync-one-gpt]').count()==2
+   assert page.locator('#opBody [data-op=sync-new-gpt]').count()==1
+   page.locator('#opDismiss').click()
    page.locator('#deviceScope').select_option('all')
    assert page.locator('#deviceInventoryList .inventory-card').count()==4
    page.locator('#deviceRdc').select_option('mac-demo@example.com')
