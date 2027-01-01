@@ -197,7 +197,7 @@ class Api:
     def get_usage(self):
         return {"local": self._core.local_usage(), "quota": self._core.fetch_official_quota()}
 
-    def get_config(self):
+    def update_restart_ready(self):
         marker=getattr(self._app,"update_restart_marker",None)
         if marker is not None:
             try:
@@ -205,6 +205,9 @@ class Api:
                 self._app.update_restart_marker=None
             except OSError:
                 pass
+        return {"ok": True}
+
+    def get_config(self):
         return {"config": self._core.config, "version": APP_VERSION}
 
     def set_proxy(self, proxy: str):

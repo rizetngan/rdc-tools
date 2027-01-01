@@ -178,12 +178,22 @@ def wait_until(predicate, seconds):
 def restart(bundle, stage, version):
     marker=stage/"restart-ready"
     marker.unlink(missing_ok=True)
-    proc=subprocess.Popen([str(bundle_info(bundle)),"--update-restart",str(marker)],
-                          env=clean_env(),start_new_session=True,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    # CI-only diagnostics use synthetic data; real user launches do not retain app output.
+    diagnostic=(stage/"restart-ci.log").open("wb") if os.environ.get("GITHUB_ACTIONS")=="true" else None
+    try:
+        proc=subprocess.Popen([str(bundle_info(bundle)),"--update-restart",str(marker)],
+                              env=clean_env(),start_new_session=True,
+                              stdout=diagnostic or subprocess.DEVNULL,stderr=diagnostic or subprocess.DEVNULL)
+    finally:
+        if diagnostic: diagnostic.close()
     def ready():
-        try: return marker.read_text("utf-8")==version and proc.poll() is None
+        if proc.poll() is not None: return True
+        try: return marker.read_text("utf-8")==version
         except OSError: return False
-    if wait_until(ready,35): return True
+    if wait_until(ready,60) and proc.poll() is None: return True
+    if diagnostic:
+        print("mac restart process exit:",proc.poll(),"; frontend receipt:",marker.is_file(),flush=True)
+        print((stage/"restart-ci.log").read_text(encoding="utf-8",errors="replace")[-6000:],flush=True)
     # Only the exact process started above, never another RDC client.
     if proc.poll() is None:
         proc.terminate()

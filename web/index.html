@@ -1148,7 +1148,7 @@ async function installUpdate(){
  catch(e){txt('updateStatus',e.message);message(e.message,'error')}
  finally{clearInterval(poll);if(!handedOff){busy=false;updateInstalling=false;$('installUpdate').disabled=false;$('checkUpdate').disabled=false;renderControls()}}
 }
-window.addEventListener('pywebviewready',async()=>{$('logDay').innerHTML=['今天','昨天','2 天前','3 天前','4 天前','5 天前','6 天前'].map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');bind();await refreshAll();scanUpdate(false);setInterval(()=>scanUpdate(false),6*3600*1000);setInterval(()=>{if(!document.hidden&&!busy)refreshOverview()},5000);setInterval(()=>{if(!document.hidden&&!busy&&!authPending&&$('opModal').hidden)refreshRelations()},15000);setInterval(tickCountdowns,30000);window.addEventListener('focus',()=>{if(!busy){refreshOverview();refreshRelations()}});setInterval(()=>{if(!document.hidden&&!busy&&activePage==='Diagnostics'&&$('diagnostics').open)refreshLogs()},3000);});
+window.addEventListener('pywebviewready',async()=>{$('logDay').innerHTML=['今天','昨天','2 天前','3 天前','4 天前','5 天前','6 天前'].map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');bind();if(typeof api().update_restart_ready==='function'){try{await api().update_restart_ready()}catch(e){}}await refreshAll();scanUpdate(false);setInterval(()=>scanUpdate(false),6*3600*1000);setInterval(()=>{if(!document.hidden&&!busy)refreshOverview()},5000);setInterval(()=>{if(!document.hidden&&!busy&&!authPending&&$('opModal').hidden)refreshRelations()},15000);setInterval(tickCountdowns,30000);window.addEventListener('focus',()=>{if(!busy){refreshOverview();refreshRelations()}});setInterval(()=>{if(!document.hidden&&!busy&&activePage==='Diagnostics'&&$('diagnostics').open)refreshLogs()},3000);});
 </script>
 </body>
 </html>

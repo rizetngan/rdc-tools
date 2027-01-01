@@ -14,6 +14,7 @@ name=package_name(version,arch)
 with tempfile.TemporaryDirectory(prefix="rdc-mac-update-",dir=os.environ["RUNNER_TEMP"]) as directory:
     root=Path(directory).resolve()
     data=root/"userdata";data.mkdir()
+    (data/"config.json").write_text('{"import_legacy_done":true,"desired_running":false,"autostart_agent":false}')
     os.environ["RDC_TOOLS_DATA_DIR"]=str(data)
     record=data/"synthetic-user-data.txt";record.write_bytes(b"preserve")
     updates=data/"updates";updates.mkdir()
