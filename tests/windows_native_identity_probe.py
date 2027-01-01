@@ -27,6 +27,9 @@ ROW=lambda label,body: '<div class="row"><span>'+label+'</span>'+body+'</div>'
 FIXTURES={
     "en":(make("Account","Email",ROW("Email","<span>current@example.test</span><button>Change</button>")+"<p>other@example.test</p>"),"current@example.test"),
     "zh":(make("账户","邮箱",ROW("邮箱","<span>current-cn@example.test</span><button>修改</button>")+"<p>unrelated@example.test</p>"),"current-cn@example.test"),
+    "actual_zh_row":(make("账户","电子邮箱",ROW("电子邮箱","<span>与你的账户关联的电子邮箱地址</span><span>actual-row@example.test</span><button>修改</button>")),"actual-row@example.test"),
+    "actual_en_row":(make("Account","Email",ROW("Email","<span>The email address associated with your account</span><span>actual-en@example.test</span><button>Change</button>")),"actual-en@example.test"),
+    "wrong_description":(make("Account","Email",ROW("Email","<span>Other person</span><span>unrelated@example.test</span>")),None),
     "ambiguity":(make("Account","Email",ROW("Email","<span>first@example.test</span>")+ROW("Email","<span>second@example.test</span>")),None),
     "input":(make("Account","Email",ROW("Email",'<input value="hidden@example.test"><button>Change</button>')),None),
     "hidden":(make("Account","Email",ROW("Email",'<span hidden>hidden@example.test</span><button>Change</button>')),None),

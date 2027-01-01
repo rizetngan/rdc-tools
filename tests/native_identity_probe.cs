@@ -432,7 +432,14 @@ internal static class ReadRdc {
         var title=labels.FindIndex(x=>titles.Contains(x));
         var matches=Enumerable.Range(0,labels.Count).Where(i=>emails.Contains(labels[i])).ToList();
         if(title<0 || matches.Count!=1 || matches[0]<=title || matches[0]+1>=labels.Count)return null;
-        string value=labels[matches[0]+1];
+        int at=matches[0]+1;
+        var descriptions=new HashSet<string>(new[]{
+            "The email address associated with your account",
+            "\u4e0e\u4f60\u7684\u8d26\u6237\u5173\u8054\u7684\u7535\u5b50\u90ae\u7bb1\u5730\u5740"
+        },StringComparer.OrdinalIgnoreCase);
+        if(at<labels.Count && descriptions.Contains(labels[at]))at++;
+        if(at>=labels.Count)return null;
+        string value=labels[at];
         return Email.IsMatch(value)?value.ToLowerInvariant():null;
     }
     [STAThread]
