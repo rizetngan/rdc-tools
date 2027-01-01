@@ -22,6 +22,7 @@ from rdc_gpt_import import HEADER
 BASE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 BROWSERS = {"chrome": "Chrome", "msedge": "Edge", "firefox": "Firefox",
             "brave": "Brave", "vivaldi": "Vivaldi", "opera": "Opera", "arc": "Arc"}
+PRIVATE_FLAGS = {"chrome": "--incognito", "msedge": "--inprivate", "firefox": "-private-window"}
 ERRORS = {
     "foreground": "请先切到本次打开的 Chrome、Edge、Firefox 或其他支持的浏览器，再点击读取浮窗。",
     "url": "当前页面不是本次打开的 RDC 详情页。请从软件重新打开详情，确认 GPT 账号与工作区后再读。",
@@ -63,10 +64,14 @@ def installed_browsers():
 def launch_browser(url, browser="default"):
     if browser == "default":
         return webbrowser.open(url)
-    path = installed_browsers().get(browser)
+    private = browser.startswith("private:")
+    name = browser.split(":", 1)[1] if private else browser
+    if private and name not in PRIVATE_FLAGS:
+        raise ValueError("所选浏览器不支持独立授权窗口。")
+    path = installed_browsers().get(name)
     if path is None:
         raise ValueError("所选浏览器未找到，请选择系统默认浏览器。")
-    subprocess.Popen([str(path), url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+    subprocess.Popen([str(path), *([PRIVATE_FLAGS[name]] if private else []), url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                      stderr=subprocess.DEVNULL)
     return True
 

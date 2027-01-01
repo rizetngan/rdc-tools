@@ -29,7 +29,16 @@ from rdc_gpt_import import parse_connection_list
 from rdc_focus import bring_back, should_return
 from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme
 from rdc_native_import import (NativeImportSession, supported as native_import_supported,
-                               installed_browsers, launch_browser, BROWSERS)
+                               installed_browsers, launch_browser, BROWSERS, PRIVATE_FLAGS)
+
+def quota_browser_valid(browser):
+    if not isinstance(browser, str):
+        return False
+    if browser == "default":
+        return True
+    installed = installed_browsers()
+    return browser in installed or (isinstance(browser, str) and browser.startswith("private:")
+                                    and browser[8:] in installed and browser[8:] in PRIVATE_FLAGS)
 
 BASE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 WEB_INDEX = BASE_DIR / "web" / "index.html"
@@ -133,7 +142,9 @@ class Api:
         return self.open_binding_page("gpt", "default")
 
     def browser_choices(self):
-        return {"ok": True, "browsers": [{"id": b, "name": BROWSERS[b]} for b in installed_browsers()]}
+        installed = installed_browsers()
+        return {"ok": True, "browsers": [{"id": b, "name": BROWSERS[b]} for b in installed],
+                "private": [{"id": "private:" + b, "name": BROWSERS[b] + " 独立授权窗口"} for b in installed if b in PRIVATE_FLAGS]}
 
     def open_binding_page(self, target, browser="default"):
         # Only the official login/connection pages, never a supplied URL.
@@ -433,7 +444,7 @@ class Api:
     def authorize_rdc_account(self, browser="default"):
         if self._app.preview:
             return {"ok": False, "error": "预览模式不执行真实授权"}
-        if browser != "default" and browser not in installed_browsers():
+        if not quota_browser_valid(browser):
             return {"ok": False, "error": "请选择已安装的浏览器"}
         if not self._app._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "已有额度刷新或授权正在进行"}
@@ -612,7 +623,7 @@ class RDCApp:
         email = self.allowed_quota_account(email)
         if not email:
             return {"ok": False, "error": "目标账号不在本地档案内"}
-        if browser != "default" and (not interactive or browser not in installed_browsers()):
+        if browser != "default" and (not interactive or not quota_browser_valid(browser)):
             return {"ok": False, "error": "请选择已安装的浏览器"}
         if not self._quota_thread_lock.acquire(blocking=False):
             return {"ok": False, "error": "正在刷新或授权，请稍候"}
