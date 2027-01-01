@@ -1,0 +1,97 @@
+name: Publish RDC Tools 2.0.0
+on:
+  push:
+    branches: ["publish/2.0.0"]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: publish-rdc-2.0.0
+  cancel-in-progress: false
+jobs:
+  macos-verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15
+            arch: arm64
+            artifact: 18381171731
+            digest: 2b0e15e9b862cfc068cdc195fa1c50a650698ed25432a4339236ed3dc296cc92
+          - os: macos-15-intel
+            arch: x64
+            artifact: 18381138227
+            digest: 75646c2a4473e981bd92f45e9fdbbe1dda563eb0e032181501650825c922ed2d
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Verify frozen DMG and ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT: ${{ matrix.artifact }}
+          DIGEST: ${{ matrix.digest }}
+          ARCH: ${{ matrix.arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/rizetngan/rdc-tools/actions/artifacts/$ARTIFACT/zip" -o artifact.zip
+          echo "$DIGEST  artifact.zip" | shasum -a 256 -c -
+          mkdir -p assets zip-extracted dmg-extracted empty-data
+          unzip -q artifact.zip -d assets
+          (cd assets && shasum -a 256 -c RDC-Tools-2.0.0-macos-$ARCH.dmg.sha256 && shasum -a 256 -c RDC-Tools-2.0.0-macos-$ARCH.zip.sha256)
+          export RDC_TOOLS_DATA_DIR="$PWD/empty-data"
+          ditto -x -k "assets/RDC-Tools-2.0.0-macos-$ARCH.zip" zip-extracted
+          verify_app() {
+            local app="$1" report="$2"
+            codesign --verify --deep --strict --verbose=2 "$app"
+            codesign -dv --verbose=4 "$app" 2>&1 | grep -E 'Signature=adhoc|TeamIdentifier=not set'
+            "$app/Contents/MacOS/RDC Tools" --smoke-test "$report"
+            python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r.get("ok") and r.get("version")=="2.0.0",r; print("PASS 2.0.0 packaged app smoke:",r.get("version"))' "$report"
+          }
+          verify_app "$PWD/zip-extracted/RDC Tools.app" "$PWD/zip-smoke.json"
+          hdiutil verify "assets/RDC-Tools-2.0.0-macos-$ARCH.dmg"
+          MOUNT="$PWD/mount"
+          mkdir -p "$MOUNT"
+          hdiutil attach "assets/RDC-Tools-2.0.0-macos-$ARCH.dmg" -readonly -nobrowse -mountpoint "$MOUNT"
+          trap 'hdiutil detach "$MOUNT" || true' EXIT
+          ditto "$MOUNT/RDC Tools.app" "$PWD/dmg-extracted/RDC Tools.app"
+          verify_app "$PWD/dmg-extracted/RDC Tools.app" "$PWD/dmg-smoke.json"
+          echo "PASS both distribution packages: $ARCH"
+  publish:
+    needs: macos-verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify build source and all frozen artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/rizetngan/rdc-tools/actions/runs/53088449651 --jq .head_sha)" = "f565fbd738eee3fb5d1482a5695644ff0d9b8ac1"
+          test "$(gh api repos/rizetngan/rdc-tools/actions/runs/53088449651 --jq .conclusion)" = "success"
+          python3 .github/publish-rdc-2.0.0.py
+      - name: Draft, verify and publish stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: rizetngan/rdc-tools
+        run: |
+          set -euo pipefail
+          if gh release view v2.0.0 >/dev/null 2>&1; then
+            echo "Release already exists; stop rather than overwrite."
+            exit 1
+          fi
+          gh release create v2.0.0 --target "a8cce96e80ca9b764cc87430c6c93c1219712900" --title "RDC Tools 2.0.0" --notes-file .github/rdc-2.0.0-release-notes.md --draft release-files/*
+          gh release view v2.0.0 --json assets,isDraft,isPrerelease,tagName > draft.json
+          python3 - <<'PY'
+          import json,pathlib
+          r=json.load(open("draft.json"))
+          assert r["isDraft"] and not r["isPrerelease"] and r["tagName"]=="v2.0.0"
+          files={p.name:p.stat().st_size for p in pathlib.Path("release-files").iterdir()}
+          assets={a["name"]:a["size"] for a in r["assets"]}
+          assert assets==files,(assets,files)
+          print("Verified all draft asset names and sizes:",len(assets))
+          PY
+          gh release edit v2.0.0 --draft=false --latest
+          gh release view v2.0.0 --json tagName,url,isDraft,isPrerelease,assets
