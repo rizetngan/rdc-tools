@@ -262,8 +262,9 @@ class StagedStorage:
 
 class LoopbackCallback:
     """Ephemeral loopback-only browser callback, with explicit state binding."""
-    def __init__(self, browser="default"):
+    def __init__(self, browser="default", progress=None):
         self.browser = browser
+        self.progress = progress
         self.result = queue.Queue(maxsize=1)
         self.state = None
         self._opened = False
@@ -320,6 +321,8 @@ class LoopbackCallback:
             opened = launch_browser(url, self.browser)
         if not opened:
             raise QuotaError('无法打开系统浏览器。')
+        if self.progress:
+            self.progress("browser")
 
     async def wait(self):
         try:
@@ -328,6 +331,8 @@ class LoopbackCallback:
             raise ReauthorizationNeeded('授权超时，请重新点击授权。') from None
         if isinstance(result, Exception):
             raise result
+        if self.progress:
+            self.progress("verifying")
         return result
 
     def close(self):
@@ -336,7 +341,7 @@ class LoopbackCallback:
         self.thread.join(timeout=2)
 
 
-async def _official_query(account, data, interactive, proxy=None, browser="default"):
+async def _official_query(account, data, interactive, proxy=None, browser="default", progress=None):
     """One public MCP request. No browser interaction unless requested."""
     import httpx
     from mcp import ClientSession
@@ -348,7 +353,9 @@ async def _official_query(account, data, interactive, proxy=None, browser="defau
         raise ReauthorizationNeeded('尚未授权查询该账号的官方额度。')
     # Interactive flow uses a fresh callback and client registration; a background
     # refresh reuses only the previous account's registered client and own grant.
-    callback = LoopbackCallback(browser) if interactive and browser != "default" else LoopbackCallback() if interactive else None
+    callback = (LoopbackCallback(browser, progress=progress) if interactive and progress is not None else
+                LoopbackCallback(browser) if interactive and browser != "default" else
+                LoopbackCallback() if interactive else None)
     storage = StagedStorage(None if interactive else data)
 
     async def no_redirect(_url):
@@ -392,6 +399,8 @@ async def _official_query(account, data, interactive, proxy=None, browser="defau
                     result = await session.call_tool('who_am_i', arguments={}, read_timeout_seconds=timedelta(seconds=25))
                     # No device query before the official identity is verified.
                     quota = parse_who_am_i(result, account)
+                    if progress:
+                        progress("devices")
                     try:
                         devices = await session.call_tool('list_devices', arguments={}, read_timeout_seconds=timedelta(seconds=8))
                         inventory = parse_device_inventory(devices)
@@ -414,6 +423,17 @@ async def _official_query(account, data, interactive, proxy=None, browser="defau
     finally:
         if callback:
             callback.close()
+
+
+# Bound the complete official query, including token exchange and request cleanup.
+# A valid browser callback is receipt, not evidence that authorization was saved.
+QUERY_TIMEOUT = 240
+
+async def _bounded_query(*args, **kwargs):
+    try:
+        return await asyncio.wait_for(_official_query(*args, **kwargs), timeout=QUERY_TIMEOUT)
+    except asyncio.TimeoutError:
+        raise QuotaError("官方账号核对超时，未确认授权；请稍后重试。") from None
 
 
 def _find_error(error):
@@ -591,7 +611,7 @@ class QuotaManager:
             return (time.monotonic() - self._last_attempt.get(key, -1e10) >= min_interval
                     and (key not in self._values or time.monotonic() - self._values[key][0] >= self.ttl))
 
-    def refresh(self, account, interactive=False, browser="default"):
+    def refresh(self, account, interactive=False, browser="default", progress=None):
         """Blocking operation; call from a GUI background worker, never main thread."""
         try:
             account = canonical_email(account)
@@ -606,7 +626,10 @@ class QuotaManager:
             try:
                 stored = self.vault.read(account)
                 if self.query is None:
-                    result, grant = asyncio.run(_official_query(account, stored, interactive, proxy=proxy, **({"browser": browser} if browser != "default" else {})))
+                    options = {"browser": browser} if browser != "default" else {}
+                    if progress is not None:
+                        options["progress"] = progress
+                    result, grant = asyncio.run(_bounded_query(account, stored, interactive, proxy=proxy, **options))
                 else:
                     result, grant = asyncio.run(self.query(account, stored, interactive))
                 if canonical_email(result.get('account', '')) != account or not result.get('official_ok'):
@@ -625,19 +648,25 @@ class QuotaManager:
         finally:
             self._refresh_lock.release()
 
-    def authorize_new(self, browser="default"):
-        """Explicit official authorization, then discover the identity from who_am_i.
+    def authorize_new(self, browser="default", expected_email=None, progress=None):
+        """Explicit official authorization; optionally pin the requested identity.
         No placeholder account and no browser cookie/session access."""
         if not self._refresh_lock.acquire(blocking=False):
             return {"ok": False, "error": "已有授权或刷新正在进行"}
         try:
             with self._lock:
                 proxy = self._proxy
+            expected = canonical_email(expected_email) if expected_email is not None else None
             if self.query is None:
-                result, grant = asyncio.run(_official_query(None, None, True, proxy=proxy, **({"browser": browser} if browser != "default" else {})))
+                options = {"browser": browser} if browser != "default" else {}
+                if progress is not None:
+                    options["progress"] = progress
+                result, grant = asyncio.run(_bounded_query(expected, None, True, proxy=proxy, **options))
             else:
-                result, grant = asyncio.run(self.query(None, None, True))
+                result, grant = asyncio.run(self.query(expected, None, True))
             account = canonical_email(result.get("account", ""))
+            if expected is not None and account != expected:
+                raise QuotaError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。")
             self._safe_cache_entry(account, result)
             self.vault.write(account, grant)
             with self._lock:
