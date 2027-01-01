@@ -30,14 +30,14 @@ window.pywebview={api:{
  restore_records:async(ids)=>{window.removed=window.removed.filter(id=>!ids.includes(id));return {ok:true}},
  get_inventory:async()=>{
    const k="33333333-3333-4333-8333-333333333333",l="44444444-4444-4444-8444-444444444444";
-   const route=(email,id,name,status,pct,quota_state,local=false,current=false)=>({key:email+"|"+id,email,device_id:id,name,status,quota_percent:pct,quota_state,local_credential:local,is_current_local:current,status_fetched_at:"2026-12-31T11:00:00Z",record_source:"official_list"});
+   const route=(email,id,name,status,pct,quota_state,local=false,current=false)=>({key:email+"|"+id,email,device_id:id,name,status,quota_percent:pct,quota_state,local_credential:local,is_current_local:current,status_fetched_at:"2026-12-31T11:00:00Z",status_pending:status==="unknown"&&quota_state==="historical",last_seen:status==="unknown"?"2 days ago":"5s ago",record_source:"official_list"});
    const rows=[{id:"route:"+a+"|"+i,name:"Windows 工作电脑（演示）",status:"online",is_current_local:true,routes:[route(a,i,"Windows","online",68,"fresh",true,true)]},
-   {id:"route:"+b+"|"+j,name:"MacBook（演示）",status:"unknown",is_current_local:false,routes:[route(b,j,"MacBook","unknown",19,"historical",true)]},
+   {id:"route:"+b+"|"+j,name:"MacBook（演示）",status:"unknown",status_pending:true,is_current_local:false,routes:[route(b,j,"MacBook","unknown",19,"historical",true)]},
    {id:"route:"+a+"|"+k,name:"MacBook（演示）",status:"online",is_current_local:false,routes:[route(a,k,"MacBook","online",68,"fresh")]},
    {id:"route:"+c+"|"+l,name:"办公备用设备（演示）",status:"unknown",is_current_local:false,routes:[route(c,l,"办公备用设备","unknown",null,"unknown")]}];
    if(window.fixtureGroup){const g=window.fixtureGroup,rs=rows.filter(d=>d.routes.some(r=>g.keys.includes(r.key))).flatMap(d=>d.routes);const remaining=rows.filter(d=>!d.routes.some(r=>g.keys.includes(r.key)));remaining.push({id:"group:demo",name:g.label,status:rs.some(r=>r.status==="online")?"online":"unknown",is_current_local:rs.some(r=>r.is_current_local),confirmed_group:true,routes:rs});rows.splice(0,rows.length,...remaining)}
-   const ws=[{label:"GPT 演示工作区",identity:{email:"gpt-one@example.test",workspace:"GPT 演示工作区",confirmed:true},display:"gpt-one@example.test / GPT 演示工作区",latest:[a,b],historical:[c],checked_at:"2026-12-31T10:00:00Z"},{label:"第二 GPT（演示）",identity:{email:"gpt-two@example.test",confirmed:true},display:"gpt-two@example.test",latest:[c],historical:[],checked_at:"2026-12-31T10:00:00Z"}];
-   for(const [email,rec] of Object.entries(window.records))for(const it of rec.imports||[]){let x=ws.find(w=>w.label===it.label);if(!x){x={label:it.label,latest:[],historical:[],checked_at:it.checked_at};ws.push(x)}x.latest.push(email)}
+   const ws=[{label:"GPT 演示工作区",identity:{email:"gpt-one@example.test",workspace:"GPT 演示工作区",confirmed:true,source:"browser_visible"},display:"gpt-one@example.test / GPT 演示工作区",latest:[a,b],historical:[c],checked_at:"2026-12-31T10:00:00Z"},{label:"第二 GPT（演示）",identity:{email:"gpt-two@example.test",confirmed:true,source:"browser_visible"},display:"gpt-two@example.test",latest:[c],historical:[],checked_at:"2026-12-31T10:00:00Z"},{label:"旧版手填记录",identity:{},latest:[a,b],historical:[],checked_at:"2026-12-30T09:00:00Z"}];
+   for(const [email,rec] of Object.entries(window.records))for(const it of rec.imports||[]){let x=ws.find(w=>w.label===it.label);if(!x){x={label:it.label,identity:{email:"gpt-new@example.test",workspace:"GPT 个人工作区（演示）",confirmed:true,source:"browser_visible"},latest:[],historical:[],checked_at:it.checked_at};ws.push(x)}x.latest.push(email)}
    return {ok:true,inventory:rows.map(d=>({...d,routes:d.routes.filter(r=>!window.removed.includes(rec("device",r.key,"").id)&&!window.removed.includes(rec("account",r.email,"").id))})).filter(d=>d.routes.length),workspaces:ws.filter(w=>!window.removed.includes(rec("workspace",w.label,"").id)).map(w=>({...w,latest:w.latest.filter(e=>!window.removed.includes(rec("relation",e,"",false,w.label).id)&&!window.removed.includes(rec("account",e,"").id))}))}
  },
  group_inventory:async(keys,label,confirmed)=>{if(!confirmed||keys.length<2)return {ok:false,error:"请确认"};window.fixtureGroup={keys,label};return {ok:true,group_id:"group:demo"}},
@@ -214,6 +214,10 @@ with sync_playwright() as p:
    page.locator('#navAccounts').click()
    assert 'GPT 演示工作区' in page.locator('#connections').inner_text()
    assert page.locator('.account-row').count()==3
+   page.locator('#accountRdc').select_option('mac-demo@example.com')
+   assert page.locator('.account-row').count()==1
+   assert 'mac-demo@example.com' in page.locator('#connections').inner_text()
+   page.locator('#accountRdc').select_option('')
    page.locator('#accountGpt').select_option('GPT 演示工作区')
    assert page.locator('.account-row').count()==2
    page.locator('#accountGpt').select_option('')
@@ -222,6 +226,13 @@ with sync_playwright() as p:
    assert page.locator('#navAccounts').get_attribute('aria-selected')=='true'
    assert page.locator('#workspaceDetail').inner_text().find('关联账号')>=0
    assert '历史关联' in page.locator('#workspaceDetail').inner_text()
+   assert page.locator('#workspaceCards .workspace-card').count()==2
+   assert page.locator('#historyGptRecords').is_visible()
+   assert not page.locator('#historyGptRecords').evaluate('(el)=>el.open')
+   assert page.locator('#workspaceSelect option[value="旧版手填记录"]').count()==0
+   page.locator('#historyGptRecords summary').first.click()
+   assert '旧版手填记录' in page.locator('#historyGptList').inner_text()
+   page.locator('#historyGptRecords summary').first.click()
    page.locator('#workspaceDetail [data-op=bind-gpt]').click()
    page.locator('#bindBrowser').select_option('chrome')
    assert not page.locator('#bindOpenGpt').is_visible()
@@ -241,6 +252,14 @@ with sync_playwright() as p:
    page.locator('#navDevices').click()
    page.locator('#deviceScope').select_option('all')
    assert page.locator('#deviceInventoryList .inventory-card').count()==4
+   page.locator('#deviceRdc').select_option('mac-demo@example.com')
+   assert page.locator('#deviceInventoryList .inventory-card').count()==1
+   assert '待刷新' in page.locator('#deviceInventoryDetail').inner_text()
+   assert '2天前' in page.locator('#deviceInventoryDetail').inner_text()
+   page.locator('#deviceRefresh').click()
+   page.wait_for_function("document.querySelector('#deviceBatchStatus').textContent.includes('刷新完成')")
+   assert page.evaluate('window.refreshedScope')==['mac-demo@example.com']
+   page.locator('#deviceRdc').select_option('')
    page.locator('#deviceGpt').select_option('第二 GPT（演示）')
    page.locator('#deviceRefresh').click()
    page.wait_for_function("document.querySelector('#deviceBatchStatus').textContent.includes('刷新完成')")

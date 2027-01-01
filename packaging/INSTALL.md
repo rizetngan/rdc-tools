@@ -9,7 +9,7 @@
 
 ## macOS
 
-Choose the release matching your processor (Apple Silicon arm64 or Intel x64). Open the DMG and drag **RDC Tools.app** to Applications, or unzip the app bundle and move it there. The same Node.js prerequisite applies. The app detects standard Homebrew / system Node installation paths when launched from Finder. The macOS 2.0.0 community build is ad-hoc signed, not signed with an Apple Developer ID or notarized. Verify the SHA-256 from the official release (use `shasum -a 256` with the downloaded file and compare to the matching checksum). After dragging the app to Applications, try opening it. If macOS blocks the app solely because it cannot verify the developer, and you have verified and trust the specific file, use System Settings → Privacy & Security → Open Anyway if offered. If the system reports malware, a damaged binary, or no allowed opening option, stop and report the exact error. Do not disable Gatekeeper or other OS security checks. See [Apple’s guidance](https://support.apple.com/en-us/102445). A clean physical Mac launch and real Keychain migration have not been verified.
+Choose the release matching your processor (Apple Silicon arm64 or Intel x64). Open the DMG and drag **RDC Tools.app** to Applications, or unzip the app bundle and move it there. The same Node.js prerequisite applies. The app detects standard Homebrew / system Node installation paths when launched from Finder. The macOS 2.0.1 community build is ad-hoc signed, not signed with an Apple Developer ID or notarized. Verify the SHA-256 from the official release (use `shasum -a 256` with the downloaded file and compare to the matching checksum). After dragging the app to Applications, try opening it. If macOS blocks the app solely because it cannot verify the developer, and you have verified and trust the specific file, use System Settings → Privacy & Security → Open Anyway if offered. If the system reports malware, a damaged binary, or no allowed opening option, stop and report the exact error. Do not disable Gatekeeper or other OS security checks. See [Apple’s guidance](https://support.apple.com/en-us/102445). A clean physical Mac launch and real Keychain migration have not been verified.
 
 macOS 中文说明：根据芯片下载对应 DMG 或 ZIP，核对 SHA-256 后移到「应用程序」。本包有免费临时签名，但未经 Apple 公证；首次打开可能要求在「系统设置 → 隐私与安全性」中对确认信任的单个应用进行允许（若系统提供该选项）。遇到恶意软件、文件损坏或无法允许的提示应停止并反馈，不关闭系统安全保护。
 
@@ -46,7 +46,7 @@ Verify account identity, connection state, and the intended device after reopeni
 
 ```sh
 python -m pip install -r requirements-build.txt
-python packaging/build.py --version 2.0.0-candidate
+python packaging/build.py --version 2.0.1-candidate
 ```
 
 Build on the target OS, not Linux. Windows installer additionally needs the Inno Setup compiler. The GitHub Actions workflow builds and uploads CI artifacts only; it does not publish a release. Static checks and CI package generation are not proof of a successful real-device installation or connection, and signed/notarized artifacts require separate authorized signing credentials.

@@ -1,3 +1,9 @@
+# 2.0.1 validation notes
+
+- RC3 exact commit `28bc0bf7cf0d0dd4c8d3ed84680bd76d91a44f6e`: [five CI jobs](https://github.com/rizetngan/rdc-tools/actions/runs/53104254006) passed. Windows Chrome and Edge synthetic same-tab identity/list/recheck tests included changed account, changed workspace, and slow rendering. The real Windows user confirmed integrated GPT identity and 9 associated RDC records; local saved records were checked by aggregate count. Installed EgoLite 0.6.6.28 synthetic SDK tests verified the stable flow and rejected a changed identity; actual signed-in EgoLite and physical Mac installation remain unverified.
+- Device inventory: a real account-scoped official list returned one online and one offline registered device; the offline result included name, ID and last-seen information but did not provide client version. The release adds bounded last-verified device metadata in the local cache, a pending-refresh state when the list query fails, and account pickers. A successful official empty list replaces the previous snapshot. Removed/unbound devices are not promised as live inventory.
+- Unverified manual GPT labels remain in history. They are not automatically inferred from matching RDC lists, merged, or treated as verified login identities.
+
 # 2.0.0 candidate validation
 
 ## Verified locally

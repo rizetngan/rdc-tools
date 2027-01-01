@@ -156,6 +156,45 @@ class QuotaTests(unittest.TestCase):
             self.assertNotIn("a@example.com", path.read_text())
             self.assertIn("b@example.com", path.read_text())
 
+    def test_remote_device_inventory_survives_failed_refresh_and_restart(self):
+        a="11111111-1111-4111-8111-111111111111"
+        b="22222222-2222-4222-8222-222222222222"
+        mode="full"
+        async def query(email,stored,interactive):
+            q=parse_who_am_i(response(email,51),email)
+            if mode=="full":
+                q.update(device_inventory={a:{"name":"Online PC","status":"online","last_seen":"1s ago","app_version":"0.3.9"},
+                                           b:{"name":"Offline PC","status":"offline","last_seen":"2 days ago","private":"not stored"}},
+                         device_status_fetched_at="2027-01-01T07:00:00+00:00")
+            elif mode=="empty":
+                q.update(device_inventory={},device_status_fetched_at="2027-01-01T07:10:00+00:00")
+            return q,{"access_token":"mock-private"}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"quota-cache.json"
+            manager=QuotaManager(FakeVault(),query,cache_path=path)
+            result=manager.refresh("a@example.com")
+            self.assertEqual(set(result["device_inventory"]),{a,b})
+            self.assertFalse(result["device_inventory_stale"])
+            self.assertEqual(result["device_inventory"][b]["app_version"],"")
+            self.assertEqual(result["device_inventory"][b]["last_seen"],"2 days ago")
+            mode="failure"
+            result=manager.refresh("a@example.com")
+            self.assertEqual(set(result["device_inventory"]),{a,b})
+            self.assertTrue(result["device_inventory_stale"])
+            self.assertFalse(result["stale"]) # quota is fresh, device list is not
+            self.assertNotIn("mock-private",path.read_text())
+            self.assertNotIn("not stored",path.read_text())
+            other=manager.refresh("b@example.com")
+            self.assertNotIn("device_inventory",other)
+            recovered=QuotaManager(FakeVault(),query,cache_path=path)
+            self.assertTrue(recovered.snapshot("a@example.com")["stale"])
+            self.assertEqual(set(recovered.snapshot("a@example.com")["device_inventory"]),{a,b})
+            self.assertTrue(recovered.snapshot("a@example.com")["device_inventory_stale"])
+            mode="empty"
+            result=recovered.refresh("a@example.com")
+            self.assertEqual(result["device_inventory"],{})
+            self.assertFalse(result["device_inventory_stale"])
+
     def test_global_refresh_lock(self):
         entered, release = threading.Event(), threading.Event()
         async def mock(email, stored, interactive):

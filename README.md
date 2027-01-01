@@ -8,33 +8,33 @@
 
 [English](README.en.md) · [安装与升级](packaging/INSTALL.md) · [Agent 安装指令](docs/AGENT-INSTALL.md) · [GitHub Releases](https://github.com/rizetngan/rdc-tools/releases)
 
-## 下载 2.0.0
+## 下载 2.0.1
 
 | 系统 | 推荐安装包 | 便携包 |
 |---|---|---|
-| Windows x64 | [EXE 安装版](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-windows-x64-setup.exe) | [ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-windows-x64.zip) |
-| macOS Apple Silicon | [DMG（社区版）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-macos-arm64.dmg) | [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-macos-arm64.zip) |
-| macOS Intel | [DMG（社区版）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-macos-x64.dmg) | [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-Tools-2.0.0-macos-x64.zip) |
+| Windows x64 | [EXE 安装版](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-Tools-2.0.1-windows-x64-setup.exe) | [ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-Tools-2.0.1-windows-x64.zip) |
+| macOS Apple Silicon | [DMG（社区版）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-Tools-2.0.1-macos-arm64.dmg) | [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-Tools-2.0.1-macos-arm64.zip) |
+| macOS Intel | [DMG（社区版）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-Tools-2.0.1-macos-x64.dmg) | [App ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-Tools-2.0.1-macos-x64.zip) |
 
-[完整下载及 SHA-256 校验文件](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.0) · [可选浏览器助手 0.3.0](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-GPT-Importer-0.3.0.zip)
+[完整下载及 SHA-256 校验文件](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.1) · [可选浏览器助手 0.3.1](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-GPT-Importer-0.3.1.zip)
 
-Windows 安装及更新组件已通过自动化验收，RC17 同功能源码在实际 Windows 电脑上经过覆盖安装验证。macOS 两种架构为 ad-hoc 签名的社区构建，尚未获得 Apple Developer ID 签名、公证或物理 Mac 用户验收。首次打开可能被系统拦截；仅在核实来源和校验值、且确认信任后，使用 macOS 系统提供的单应用打开选项（如果存在）。不要关闭系统安全保护。见[安装说明](packaging/INSTALL.md)。
+Windows 安装及更新组件已通过自动化验收，RC3 已在实际 Windows 电脑完成登录身份及关联读取验收。macOS 两种架构为 ad-hoc 签名的社区构建，尚未获得 Apple Developer ID 签名、公证或物理 Mac 用户验收。首次打开可能被系统拦截；仅在核实来源和校验值、且确认信任后，使用 macOS 系统提供的单应用打开选项（如果存在）。不要关闭系统安全保护。见[安装说明](packaging/INSTALL.md)。
 
 ## 界面预览
 
 实际前端回归截图，使用匿名演示数据，非真实账号或额度。
 
-![控制台](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-01-Overview-light-1180.png)
-![账号与额度（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-02-Accounts-dark-1180.png)
+![控制台](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-2.0.1-01-Overview-light-1180.png)
+![账号与额度（深色）](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-2.0.1-02-Accounts-dark-1180.png)
 
-[设备中心](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-11-Devices-light-1180.png) · [GPT 关联](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-12-Relations-light-1180.png) · [设置](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.0/RDC-2.0.0-04-Settings-light-1180.png)
+[设备中心](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-2.0.1-11-Devices-light-1180.png) · [GPT 关联](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-2.0.1-12-Relations-light-1180.png) · [设置](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.1/RDC-2.0.1-04-Settings-light-1180.png)
 
 ## 主要功能
 
 - **控制台**：本机连接、当前额度、GPT 账号及准备步骤；已完成操作自动标记，按未完成步骤引导。
 - **账号与额度**：RDC、GPT 两种视角，显示用户确认的 GPT 身份、关联设备、已授权官方额度及重置时间。支持列表/卡片、筛选、单个/全部刷新、记录删除和恢复。
-- **设备中心**：显示按账号查询的设备状态，聚合同名设备的展示记录并保留每条真实连接标识；支持明确选择已授权账号及设备路径。
-- 从 GPT 导入的是可见的 RDC 账号信息及用户确认的关联关系，不等于授予额度或设备权限。独立进行官方 OAuth 授权读取额度；主动操作时核对账号，保护外部独立官方客户端。
+- **设备中心**：按 RDC 账号下拉选择设备，显示官方在线/离线及最近在线记录；设备查询失败时保留上次已确认列表并标明待刷新。保留每条真实连接标识。
+- 读取 GPT 账号及可见 RDC 关联，不需要手填邮箱。Windows Chrome/Edge 使用系统原生读取，EgoLite 使用已有官方 SDK；普通 macOS Chrome/Edge 使用配套浏览器助手。导入关联不等于授予额度或设备权限。独立进行官方 OAuth 授权读取额度；主动操作时核对账号，保护外部独立官方客户端。
 - 账号授权后尽可能回到应用；Windows 使用当前用户 DPAPI、macOS 使用 Keychain。失败保留注明更新时间的历史数据。无密码、Cookie 或隐藏会话读取，无自动账号轮换。
 - 设置集中管理代理、主题、启动与保活。可选择开机自启时最小化到托盘或菜单栏，手动打开始终显示窗口。
 - 启动及运行期间定期检查 GitHub 更新。标准 Windows 安装可在确认后自动下载、校验、备份、安装并重启；失败尝试回退。macOS 与便携版保留下载升级流程。
@@ -42,7 +42,7 @@ Windows 安装及更新组件已通过自动化验收，RC17 同功能源码在�
 ## 使用顺序
 
 1. 控制台选择或确认 GPT 账号；如果尚未关联 RDC，在官方页面完成绑定。
-2. 从 GPT 导入 RDC 账号信息：使用程序引导，在支持的浏览器中检查可见关联，确认身份、工作区和导入列表。
+2. 点击「读取 GPT 账号与 RDC 关联」，选择已登录的浏览器，核对自动读取的身份、工作区及关联列表。未核验的旧记录位于历史区，不作为当前 GPT 账号。
 3. 对需要查看额度的 RDC 账号选择「授权读取 RDC 额度与设备信息」，在官方浏览器页面核对目标账号并授权。导入关系和额度授权是不同操作。
 4. 在账号与额度查看当前设备/额度及 GPT 关联；使用「切换到本机」前确认目标账号及正确设备。仅对自己已授权的连接进行操作；本机在线不等于 GPT 已选择该连接。
 5. 设备中心按账号与 GPT 关联查找其他设备。使用 GPT 对话完成授权范围内的远程操作。独立官方客户端不会被本工具接管。
@@ -63,7 +63,7 @@ python rdc_gui.pyw
 
 `python rdc_gui.pyw --qa-preview --page Accounts --theme light` 使用匿名数据，隔离真实设备。
 
-[2.0.0 原生构建与测试](https://github.com/rizetngan/rdc-tools/actions/runs/53088449651) · [技术验证说明](docs/VALIDATION.md) · [历史候选版本](https://github.com/rizetngan/rdc-tools/releases) · [浏览器助手](browser-import/README.md)
+[2.0.1 原生构建与测试](https://github.com/rizetngan/rdc-tools/actions/workflows/build.yml) · [技术验证说明](docs/VALIDATION.md) · [历史候选版本](https://github.com/rizetngan/rdc-tools/releases) · [浏览器助手](browser-import/README.md)
 
 ## 参考
 

@@ -444,8 +444,51 @@ class QuotaManager:
         self._load_cache()
 
     @staticmethod
+    def _safe_device_snapshot(result):
+        """Allowlist only account-verified device metadata, not login or session data."""
+        data=result.get("device_inventory")
+        fetched=result.get("device_status_fetched_at")
+        if not isinstance(data,dict) or not isinstance(fetched,str) or not fetched or len(fetched)>48:
+            return None
+        try:datetime.fromisoformat(fetched)
+        except (ValueError,TypeError):return None
+        uuid_pattern=re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+        def clean(v,limit):
+            return "".join(c for c in v if ord(c)>=32 and ord(c)!=127)[:limit] if isinstance(v,str) else ""
+        rows={}
+        for did,row in data.items():
+            if not isinstance(did,str) or not uuid_pattern.fullmatch(did) or not isinstance(row,dict) or row.get("status") not in ("online","offline"):
+                return None
+            key=did.lower()
+            if key in rows:return None
+            rows[key]={"name":clean(row.get("name"),100) or "未命名设备",
+                       "status":row["status"],"last_seen":clean(row.get("last_seen"),80),
+                       "app_version":clean(row.get("app_version"),32)}
+        return {"device_inventory":rows,"device_status":{did:row["status"] for did,row in rows.items()},
+                "device_status_fetched_at":fetched}
+
+    def _merge_device_snapshot(self, account, result):
+        """An unavailable list is not a verified empty list."""
+        merged=dict(result)
+        for k in ("device_inventory","device_status","device_status_fetched_at","device_inventory_stale"):
+            merged.pop(k,None)
+        fresh=self._safe_device_snapshot(result)
+        if fresh is not None:
+            merged.update(fresh,device_inventory_stale=False)
+        else:
+            old=self._values.get(account)
+            prior=self._safe_device_snapshot(old[1]) if old else None
+            if prior is not None:
+                merged.update(prior,device_inventory_stale=True)
+            elif isinstance(result.get("device_status"),dict) and result.get("device_status_fetched_at"):
+                # Compatibility for already-tested status-only snapshots.
+                merged.update(device_status=dict(result["device_status"]),
+                              device_status_fetched_at=result["device_status_fetched_at"])
+        return merged
+
+    @staticmethod
     def _safe_cache_entry(account, result):
-        """Allowlist non-secret official usage fields; never persist OAuth data or device state."""
+        """Allowlist quota and last-confirmed device metadata. Never persist OAuth data."""
         if result.get("official_ok") is not True or canonical_email(result.get("account", "")) != account:
             raise QuotaError("缓存账号不匹配")
         pct = result.get("remaining_percent")
@@ -453,11 +496,14 @@ class QuotaManager:
             raise QuotaError("缓存额度不合法")
         fetched = str(result.get("fetched_at") or "")
         datetime.fromisoformat(fetched)
-        return {"official_ok": True, "account": account, "account_email": account,
+        entry = {"official_ok": True, "account": account, "account_email": account,
                 "remaining_percent": pct, "remaining_pct": pct, "used_pct": 100 - pct,
                 "fetched_at": fetched, "source": "Desktop Commander MCP who_am_i",
                 "plan": str(result.get("plan") or "")[:40],
                 "resets_at": str(result.get("resets_at") or "")[:40]}
+        devices=QuotaManager._safe_device_snapshot(result)
+        if devices is not None:entry.update(devices,device_inventory_stale=True)
+        return entry
 
     def _load_cache(self):
         if not self._cache_path:
@@ -567,7 +613,7 @@ class QuotaManager:
                     raise QuotaError('未能核对官方账号，授权未保存。')
                 self.vault.write(account, grant)
                 with self._lock:
-                    self._values[account] = (time.monotonic(), dict(result))
+                    self._values[account] = (time.monotonic(), self._merge_device_snapshot(account,result))
                     self._errors.pop(account, None)
                     self._save_cache()
             except Exception as exc:
@@ -596,7 +642,7 @@ class QuotaManager:
             self.vault.write(account, grant)
             with self._lock:
                 self._last_attempt[account] = time.monotonic()
-                self._values[account] = (time.monotonic(), dict(result))
+                self._values[account] = (time.monotonic(), self._merge_device_snapshot(account,result))
                 self._errors.pop(account, None)
                 self._save_cache()
             return {"ok": True, "email": account}

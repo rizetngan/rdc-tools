@@ -85,10 +85,10 @@ def build_inventory(accounts, local_devices, runtime, groups=None):
             r=get_route(email,did)
             if not r: continue
             state=info.get("status")
-            fresh=not q.get("stale") and bool(q.get("device_status_fetched_at")) and state in ("online","offline")
+            fresh=not q.get("stale") and not q.get("device_inventory_stale") and bool(q.get("device_status_fetched_at")) and state in ("online","offline")
             r.update(name=_clean(info.get("name"),100) or r["name"],status=state if fresh else "unknown",
                      last_seen=_clean(info.get("last_seen"),80),app_version=_clean(info.get("app_version"),32),
-                     status_fetched_at=_clean(q.get("device_status_fetched_at"),48),
+                     status_fetched_at=_clean(q.get("device_status_fetched_at"),48),status_pending=not fresh and bool(q.get("device_status_fetched_at")),
                      record_source="official_list")
     r=get_route(runtime.get("email"),runtime.get("device_id"))
     if r:
@@ -109,7 +109,8 @@ def build_inventory(accounts, local_devices, runtime, groups=None):
         states=[x["status"] for x in items]
         status="online" if "online" in states else "offline" if states and all(x=="offline" for x in states) else "unknown"
         return {"id":gid,"name":label,"routes":items,"status":status,"confirmed_group":confirmed,
-                "is_current_local":any(x["is_current_local"] for x in items)}
+                "is_current_local":any(x["is_current_local"] for x in items),
+                "status_pending":status=="unknown" and any(x.get("status_pending") for x in items)}
     for gid,group in (groups or {}).items():
         keys=[k for k in group.get("keys",[]) if k in routes and k not in used]
         if not keys: continue

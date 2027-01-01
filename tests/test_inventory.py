@@ -48,6 +48,22 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(stale_route["status"],"unknown")
         self.assertEqual(stale_route["quota_state"],"historical")
 
+    def test_same_rdc_account_keeps_online_and_offline_devices(self):
+        devices={I:row("Desktop PC","online"),J:{"name":"Laptop","status":"offline","last_seen":"2 days ago","app_version":""}}
+        quota=q(A,devices)
+        inventory=build_inventory([{"email":A,"quota":quota}],[],{})
+        self.assertEqual(len(inventory),2)
+        routes={r["device_id"]:r for d in inventory for r in d["routes"]}
+        self.assertEqual(routes[I]["status"],"online");self.assertEqual(routes[J]["status"],"offline")
+        self.assertEqual(routes[J]["last_seen"],"2 days ago")
+        self.assertEqual(routes[J]["app_version"],"")
+        quota["device_inventory_stale"]=True
+        inventory=build_inventory([{"email":A,"quota":quota}],[],{})
+        self.assertEqual(len(inventory),2)
+        self.assertTrue(all(d["status"]=="unknown" and d["status_pending"] for d in inventory))
+        self.assertTrue(all(r["quota_state"]=="fresh" for d in inventory for r in d["routes"]))
+        self.assertEqual(build_inventory([{"email":A,"quota":q(A,{})}],[],{}),[])
+
     def test_confirmed_group_only_and_unmerge(self):
         with tempfile.TemporaryDirectory() as d:
             g=DeviceGroups(Path(d)/"device-groups.json")
