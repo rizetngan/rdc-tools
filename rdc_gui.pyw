@@ -19,8 +19,7 @@ from PIL import Image, ImageDraw
 
 from rdc_update import UpdateChecker
 from rdc_update_install import AppUpdater
-from rdc_batch_auth import BatchQuotaAuthorization, devices_fresh
-from rdc_quota_ops import QuotaOperation, BatchRefreshOperation
+from rdc_quota_ops import QuotaOperation, BatchRefreshOperation, devices_fresh
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
 from rdc_startup import configure_login, hide_on_login
@@ -132,6 +131,12 @@ class Api:
 
     def get_inventory(self):
         return self._app.inventory_snapshot()
+
+    def get_relationship_snapshot(self):
+        """One read of the local metadata for both directions of the relation."""
+        rows, devices, inventory, workspaces = self._app.visible_records()
+        return {"ok": True, "accounts": rows, "devices": devices,
+                "inventory": inventory, "workspaces": workspaces}
 
     def get_record_catalog(self):
         return {"ok": True, **self._app.record_catalog()}
@@ -602,19 +607,6 @@ class Api:
     def quota_authorization_status(self, operation_id):
         return self._app.quota_operation.status(operation_id)
 
-    def begin_batch_rdc_authorization(self, emails, browser="default", confirmed=False):
-        if self._app.preview or confirmed is not True:
-            return {"ok": False, "error": "请确认本批 RDC 账号授权。"}
-        if not quota_browser_valid(browser):
-            return {"ok": False, "error": "请选择已安装的浏览器"}
-        return self._app.batch_auth.start(emails, browser, confirmed)
-
-    def batch_rdc_authorization_status(self):
-        return self._app.batch_auth.status()
-
-    def stop_batch_rdc_authorization(self):
-        return self._app.batch_auth.stop()
-
     def get_quota(self):
         return self._core.fetch_official_quota()
 
@@ -667,6 +659,15 @@ class RDCApp:
         self._tray_ready = False
         self.connections = ConnectionRecords(self.core.data_dir / "gpt-connections.json")
         self.gpt_identities = GPTIdentityStore(self.core.data_dir / "gpt-identities.json")
+        if self.preview and not getattr(self.core, "real_quota", False):
+            # Synthetic preview only: one RDC can be linked to multiple GPTs.
+            for gpt, rdcs in (
+                ("gpt-a@example.com", ["demo@example.com", "mac-demo@example.com"]),
+                ("gpt-b@example.com", ["mac-demo@example.com"]),
+            ):
+                label = identity_label(gpt)
+                self.connections.import_confirmed(rdcs, label, True)
+                self.gpt_identities.confirm(label, gpt, "", True, "browser_visible")
         self.device_groups = DeviceGroups(self.core.data_dir / "device-groups.json")
         self.archive = RecordArchive(self.core.data_dir / "removed-records.json")
         self.api = Api(self)
@@ -678,10 +679,6 @@ class RDCApp:
         self._quota_thread_lock = threading.Lock()
         self.quota_operation = QuotaOperation()
         self.batch_refresh_operation = BatchRefreshOperation()
-        self.batch_auth = BatchQuotaAuthorization(
-            self.core.quota, self.api.register_account, self._quota_thread_lock,
-            finished=lambda: bring_back(self.window) if not self._quitting and self.window else None,
-            quitting=lambda: self._quitting)
         threading.Thread(target=self._quota_loop, daemon=True, name="quota-poll").start()
 
     # ---------------------------------------------------------- 授权轮询
@@ -961,7 +958,6 @@ class RDCApp:
         if self._quitting:
             return
         self._quitting = True
-        self.batch_auth.stop()
         try:
             self.gpt_bridge.cancel()
             self.native_import.cancel()

@@ -35,7 +35,7 @@ const api={
  refresh_quota:async(email)=>{requestedEmail=email;return {ok:true,mode:'pending',account_email:email}},
  open_quota_login:async()=>({ok:true,mode:'login'}),browser_choices:async()=>({ok:true,browsers:[]}),
 };
-['registerModal','batchAuthModal','gptModal','authModal','guideModal','importModal','opModal'].forEach(id=>get(id).hidden=true);
+['registerModal','gptModal','authModal','guideModal','importModal','opModal'].forEach(id=>get(id).hidden=true);
 get('accountSearch').value='';
 get('accountFilter').value='all';
 get('accountSort').value='current';get('localFilter').value='all';get('accountGpt').value='';get('deviceGpt').value='';
@@ -124,6 +124,49 @@ const run=s=>vm.runInContext(s,context);
  await run('refreshLogs(true)');assert.equal(els.logBox.textContent,'mock log');
  run("showPage('Diagnostics')");assert(!els.pageSettings.hidden&&!els.pageDiagnostics.hidden&&els.settingsPane.hidden);assert.equal(els.navSettings['aria-pressed'],'true');
  run("showPage('Settings')");assert(!els.settingsPane.hidden&&els.pageDiagnostics.hidden);
+
+ // Real relationships are independent, many-to-many, and never inferred from names.
+ const multi={accounts:[{email:'a@example.test',devices:[],bound:[],quota},{email:'b@example.test',devices:[],bound:[],quota:secondary}],devices:[],workspaces:[
+ {label:'g1',identity:{email:'gpt1@example.test',confirmed:true,source:'browser_visible'},display:'gpt1@example.test',latest:['a@example.test','b@example.test'],historical:[],checked_at:'2027-01-01T10:00:00Z'},
+ {label:'g2',identity:{email:'gpt2@example.test',confirmed:true,source:'browser_visible'},display:'gpt2@example.test',latest:['a@example.test'],historical:['b@example.test'],checked_at:'2027-01-01T10:01:00Z'},
+ {label:'g3',identity:{email:'gpt3@example.test',confirmed:true,source:'browser_visible'},display:'gpt3@example.test',latest:['b@example.test'],historical:[],checked_at:'2027-01-01T10:01:00Z'},
+ {label:'old',identity:{email:'old@example.test',confirmed:true,source:'legacy_manual'},latest:['a@example.test'],historical:[]}
+ ],inventory:[{id:'multi',name:'Mac physical',status:'online',routes:[
+ {key:'a|id-a',email:'a@example.test',device_id:'id-a',name:'Mac physical',status:'online',quota_state:'fresh',quota_percent:31},
+ {key:'b|id-b',email:'b@example.test',device_id:'id-b',name:'Mac physical',status:'online',quota_state:'fresh',quota_percent:67}
+ ]}]};
+ let snapCalls=0;api.get_relationship_snapshot=async()=>{snapCalls++;return {...multi,ok:true}};
+ await run("refreshRelations(true)");assert.equal(snapCalls,1);
+ assert.equal(run("gptLabels('a@example.test').join(',')"),'g1,g2');
+ assert.equal(run("gptLabels('b@example.test').join(',')"),'g1,g3');
+ assert.equal(run("deviceGptLabels(inventory[0]).length"),3);
+ get('deviceSearch').value='';get('deviceScope').value='all';get('deviceState').value='all';get('deviceRdc').value='';get('deviceGpt').value='';
+ run("selectedInventory='multi';renderDeviceCenter()");
+ assert.match(els.deviceInventoryList.innerHTML,/2 个 RDC 账号 · 3 个 GPT/);
+ assert.match(els.deviceInventoryDetail.innerHTML,/gpt1@example.test/);
+ assert.match(els.deviceInventoryDetail.innerHTML,/gpt2@example.test/);
+ assert.doesNotMatch(els.deviceInventoryDetail.innerHTML,/old@example.test/);
+ // Both filters must match the same RDC route, not separate routes of one device.
+ get('deviceRdc').value='b@example.test';get('deviceGpt').value='g2';run('renderDeviceCenter()');
+ assert.doesNotMatch(els.deviceInventoryList.innerHTML,/Mac physical/);
+ get('deviceRdc').value='';run('renderDeviceCenter()');assert.match(els.deviceInventoryDetail.innerHTML,/a@example.test/);assert.doesNotMatch(els.deviceInventoryDetail.innerHTML,/b@example.test/);
+ assert.match(els.deviceInventoryDetail.innerHTML,/gpt2@example.test/);
+ get('deviceGpt').value='';run("workspaceScope='g1';renderDeviceCenter();openRoute(inventory[0],inventory[0].routes[0],false)");
+ assert.equal(els.opTitle.textContent,'选择用于远控的 GPT');assert.match(els.opBody.innerHTML,/gpt1@example.test/);assert.match(els.opBody.innerHTML,/gpt2@example.test/);
+ assert.doesNotMatch(els.opBody.innerHTML,/gpt3@example.test/);
+ run("closeOp();openRoute(inventory[0],inventory[0].routes[0],false,'g2')");
+ assert.match(els.opBody.innerHTML,/GPT：gpt2@example.test/);
+ assert.doesNotMatch(els.opBody.innerHTML,/GPT：gpt1@example.test/);
+ assert.equal(run("workspaceScope"),'g1');
+ run("closeOp();openGptSync()");assert.match(els.opBody.innerHTML,/gpt1@example.test/);assert.match(els.opBody.innerHTML,/gpt2@example.test/);assert.match(els.opBody.innerHTML,/读取其他 GPT 账号/);
+ run("closeOp()");
+ // A transient read failure cannot erase previously verified local metadata.
+ api.get_relationship_snapshot=async()=>{throw Error('fixture read failed')};
+ await run("refreshRelations(true)");
+ assert.equal(run("gptLabels('a@example.test').join(',')"),'g1,g2');assert.equal(run("inventoryKnown"),false);
+ assert.match(els.inventoryHint.textContent,/上次读取/);
+ delete api.get_relationship_snapshot;
+ run("workspaceRecords=[];workspaceScope='';inventory=[]");await run('refreshAll()');
  // A manual refresh first displays pending, then consumes the verified callback once.
  quota={official_ok:true,account_email:'b@example.test',remaining_percent:90};
  await run('quotaRefresh(false)');assert.match(els.message.className,/busy/);
@@ -179,9 +222,7 @@ const run=s=>vm.runInContext(s,context);
  await run("pollQuotaReadback('new-fixture',true)");
  assert.equal(run("quotaManualPending"),false);
  assert.match(els.message.textContent,/已授权读取 a@example.test/);
- assert.equal(run("parseBatchEmails(['A@example.com'],'a@example.com\\nb@example.com').join(',')"),'a@example.com,b@example.com');
- assert.throws(()=>run("parseBatchEmails([],'a@example.com,password')"),/不要输入密码|请勿输入密码/);
- assert.match(html,/id="batchAuthorize"/);assert.match(html,/id="batchAuthModal"/);
+ assert.doesNotMatch(html,/id="batchAuthorize"|id="batchAuthModal"/);
  // Existing batch refresh also completes through readback when the event is lost.
  run("quotaRefreshBatchTracking=true;quotaRefreshBatchId='batch-fixture';quotaBatchPending=true");
  api.quota_batch_refresh_status=async id=>({operation_id:id,total:2,done:2,ok:1,skipped:1,failed:0,finished:true});

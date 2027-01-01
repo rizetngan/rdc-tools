@@ -1,3 +1,9 @@
+# 2.0.2 validation notes
+
+The Windows release candidate was installed on a real Windows PC and its packaged entrypoint, DPAPI synthetic vault round trip, native reader, native flow, update worker and new device-center UI were verified. Existing GPT/RDC relationship metadata was preserved during replacement. The Windows suite ran 123 tests (4 platform-specific skips); a separate real Edge local fixture verified multiple GPT relationships, intersecting device filters and exact route selection. First-time bulk authorization was removed; already-authorized quota/device refresh remains. New GPT relationships require an explicit user-controlled read of the matching signed-in GPT identity. The UI test does not prove access to unobserved extra GPT identities.
+
+Native release artifacts must pass all build jobs before release; the prior macOS physical-device and Keychain qualification caveat still applies. Mac in-app updates require the separate signed package/manifest triplet. No private signing material is bundled.
+
 # 2.0.1 validation notes
 
 - RC3 exact commit `28bc0bf7cf0d0dd4c8d3ed84680bd76d91a44f6e`: [five CI jobs](https://github.com/rizetngan/rdc-tools/actions/runs/53104254006) passed. Windows Chrome and Edge synthetic same-tab identity/list/recheck tests included changed account, changed workspace, and slow rendering. The real Windows user confirmed integrated GPT identity and 9 associated RDC records; local saved records were checked by aggregate count. Installed EgoLite 0.6.6.28 synthetic SDK tests verified the stable flow and rejected a changed identity; actual signed-in EgoLite and physical Mac installation remain unverified.

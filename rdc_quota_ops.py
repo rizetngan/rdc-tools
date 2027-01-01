@@ -3,6 +3,12 @@ import secrets
 import threading
 
 
+def devices_fresh(result):
+    return (isinstance(result.get("device_inventory"), dict)
+            and not result.get("device_inventory_stale")
+            and bool(result.get("device_status_fetched_at")))
+
+
 class QuotaOperation:
     PHASES = {"starting", "browser", "verifying", "devices"}
 
