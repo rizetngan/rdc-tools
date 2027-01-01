@@ -1,52 +1,75 @@
 'use strict';
+// A marked user-initiated, time-limited read. Only the foreground official
+// settings document is inspected; no browser profiles or hidden app state.
 (()=> {
- let host=null,flow=null,nonce=null,identity=null,pendingEmails=null,confirmed=null,debounce=0,dismissedFlow=null,refreshAction=null,observer=null;
- function remove(){host?.remove();host=null;nonce=null;identity=null;pendingEmails=null;confirmed=null;flow=null;refreshAction=null}
- function node(tag,text,css=''){const el=document.createElement(tag);el.textContent=text||'';el.style.cssText=css;return el}
+ let host=null,flow=null,nonce=null,identity=null,pendingEmails=null,observer=null,timer=0,active=false,stopped=false,created=0,closedFlow='',action=null,status=null,identityOnly=null;
+ const accountPage=()=>location.pathname.replace(/\/$/,'')===GPT_ACCOUNT_PATH;
+ const targetUrl=path=>'https://chatgpt.com'+path+'#rdc-tools-import='+flow;
+ const node=(tag,t,css='')=>{const e=document.createElement(tag);e.textContent=t;e.style.cssText=css;return e};
+ function clear(){clearTimeout(timer);observer?.disconnect();observer=null;host?.remove();host=null;nonce=null;identity=null;pendingEmails=null;flow=null;active=false;stopped=false}
+ function later(delay=350){clearTimeout(timer);if(!stopped)timer=setTimeout(()=>run(false),delay)}
+ function halt(message,canRetry=true){stopped=true;active=false;clearTimeout(timer);status.textContent=message;action.disabled=!canRetry;action.style.display=canRetry?'inline-block':'none';identityOnly.style.display=canRetry&&!accountPage()&&identity?'inline-block':'none'}
+ async function run(manual){
+  if(!host||!nonce||active||rdcFlow()!==flow||document.visibilityState!=='visible'||(stopped&&!manual))return;
+  if(manual){stopped=false;created=Date.now()}
+  if(Date.now()-created>15000){halt(accountPage()?'未读取到可见 GPT 登录信息。请确认已登录并打开账户信息，再重试。':'未读取到 RDC 关联。可重试，或仅保存已核对的 GPT 身份。');return}
+  active=true;action.disabled=true;identityOnly.style.display='none';
+  try{
+   if(accountPage()){
+    const raw=captureGptVisibleIdentity();
+    if(!raw.ok){status.textContent='等待账户信息加载…';active=false;later();return}
+    const i={email:raw.email,workspace:raw.workspace,workspace_visible:raw.workspace_visible};
+    if(pendingEmails!==null){
+     if(JSON.stringify(i)!==JSON.stringify(identity)){halt('当前 GPT 登录身份或工作区已变化，未保存关联。请回软件重新读取。',false);return}
+     const result=await chrome.runtime.sendMessage({kind:'submit',flow,nonce,identity:i});
+     if(!result?.ok)throw Error(result?.error||'回传未完成');
+     nonce=null;halt(result.count?'已回传 GPT 身份和 '+result.count+' 个 RDC 关联。请返回工具核对。':'已回传 GPT 身份；RDC 关联尚未读取。',false);return
+    }
+    const stored=await chrome.runtime.sendMessage({kind:'identity',flow,identity:i});
+    if(!stored?.ok)throw Error(stored?.error||'身份读取未完成');
+    location.assign(targetUrl(RDC_PATH));return;
+   }
+   if(!identity){location.assign(targetUrl(GPT_ACCOUNT_PATH));return}
+   if(!rdcDetailVisible()){
+    const link=locateRdcLink();if(link){location.assign(link+'#rdc-tools-import='+flow);return}
+    status.textContent='等待 RDC 详情载入…';active=false;later();return;
+   }
+   const first=captureRdcVisibleAccounts();
+   if(!first.ok){status.textContent='等待可见 RDC 关联列表…';active=false;later();return}
+   await new Promise(resolve=>setTimeout(resolve,250));
+   if(document.visibilityState!=='visible'||rdcFlow()!==flow){active=false;later();return}
+   const second=captureRdcVisibleAccounts();
+   if(!second.ok||JSON.stringify(first.emails)!==JSON.stringify(second.emails)){halt('页面账号列表已变化，未保存。请重新读取。');return}
+   status.textContent='已读取 '+second.emails.length+' 个 RDC 关联，正在复核 GPT 身份…';
+   const stored=await chrome.runtime.sendMessage({kind:'collect',flow,nonce,emails:second.emails,identity});
+   if(!stored?.ok)throw Error(stored?.error||'关联读取失败');
+   location.assign(targetUrl(GPT_ACCOUNT_PATH));
+  }catch(e){halt(String(e.message||e))}
+ }
  function show(){
-  const next=rdcFlow();if(!next){remove();observer?.disconnect();observer=null;return}if(!observer){observer=new MutationObserver(()=>schedule());observer.observe(document.documentElement,{subtree:true,childList:true})}
-  if(host&&flow===next&&host.isConnected){refreshAction?.();return;}
-  remove();flow=next;
+  const next=rdcFlow();if(!next){clear();return}
+  if(next===closedFlow)return;
+  if(host&&flow===next&&host.isConnected)return;
+  clear();flow=next;created=Date.now();
   host=node('div','','position:fixed;top:76px;right:24px;z-index:2147483646;max-width:min(400px,85vw);');host.id='rdc-tools-import-panel';
   const shadow=host.attachShadow({mode:'open'}),box=node('section','','font:14px/1.55 system-ui,sans-serif;background:#fff;color:#182437;border:1px solid #a4b9e3;border-radius:14px;padding:16px;box-shadow:0 10px 35px #0004;');shadow.append(box);
-  const title=node('strong','RDC Tools · 导入账号','font-size:17px;display:block;margin-bottom:8px;');
-  const status=node('p','正在确认本机导入请求…','margin:8px 0;overflow-wrap:anywhere;');
-  const action=node('button','定位 RDC 详情页','border:0;border-radius:8px;background:#315bdb;color:#fff;padding:9px 14px;font:inherit;cursor:pointer;');action.disabled=true;
-  const confirm=node('button','确认并回到 RDC Tools','display:none;border:0;border-radius:8px;background:#15704a;color:white;padding:9px 14px;font:inherit;cursor:pointer;margin-top:8px;');
-  const preview=node('div','','max-height:190px;overflow:auto;white-space:pre-wrap;font:12px/1.5 system-ui;');
-  const close=node('button','关闭提示','display:block;margin:10px 0 0;border:0;color:#345abe;background:none;cursor:pointer;');close.onclick=()=>{host?.remove();host=null;confirmed=null;nonce=null;dismissedFlow=next};
-  box.append(title,status,action,preview,confirm,close);
-  if(dismissedFlow===next){remove();return}
-  document.documentElement.append(host);
+  const title=node('strong','RDC Tools · 读取 GPT 与 RDC','font-size:17px;display:block;margin-bottom:8px');
+  status=node('p','确认本次读取请求…','margin:8px 0;overflow-wrap:anywhere');
+  action=node('button','重新读取','display:none;border:0;border-radius:8px;background:#315bdb;color:#fff;padding:9px 14px;font:inherit;cursor:pointer');
+  identityOnly=node('button','仅保存 GPT 身份','display:none;margin-top:8px;border:1px solid #a4b9e3;border-radius:8px;background:#fff;color:#345abe;padding:9px 14px;font:inherit;cursor:pointer');
+  const close=node('button','停止读取','display:block;margin:10px 0 0;border:0;color:#345abe;background:none;cursor:pointer');
+  close.onclick=()=>{closedFlow=next;clear()}; action.onclick=e=>{if(e.isTrusted)run(true)};
+  identityOnly.onclick=async e=>{if(!e.isTrusted||!nonce||!identity||rdcFlow()!==flow||document.visibilityState!=='visible')return;active=true;identityOnly.disabled=true;try{const r=await chrome.runtime.sendMessage({kind:'identity-only',flow,nonce,identity});if(!r?.ok)throw Error(r?.error||'读取未完成');location.assign(targetUrl(GPT_ACCOUNT_PATH))}catch(err){identityOnly.disabled=false;halt(String(err.message||err))}};
+  box.append(title,status,action,identityOnly,close);document.documentElement.append(host);
   chrome.runtime.sendMessage({kind:'probe',flow:next}).then(r=>{
    if(flow!==next||!host)return;
-   if(!r?.ok){status.textContent='未检测到本机有效导入。请从 RDC Tools 重新打开；若已登录，可在插件设置重试。'+(r?.error?'（'+r.error+'）':'');return}
-   nonce=r.nonce;identity=r.identity||null;pendingEmails=r.emails||null;action.disabled=false;
-   refreshAction=()=>{if(!nonce||confirmed)return;const account=location.pathname.replace(/\/$/,'')===GPT_ACCOUNT_PATH,detail=rdcDetailVisible();const label=account?(pendingEmails?'重新核对 GPT 并回传':'读取当前 GPT 账号'):!identity?'先读取 GPT 登录账号':detail?'读取当前 GPT 的 RDC 账号':'定位 RDC 详情页';if(action.textContent===label&&status.textContent!=='正在确认本机导入请求…'&&status.textContent!=='')return;action.textContent=label;status.textContent=account?(pendingEmails?'已读取 '+pendingEmails.length+' 个 RDC 关联，请重新核对 GPT 身份后回传。':'核对当前 GPT 账户页，点击读取邮箱与可见工作区。'):!identity?'先读取登录身份，再在同一标签页读取 RDC 关联。':detail?'已读取 GPT：'+identity.email+'。请核对当前工作区，再读取下方关联。':'将定位本次登录 GPT 的 RDC 详情。'};refreshAction();
-  }).catch(()=>{status.textContent='浏览器助手无法连接本机程序，请确认已安装完整软件并重试。'});
-  action.onclick=async e=>{
-   if(!e.isTrusted||!nonce||rdcFlow()!==next)return;
-   if(location.pathname.replace(/\/$/,'')===GPT_ACCOUNT_PATH){const r=captureGptVisibleIdentity();if(!r.ok){status.textContent=r.error;return}action.disabled=true;try{const i={email:r.email,workspace:r.workspace,workspace_visible:r.workspace_visible};if(pendingEmails){if(JSON.stringify(i)!==JSON.stringify(identity))throw Error('当前 GPT 登录身份或工作区已变化，请回软件重新读取。');const done=await chrome.runtime.sendMessage({kind:'submit',flow:next,nonce,identity:i});if(!done?.ok)throw Error(done?.error||'回传失败');status.textContent='已回传 '+done.count+' 个 RDC 账号及核对后的 GPT 登录身份。';action.disabled=true;nonce=null;return}const saved=await chrome.runtime.sendMessage({kind:'identity',flow:next,identity:i});if(!saved?.ok)throw Error(saved?.error||'身份读取失败');location.assign('https://chatgpt.com'+RDC_PATH+'#rdc-tools-import='+next);return}catch(err){status.textContent=String(err.message||err);action.disabled=false;return}}
-   if(!identity){location.assign('https://chatgpt.com'+GPT_ACCOUNT_PATH+'#rdc-tools-import='+next);return}
-   if(!rdcDetailVisible()){
-    const target=locateRdcLink();
-    if(target){location.assign(target+'#rdc-tools-import='+next);return}
-    status.textContent='暂未找到唯一可用 RDC 设置链接。请确认已登录、正确工作区且 RDC 已安装；或者从软件重新打开插件列表。';return;
-   }
-   const r=captureRdcVisibleAccounts();
-   if(!r.ok){status.textContent=r.error;return}
-   confirmed=r.emails;preview.textContent=confirmed.join('\n');status.textContent='已识别 '+confirmed.length+' 个邮箱。GPT：'+identity.email+(identity.workspace?' / '+identity.workspace:' · 工作区未显示，请核对当前工作区')+'。确认后回传。';confirm.style.display='block';
-  };
-  confirm.onclick=async e=>{
-   if(!e.isTrusted||!nonce||!confirmed||rdcFlow()!==next)return;
-   const current=captureRdcVisibleAccounts();if(!current.ok||JSON.stringify(current.emails)!==JSON.stringify(confirmed)){status.textContent='页面账号列表已变化，请重新读取。';confirm.style.display='none';confirmed=null;preview.textContent='';return}
-   confirm.disabled=true;
-   try{const r=await chrome.runtime.sendMessage({kind:'collect',flow:next,nonce,emails:confirmed,identity});if(!r?.ok)throw Error(r?.error||'读取失败');location.assign('https://chatgpt.com'+GPT_ACCOUNT_PATH+'#rdc-tools-import='+next);return}
-   catch(err){status.textContent=String(err.message||err);confirm.disabled=false}
-  };
+   if(!r?.ok){halt('本机读取请求无效，请从 RDC Tools 重新打开。',false);return}
+   nonce=r.nonce;identity=r.identity||null;pendingEmails=r.emails===null||r.emails===undefined?null:r.emails;created=Date.now();
+   status.textContent='正在自动读取本次打开页面的可见信息，请保持页面打开。';
+   observer=new MutationObserver(()=>{if(!active&&!stopped)later(150)});observer.observe(document.documentElement,{subtree:true,childList:true});
+   later(150)
+  }).catch(()=>halt('助手未连接本机程序，请重新打开。',false));
  }
- function schedule(){clearTimeout(debounce);debounce=setTimeout(show,200)}
- window.addEventListener('hashchange',schedule);window.addEventListener('popstate',schedule);
- // Only watch explicitly opened marked settings pages. No email scan until the trusted Read action.
- if(rdcFlow())show()
+ window.addEventListener('hashchange',show);window.addEventListener('popstate',show);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&host&&!stopped){created=Date.now();later(100)}});
+ if(rdcFlow())show();
 })();

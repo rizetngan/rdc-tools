@@ -106,7 +106,7 @@ with sync_playwright() as p:
     for control in ('#ovAccount','#ovDevice','#badgeRun','#btnStop','#btnRestart','#setupSteps'):
      assert page.locator(control).is_visible(), f"critical local control hidden: {control}"
     assert not page.locator('#ovDeviceId').is_visible()
-    assert page.locator('.setup-row').count()==5
+    assert page.locator('.setup-row').count()==3
    if view=='Accounts':
     assert page.locator('.account-row').count()==3
     assert page.locator('.quota-block button[data-act=quota-login]').count()==0
@@ -195,9 +195,10 @@ with sync_playwright() as p:
   page.screenshot(path=OUT/f'RDC-RC15-07-Guide-{color}-{w}.png',full_page=True,animations='disabled')
   page.locator('#guideProgress').click()
   assert page.locator('#pageOverview').is_visible() and not page.locator('#guideModal').is_visible()
-  assert page.locator('.setup-row').count()==5
+  assert page.locator('.setup-row').count()==3
   page.locator('#workspaceSelect').select_option('GPT 演示工作区')
-  assert page.locator('.setup-row.done').count()>=3
+  assert page.locator('.setup-row.done').count()>=1
+  assert page.locator('.setup-row').first.get_by_text('读取 GPT 账号与 RDC 关联').is_visible()
   assert not page.locator('.setup-row.done button').count()
   assert page.locator('#setupQuotaDetails').is_visible()
   page.locator('#setupQuotaDetails summary').click()
@@ -223,12 +224,15 @@ with sync_playwright() as p:
    assert '历史关联' in page.locator('#workspaceDetail').inner_text()
    page.locator('#workspaceDetail [data-op=bind-gpt]').click()
    page.locator('#bindBrowser').select_option('chrome')
+   assert not page.locator('#bindOpenGpt').is_visible()
    page.locator('#bindOpenRdc').click()
+   page.locator('#bindOpenGpt').wait_for(state='visible')
    page.locator('#bindOpenGpt').click()
+   page.locator('#bindVerify').wait_for(state='visible')
    assert page.evaluate('window.bindingPages')==[['rdc','chrome'],['gpt','chrome']]
    page.locator('#bindVerify').click()
    assert page.locator('#importModal').is_visible()
-   assert page.locator('#importLabel').input_value()=='GPT 演示工作区'
+   assert page.evaluate('importRequestedLabel')=='GPT 演示工作区'
    page.locator('#nativeBrowser').wait_for(state='visible')
    assert page.locator('#nativeBrowser').input_value()=='chrome'
    page.locator('#closeImport').click()
@@ -297,14 +301,14 @@ with sync_playwright() as p:
    page.locator('#importPreview').wait_for(state='visible')
    assert not page.locator('#importReadStage').is_visible()
    assert page.locator('#importReadAgain').is_visible()
-   assert page.locator('#importGptEmail').input_value()=='gpt-new@example.test'
-   assert page.locator('#importGptEmail').get_attribute('readonly') is not None
-   assert page.locator('#importGptWorkspace').input_value()=='GPT 个人工作区（演示）'
-   assert not page.locator('#manualImport').is_visible() and not page.locator('#importRaw').is_visible()
+   assert page.locator('#importGptEmail').inner_text()=='gpt-new@example.test'
+   assert page.locator('#importIdentityFields input').count()==0
+   assert page.locator('#importGptWorkspace').inner_text()=='GPT 个人工作区（演示）'
+   assert page.locator('#manualImport,#importRaw,#gptModal').count()==0
    assert '2 个 RDC 账号' in page.locator('#bridgeStatus').inner_text()
    assert page.evaluate('window.nativeBrowser')=='chrome'
    assert page.evaluate('window.nativeTarget')=='identity'
-   assert page.locator('#importText').input_value().find('import-demo@example.com')>=0
+   assert 'import-demo@example.com' in page.locator('#importRows').inner_text()
    assert page.evaluate('Object.keys(window.records).length')==0
    page.locator('#importPreview').wait_for(state='visible')
    assert '1 个已登记' in page.locator('#importSummary').inner_text()
@@ -312,9 +316,9 @@ with sync_playwright() as p:
    assert page.locator('#saveImport').is_disabled()
    page.locator('#importConfirm').check()
    assert page.locator('#saveImport').is_enabled()
-   assert not page.locator('#importRaw').evaluate('(e)=>e.open')
+   assert page.locator('#importRaw').count()==0
    page.screenshot(path=OUT/'RDC-RC15-15-GPT-import-return-light.png',animations='disabled')
-   assert not page.locator('#importText').is_visible()
+   assert page.locator('#importText').count()==0
    assert page.locator('#saveImport').bounding_box()['y']+page.locator('#saveImport').bounding_box()['height']<=h
    page.screenshot(path=OUT/'RDC-RC15-10-GPT-import-light.png',animations='disabled')
    page.locator('#saveImport').click()

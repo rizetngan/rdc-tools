@@ -18,3 +18,13 @@ class GPTIdentityTests(unittest.TestCase):
                 reopened.validate("second alias","gpt@example.test","personal",True)
             self.assertEqual(original.read_text(),"legacy association")
             self.assertEqual(identity_label("gpt@example.test"),"gpt@example.test")
+
+    def test_account_read_before_rdc_available(self):
+        with tempfile.TemporaryDirectory() as root:
+            store=GPTIdentityStore(Path(root)/"identities.json")
+            store.confirm("gpt-a","gpt-a@example.test","Personal",True,"browser_visible",True)
+            rows=store.enrich([])
+            self.assertEqual(rows[0]["label"],"gpt-a")
+            self.assertTrue(rows[0]["association_unread"])
+            self.assertEqual(rows[0]["latest"],[])
+            self.assertEqual(rows[0]["identity"]["source"],"browser_visible")

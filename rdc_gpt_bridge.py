@@ -129,12 +129,16 @@ class BridgeSession:
                 data = _read(result)
                 if data.get("nonce") != self.nonce:
                     raise ValueError("mismatched callback")
-                emails = validated_emails(data.get("emails"))
                 identity = validated_identity(data["identity"]) if "identity" in data else None
+                identity_only=data.get("identity_only") is True
+                if identity_only:
+                    if identity is None or data.get("emails") != []: raise ValueError("invalid identity-only response")
+                    emails=[]
+                else: emails = validated_emails(data.get("emails"))
             except (OSError,ValueError):
                 return {"ok":True,"pending":True}
             self.cancel()
-            return {"ok":True,"pending":False,"text":HEADER+"\n"+"\n".join(emails),"count":len(emails),"identity":identity}
+            return {"ok":True,"pending":False,"text":HEADER+"\n"+"\n".join(emails),"count":len(emails),"identity":identity,"identity_only":identity_only}
 
     def cancel(self, request_id=None):
         with self.lock:
@@ -179,11 +183,15 @@ def receive(message, origin, root=None):
         except OSError:
             return {"ok":False,"error":"无法确认浏览器助手。"}
         return {"ok":True,"nonce":data["nonce"]}
-    if set(message) not in ({"kind","nonce","emails"},{"kind","nonce","emails","identity"}) or message.get("kind")!="submit" or not isinstance(message.get("nonce"),str) or not secrets.compare_digest(message["nonce"],data["nonce"]):
+    if set(message) not in ({"kind","nonce","emails"},{"kind","nonce","emails","identity"},{"kind","nonce","emails","identity","identity_only"}) or message.get("kind")!="submit" or not isinstance(message.get("nonce"),str) or not secrets.compare_digest(message["nonce"],data["nonce"]):
         return {"ok":False,"error":"连接请求不匹配，请重新打开。"}
     try:
-        emails = validated_emails(message["emails"])
         identity = validated_identity(message["identity"]) if "identity" in message else None
+        identity_only=message.get("identity_only") is True
+        if identity_only:
+            if identity is None or message.get("emails") != []: raise ValueError("invalid identity-only response")
+            emails=[]
+        else: emails = validated_emails(message["emails"])
     except ValueError:
         return {"ok":False,"error":"仅接受已连接 RDC 邮箱列表。"}
     nonce=data["nonce"]
@@ -198,7 +206,7 @@ def receive(message, origin, root=None):
         fresh=_session(root)
         if fresh["nonce"]!=nonce:
             raise ValueError("expired or superseded")
-        _write_atomic(result,{"nonce":nonce,"emails":emails,**({"identity":identity} if identity else {})})
+        _write_atomic(result,{"nonce":nonce,"emails":emails,**({"identity":identity} if identity else {}),**({"identity_only":True} if identity_only else {})})
     except (OSError,ValueError):
         claim.unlink(missing_ok=True)
         return {"ok":False,"error":"回传失败，请重新打开连接。"}

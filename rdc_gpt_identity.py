@@ -55,6 +55,12 @@ class GPTIdentityStore:
 
     def enrich(self, rows):
         out=[]
+        rows=list(rows)
+        known={row["label"] for row in rows}
+        with self.lock:
+            for label,value in self.records.items():
+                if label not in known and value.get("source")=="browser_visible":
+                    rows.append({"label":label,"checked_at":"","latest":[],"historical":[],"association_unread":True})
         for row in rows:
             label=row["label"];identity=self.snapshot(label)
             display=identity.get("email","")

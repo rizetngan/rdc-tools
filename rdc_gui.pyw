@@ -346,7 +346,7 @@ class Api:
             if result.get("ok") and result.get("pending") is False:
                 self._app.last_visible_import = None
                 if result.get("identity"):
-                    self._app.last_visible_import = {"identity":dict(result["identity"]),"text":result["text"],"expires":time.monotonic()+600}
+                    self._app.last_visible_import = {"identity":dict(result["identity"]),"text":result["text"],"identity_only":result.get("identity_only") is True,"expires":time.monotonic()+600}
                 if not self._app._quitting: bring_back(self._app.window)
             return result
         except (OSError, ValueError):
@@ -390,6 +390,15 @@ class Api:
                 scopes=[w for w in self._app.inventory_snapshot()["workspaces"] if w.get("identity",{}).get("email")==identity["email"]]
                 if any(w.get("identity",{}).get("workspace") for w in scopes):
                     raise ValueError("该 GPT 有工作区记录，但浏览器本次未显示工作区。请重新读取，避免关联到其他工作区。")
+            if receipt.get("identity_only"):
+                label=label.strip() or identity_label(identity["email"],identity["workspace"])
+                old=self._app.gpt_identities.snapshot(label)
+                if old and (old["email"]!=identity["email"] or old["workspace"].casefold()!=identity["workspace"].casefold()):
+                    raise ValueError("该记录属于其他 GPT 身份，请重新读取。")
+                self._app.gpt_identities.confirm(label,identity["email"],identity["workspace"],True,"browser_visible",identity["workspace_visible"])
+                self._app.archive.reinstate([record_id("workspace",label)])
+                self._app.last_visible_import=None
+                return {"ok":True,"label":label,"count":0,"identity_only":True}
             result=self.import_gpt_connections(text,label,True,identity["email"],identity["workspace"],"browser_visible",identity["workspace_visible"])
             if result.get("ok"):
                 self._app.last_visible_import=None
