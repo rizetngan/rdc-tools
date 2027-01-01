@@ -268,6 +268,7 @@ class LoopbackCallback:
         self.result = queue.Queue(maxsize=1)
         self.state = None
         self._opened = False
+        self._received = False
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -278,20 +279,25 @@ class LoopbackCallback:
                 if parsed.path != CALLBACK_PATH or not outer.state or not secrets.compare_digest(state, outer.state):
                     self.send_error(400, 'Invalid callback')
                     return
+                if outer._received:
+                    self.send_error(409, 'Callback already received')
+                    return
                 if values.get('error') or not values.get('code'):
                     result = ReauthorizationNeeded('授权未完成。')
-                    message = 'Authorization was not completed.'
+                    message = '授权未完成。请返回 RDC Tools 重试。\nAuthorization was not completed.'
                 else:
                     result = (values['code'][0], state)
-                    message = 'Browser authorization received. Return to RDC Tools for verification.'
+                    message = '浏览器授权已返回，请回到 RDC Tools 等待账号核对；此页面不代表授权已完成。\nBrowser authorization received. Return to RDC Tools for verification.'
                 try:
                     outer.result.put_nowait(result)
                 except queue.Full:
                     self.send_error(409, 'Callback already received')
                     return
+                outer._received = True
                 self.send_response(200)
                 self.send_header('Content-Type', 'text/plain; charset=utf-8')
                 self.send_header('Cache-Control', 'no-store')
+                self.send_header('Referrer-Policy', 'no-referrer')
                 self.end_headers()
                 self.wfile.write(message.encode('utf-8'))
 
@@ -307,12 +313,12 @@ class LoopbackCallback:
         parsed = urlsplit(url)
         if parsed.scheme != 'https' or parsed.netloc != 'mcp.desktopcommander.app' or parsed.path != '/authorize':
             raise QuotaError('官方授权地址异常，已停止。')
+        if self._opened:
+            raise ReauthorizationNeeded('本次已打开浏览器授权，请手动重新授权。')
         vals = parse_qs(parsed.query)
         self.state = vals.get('state', [''])[0]
         if not self.state or vals.get('redirect_uri', [''])[0] != self.uri:
             raise QuotaError('官方授权回调参数异常，已停止。')
-        if self._opened:
-            raise ReauthorizationNeeded('本次已打开浏览器授权，请手动重新授权。')
         self._opened = True
         if self.browser == "default":
             opened = webbrowser.open(url)

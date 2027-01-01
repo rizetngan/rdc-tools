@@ -23,13 +23,14 @@ class QuotaOperation:
                     self._state.get("running") and phase in self.PHASES):
                 self._state["phase"] = phase
 
-    def finish(self, operation_id, ok, email="", error=""):
+    def finish(self, operation_id, ok, email="", error="", devices_fresh=None):
         with self._lock:
             if self._state.get("operation_id") != operation_id:
                 return
             self._state.update(running=False, phase="done" if ok else "failed",
                                email=email or self._state.get("email", ""),
-                               ok=bool(ok), error=str(error or "")[:500])
+                               ok=bool(ok), error=str(error or "")[:500],
+                               devices_fresh=devices_fresh)
 
     def status(self, operation_id):
         with self._lock:
@@ -48,13 +49,14 @@ class BatchRefreshOperation:
         with self._lock:
             operation_id = secrets.token_hex(16)
             self._state = dict(operation_id=operation_id, total=total,
-                               done=0, ok=0, skipped=0, failed=0, finished=False)
+                               done=0, ok=0, skipped=0, failed=0, device_pending=0, finished=False)
             return operation_id
 
     def update(self, operation_id, progress):
         with self._lock:
             if operation_id == self._state.get("operation_id"):
                 self._state.update({k: progress[k] for k in ("total", "done", "ok", "skipped", "failed", "finished")})
+                self._state["device_pending"] = int(progress.get("device_pending", 0))
 
     def status(self, operation_id):
         with self._lock:

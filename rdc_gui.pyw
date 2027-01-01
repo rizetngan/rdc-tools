@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 
 from rdc_update import UpdateChecker
 from rdc_update_install import AppUpdater
-from rdc_batch_auth import BatchQuotaAuthorization
+from rdc_batch_auth import BatchQuotaAuthorization, devices_fresh
 from rdc_quota_ops import QuotaOperation, BatchRefreshOperation
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
@@ -544,15 +544,18 @@ class Api:
         operation_id = self._app.quota_operation.begin("new")
         def work():
             result = {"ok": False, "error": "授权未完成"}
+            device_synced = False
             try:
                 result = self._core.quota.authorize_new(browser, progress=lambda phase: self._app.quota_operation.phase(operation_id, phase))
                 if result.get("ok"):
                     result = self.register_account(result["email"])
+                    if result.get("ok"):
+                        device_synced = devices_fresh(self._core.quota.snapshot(result["email"]))
             except Exception:
                 result = {"ok": False, "error": "账号读取失败，请重新授权"}
             finally:
                 result = result if isinstance(result, dict) else {}
-                self._app.quota_operation.finish(operation_id, result.get("ok"), result.get("email", ""), result.get("error", ""))
+                self._app.quota_operation.finish(operation_id, result.get("ok"), result.get("email", ""), result.get("error", ""), device_synced)
                 self._app._quota_thread_lock.release()
                 self._app._notify_js("window.__rdcOnNewAccount && window.__rdcOnNewAccount(" +
                                      json.dumps(result, ensure_ascii=True) + ")")
@@ -774,7 +777,7 @@ class RDCApp:
                 fresh = bool(result.get("official_ok") and not result.get("stale")
                              and not result.get("busy") and str(result.get("account_email") or result.get("account") or "").casefold() == email.casefold())
                 if operation_id:
-                    self.quota_operation.finish(operation_id, fresh, email, result.get("reason") or ("" if fresh else "未核实目标账号的新额度。"))
+                    self.quota_operation.finish(operation_id, fresh, email, result.get("reason") or ("" if fresh else "未核实目标账号的新额度。"), devices_fresh(result))
                 self._quota_thread_lock.release()
                 self._notify_js("window.__rdcOnQuotaUpdate && window.__rdcOnQuotaUpdate(" +
                                 json.dumps(email, ensure_ascii=True) + "," + json.dumps(fresh) + ")")
@@ -808,7 +811,7 @@ class RDCApp:
             return {"ok": False, "error": "没有已登记账号。"}
         operation_id = self.batch_refresh_operation.begin(len(targets))
         def work():
-            progress = {"total": len(targets), "done": 0, "ok": 0, "skipped": 0, "failed": 0, "finished": False}
+            progress = {"total": len(targets), "done": 0, "ok": 0, "skipped": 0, "failed": 0, "device_pending": 0, "finished": False}
             def notify():
                 self.batch_refresh_operation.update(operation_id, progress)
                 self._notify_js("window.__rdcOnQuotaBatchUpdate && window.__rdcOnQuotaBatchUpdate(" +
@@ -817,21 +820,23 @@ class RDCApp:
                 for email in targets:
                     if self._quitting:
                         break
-                    snapshot = self.core.quota.snapshot(email)
-                    if snapshot.get("auth_required"):
-                        progress["skipped"] += 1
-                    else:
-                        try:
+                    try:
+                        snapshot = self.core.quota.snapshot(email)
+                        if snapshot.get("auth_required"):
+                            progress["skipped"] += 1
+                        else:
                             result = self.core.quota.refresh(email, interactive=False)
                             if (result.get("official_ok") and not result.get("stale") and not result.get("busy")
                                     and str(result.get("account_email") or result.get("account") or "").casefold() == email.casefold()):
                                 progress["ok"] += 1
+                                if not devices_fresh(result):
+                                    progress["device_pending"] += 1
                             elif result.get("auth_required"):
                                 progress["skipped"] += 1
                             else:
                                 progress["failed"] += 1
-                        except Exception:
-                            progress["failed"] += 1
+                    except Exception:
+                        progress["failed"] += 1
                     progress["done"] += 1
                     notify()
             finally:

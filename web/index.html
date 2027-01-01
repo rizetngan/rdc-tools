@@ -769,7 +769,7 @@ async function completeQuotaReadback(state){
  try{await refreshAll()}catch(e){}finally{renderControls()}
  if(state.ok){
   if(state.kind==='new'){showPage('Accounts');$('accountSearch').value='';$('accountRdc').value='';$('accountFilter').value='all';buildRows()}
-  message(state.kind==='new'?'已授权读取 '+state.email+' 的额度与设备':'额度与设备信息已更新。','success')
+  const partial=state.devices_fresh===false;message(state.kind==='new'?'已授权读取 '+state.email+' 的额度'+(partial?'，设备待刷新':'与设备'):(partial?'额度已更新，设备待刷新。':'额度与设备信息已更新。'),partial?'warn':'success')
  }else message(state.error||'未核实官方授权，请稍后重试。','error')
 }
 async function pollQuotaReadback(id,login){
@@ -971,7 +971,7 @@ async function saveImport(){
 }
 let quotaRefreshBatchTracking=false,quotaRefreshBatchId='',quotaRefreshBatchTimer=null;
 async function renderQuotaBatchProgress(progress){
- quotaBatchPending=!progress.finished;txt('batchStatus',progress.finished?'刷新完成：'+progress.ok+' 已查询成功 · '+progress.skipped+' 需授权查询 · '+progress.failed+' 查询失败':progress.done+'/'+progress.total+' 刷新中');txt('deviceBatchStatus',$('batchStatus').textContent);renderControls();
+ quotaBatchPending=!progress.finished;txt('batchStatus',progress.finished?'刷新完成：'+progress.ok+' 额度已同步'+(progress.device_pending?'（'+progress.device_pending+' 设备待刷新）':'')+' · '+progress.skipped+' 需授权查询 · '+progress.failed+' 查询失败':progress.done+'/'+progress.total+' 刷新中');txt('deviceBatchStatus',$('batchStatus').textContent);renderControls();
  if(progress.finished){try{await refreshOverview();await refreshRelations()}catch(e){}finally{renderControls()}}
 }
 async function pollQuotaRefreshBatch(id){

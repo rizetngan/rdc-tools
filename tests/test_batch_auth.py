@@ -6,6 +6,7 @@ import unittest
 from types import SimpleNamespace
 from urllib.parse import urlencode
 from urllib.request import urlopen
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 from rdc_batch_auth import BatchQuotaAuthorization, batch_emails
@@ -158,6 +159,12 @@ class ReadbackTests(unittest.TestCase):
                 self.assertIn(b"received",r.read())
             self.assertEqual(asyncio.run(callback.wait()),("synthetic-code",state))
             self.assertEqual(phases,["browser","verifying"])
+            with self.assertRaises(HTTPError) as replay:
+                urlopen(callback.uri+"?"+urlencode({"state":state,"code":"synthetic-replay"}))
+            self.assertEqual(replay.exception.code,409)
+            with self.assertRaises(ReauthorizationNeeded):
+                asyncio.run(callback.open("https://mcp.desktopcommander.app/authorize?"+urlencode({"state":"second","redirect_uri":callback.uri})))
+            self.assertEqual(callback.state,state)
         finally:
             callback.close()
 

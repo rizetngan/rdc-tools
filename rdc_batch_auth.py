@@ -31,6 +31,12 @@ def fresh_for(result, email):
             and str(result.get("account_email") or result.get("account") or "").casefold() == email)
 
 
+def devices_fresh(result):
+    return (isinstance(result.get("device_inventory"), dict)
+            and not result.get("device_inventory_stale")
+            and bool(result.get("device_status_fetched_at")))
+
+
 class BatchQuotaAuthorization:
     """One worker; serialized using the same lock as existing quota operations.
 
@@ -119,8 +125,7 @@ class BatchQuotaAuthorization:
                     if not saved.get("ok"):
                         self._row(i, "failed", "授权已核实，但未能登记账号，请重试。")
                         break
-                    if ("device_inventory" in result and not result.get("device_inventory_stale")
-                            and result.get("device_status_fetched_at")):
+                    if devices_fresh(result):
                         self._row(i, "done", "已同步额度与设备。")
                     else:
                         self._row(i, "partial", "额度已同步，设备待刷新。")
