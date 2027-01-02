@@ -129,6 +129,52 @@ class CoreTests(unittest.TestCase):
         self.core.clear_suppress(); self.core.stop()
         self.assertTrue(self.core.is_suppressed())
         self.assertFalse(json.loads(self.core.config_path.read_text())["desired_running"])
+    def test_watchdog_never_restarts_live_or_explicitly_stopped(self):
+        self.core.config.update(desired_running=True,autostart_agent=True)
+        self.core._watchdog_tick({"running":True, "state":"offline"})
+        self.assertFalse(self.runtime.starts)
+        self.runtime.running=False
+        self.core.config["autostart_agent"]=False
+        self.core._watchdog_tick({"running":False, "state":"offline"})
+        self.assertFalse(self.runtime.starts)
+        self.core.config["autostart_agent"]=True
+        self.core.config["desired_running"]=False
+        self.core._watchdog_tick({"running":False, "state":"offline"})
+        self.assertFalse(self.runtime.starts)
+        self.core.config["desired_running"]=True
+        self.core._watchdog_tick({"running":False, "state":"offline"})
+        self.assertEqual(len(self.runtime.starts),1)
+        self.runtime.running=False
+        self.core._watchdog_tick({"running":False, "state":"offline"})
+        self.assertEqual(len(self.runtime.starts),1)
+    def test_windows_gate_requires_all_signals_and_manual_start_is_independent(self):
+        self.runtime.running=False
+        self.core.config.update(autostart_agent=True,desired_running=True,startup_wait_network=True)
+        gate=self.core._network_gate
+        gate.local_ready=lambda:(False,"tun")
+        with patch.object(rdc_core,"is_windows",return_value=True), patch.object(self.core,"_network_gate_probe",return_value=200) as remote:
+            self.core._watchdog_tick({"running":False,"state":"offline"})
+            self.assertFalse(self.runtime.starts)
+            self.assertEqual(self.core.runtime_status()["state"],"waiting_network")
+            remote.assert_not_called()
+            gate.local_ready=lambda:(True,"")
+            gate.next_check=0
+            remote.return_value=503
+            self.core._watchdog_tick({"running":False,"state":"waiting_network"})
+            self.assertFalse(self.runtime.starts)
+            gate.next_check=0
+            remote.return_value=200
+            self.core._watchdog_tick({"running":False,"state":"waiting_network"})
+            self.assertEqual(len(self.runtime.starts),1)
+            self.runtime.running=False
+            gate.local_ready=lambda:(False,"tun")
+            self.assertTrue(self.core.start()["ok"])
+            self.assertEqual(len(self.runtime.starts),2)
+    def test_restart_rejected_while_starting(self):
+        self.runtime.fail_device=self.old
+        self.runtime.running=True
+        self.assertFalse(self.core.restart()["ok"])
+        self.assertEqual(self.runtime.stop_count,0)
     def test_proxy_passed(self):
         self.core.config["proxy"]="http://localhost:9999"
         self.core.start();self.assertEqual(self.runtime.starts[-1][0],"http://localhost:9999")

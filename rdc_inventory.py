@@ -94,7 +94,16 @@ def build_inventory(accounts, local_devices, runtime, groups=None):
     if r:
         r["is_current_local"]=True
         r["name"]=_clean(runtime.get("device_name"),100) or r["name"]
-        # External process presence alone is not proof of official online.
+        # Only the exact current route receives the unified local live status.
+        # Other devices (including same-name records) keep official snapshots.
+        state = runtime.get("state")
+        if runtime.get("managed") is True or (runtime.get("running") is False and not runtime.get("external")):
+            if state in ("online", "offline"):
+                r.update(status=state, status_pending=False)
+            elif state in ("starting", "connecting", "reconnecting"):
+                r.update(status="unknown", status_pending=True)
+            elif state in ("stopped", "paused"):
+                r.update(status="offline", status_pending=False)
     for r in routes.values():
         q=accounts_by.get(r["email"],{}).get("quota") or {}
         pct=q.get("remaining_percent",q.get("remaining_pct"))

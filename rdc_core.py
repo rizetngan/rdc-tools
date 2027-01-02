@@ -21,7 +21,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from rdc_runtime import ManagedRuntime
+from rdc_runtime import ManagedRuntime, DEFAULT_AGENT_VERSION
+from rdc_runtime_status import ConnectionState, official_device_state
+from rdc_startup import StartupNetworkGate
 from rdc_quota import QuotaManager
 from rdc_connections import normalize_email
 from datetime import datetime, timezone
@@ -154,9 +156,12 @@ class RDCore:
             self.config = {}
         self.config.setdefault("proxy", "")
         self.config.setdefault("desired_running", False)
-        self.config.setdefault("agent_version", "latest")
+        self.config.setdefault("agent_version", DEFAULT_AGENT_VERSION)
+        if self.config["agent_version"] == "latest":
+            self.config["agent_version"] = DEFAULT_AGENT_VERSION
         self.config.setdefault("autostart_agent", False)
         self.config.setdefault("startup_minimized", True)
+        self.config.setdefault("startup_wait_network", False)
         self.config.setdefault("theme", "system")
         self.config.setdefault("quota_warning_threshold", 20)
         self.config.setdefault("data_dir", str(self.data_dir))
@@ -187,6 +192,13 @@ class RDCore:
         self._operation_lock = threading.RLock()
         self.runtime = ManagedRuntime(self.data_dir)
         self._next_watchdog = 0.0
+        self._watchdog_failures = 0
+        self._network_gate = StartupNetworkGate()
+        self._healthy_since = None
+        self._connection_state = ConnectionState()
+        self._status_model_lock = threading.RLock()
+        self._status_refresh_target = None
+        self._status_refresh_after = 0.0
 
         if not self.config.get("import_legacy_done"):
             self.import_legacy()
@@ -272,20 +284,85 @@ class RDCore:
         while True:
             try:
                 self._status_cache = self.runtime_status_live()
-                self._online_ids = {self._status_cache["device_id"]} if self._status_cache.get("official_state") == "online" else set()
-                if time.monotonic() - last_proxy > 25:
+                self._online_ids = {self._status_cache["device_id"]} if self._status_cache.get("state") == "online" else set()
+                gated = self.network_gate_enabled() and self.config.get("desired_running") and not self._status_cache["running"]
+                # No redundant periodic HTTP probe while the gate is waiting.
+                if not gated and time.monotonic() - last_proxy > 25:
                     last_proxy = time.monotonic()
                     self._proxy_ok = self.proxy_ok_live()
-                if self.current_credential() and self.config.get("desired_running") and self.config.get("autostart_agent") and not self._status_cache["running"] and time.monotonic() >= self._next_watchdog:
-                    if self._operation_lock.acquire(blocking=False):
-                        try:
-                            self._next_watchdog = time.monotonic() + 60
-                            self.runtime.start(self.config.get("proxy", ""), self.config.get("agent_version", "latest"))
-                        finally:
-                            self._operation_lock.release()
-            except Exception:
-                pass
+                self._watchdog_tick(self._status_cache)
+            except Exception as exc:
+                # Avoid emitting credential-bearing exception messages.
+                self._record_runtime_event("status check failed: " + type(exc).__name__)
             time.sleep(6)
+
+    def _record_runtime_event(self, event):
+        try:
+            path = self.data_dir / "runtime-events.log"
+            if path.exists() and path.stat().st_size > 512 * 1024:
+                os.replace(path, path.with_suffix(".log.1"))
+            with path.open("a", encoding="utf-8") as f:
+                f.write(now_iso() + " " + event + "\n")
+        except OSError:
+            pass
+
+    def network_gate_enabled(self):
+        return (is_windows() and self.config.get("autostart_agent") is True and
+                self.config.get("startup_wait_network") is True)
+
+    def _network_gate_probe(self):
+        code, _ = self.http_json(f"{MCP_ORIGIN}/api/mcp-info", timeout=6, use_proxy=True)
+        self._proxy_ok = code == 200
+        return code
+
+    def _watchdog_tick(self, status):
+        now = time.monotonic()
+        if not self.network_gate_enabled() or not self.config.get("desired_running") or status.get("running"):
+            self._network_gate.reset()
+        if status.get("state") == "online":
+            if self._healthy_since is None: self._healthy_since = now
+            if now - self._healthy_since >= 60: self._watchdog_failures = 0
+            return
+        self._healthy_since = None
+        # Upstream 0.3.9 already repairs the channel and local executor.
+        # Never restart a live process because quota/status lookup says offline.
+        if not (self.current_credential() and self.config.get("desired_running") and
+                self.config.get("autostart_agent") and not status.get("running") and
+                now >= self._next_watchdog):
+            return
+        if not self._operation_lock.acquire(blocking=False): return
+        try:
+            if self.runtime.owned() or self.runtime.external(): return
+            if self.network_gate_enabled() and not self._network_gate.allow(now, self._network_gate_probe):
+                self._proxy_ok = False
+                self._status_cache = dict(self._status_cache, state="waiting_network", proxy_ok=False,
+                                          detail="等待网络就绪，满足条件后会自动连接。")
+                return
+            delay = min(900, 30 * 2 ** min(self._watchdog_failures, 5))
+            self._next_watchdog = now + delay
+            self._watchdog_failures += 1
+            outcome = self.runtime.start(self.config.get("proxy", ""), self.config.get("agent_version", DEFAULT_AGENT_VERSION))
+            self._record_runtime_event("watchdog restart " + ("started" if outcome.get("ok") else "failed"))
+        finally:
+            self._operation_lock.release()
+
+    def connection_refresh_due(self):
+        """Request one coalesced noninteractive verification using the existing
+        quota worker only for the active device; ordinary refresh cadence stays.
+        """
+        rt = self.runtime_status()
+        if not rt.get("running") or not rt.get("ready") or not rt.get("email"):
+            return None
+        target = (rt["email"], rt.get("device_id"), rt.get("ready_at"))
+        now = time.monotonic()
+        if target != self._status_refresh_target:
+            self._status_refresh_target = target
+            self._status_refresh_after = 0.0
+        if now < self._status_refresh_after: return None
+        if not rt.get("official_state") or rt.get("official_state") == "offline":
+            self._status_refresh_after = now + 45
+            return rt["email"]
+        return None
 
     # ------------------------------------------------------------ 凭据与导入
 
@@ -553,7 +630,7 @@ class RDCore:
 
     def _compute_online_ids(self) -> set[str]:
         status = self.runtime_status_live()
-        return {status["device_id"]} if status.get("official_state") == "online" else set()
+        return {status["device_id"]} if status.get("state") == "online" else set()
 
     def _online_device_ids(self) -> set[str]:
         return set(self._online_ids)
@@ -563,19 +640,38 @@ class RDCore:
         external = self.runtime.external()
         cred = self.current_credential() or {}
         did = cred.get("deviceId", "")
-        ready = bool(own and self.runtime.ready(did))
         email = self.current_email()
+        if hasattr(self.runtime, "health"):
+            health = self.runtime.health(did)
+        else:
+            ready = bool(own and self.runtime.ready(did))
+            health = {"phase": "ready" if ready else "starting", "ready": ready}
+        ready = bool(own and health.get("ready"))
         official = self.quota.snapshot(email) if email else {}
-        official_state = None if official.get("stale") else (official.get("device_status") or {}).get(did)
-        state = "external" if external else "online" if ready and official_state == "online" else "ready" if ready else "connecting" if own else "paused" if self.is_suppressed() else "stopped"
+        official_state, official_stamp = official_device_state(official, email, did)
+        generation = (getattr(own, "pid", None), did, email, health.get("ready_at"))
+        with self._status_model_lock:
+            state = self._connection_state.resolve(generation, own, external, health, official_state,
+                                                   official_stamp, not self.is_suppressed())
+        if (not own and not external and self.network_gate_enabled() and not self.is_suppressed()
+                and self._network_gate.waiting):
+            state = "waiting_network"
         return {
             "running": bool(own or external), "managed": bool(own), "external": bool(external),
             "state": state, "pids": ([own.pid] if own else []) + [p.pid for p in external],
             "ready": ready, "device_id": did, "email": email, "official_state": official_state,
+            "official_fetched_at": official_stamp, "ready_at": health.get("ready_at", ""),
+            "phase": health.get("phase"), "exit_code": health.get("exit_code"),
             "proxy_ok": self._proxy_ok, "proxy": self.config.get("proxy", ""),
             "platform": platform.system(), "data_dir": str(self.data_dir),
-            "last_seen": now_iso() if ready else "",
-            "detail": "外部客户端不由本工具控制" if external else "官方设备状态已核实（按额度更新时间）" if official_state == "online" else "本次启动日志确认设备就绪，尚未确认官方在线状态" if ready else "",
+            "updated_at": now_iso(),
+            "last_seen": health.get("ready_at", "") or official_stamp,
+            "detail": "等待网络就绪，满足条件后会自动连接。" if state == "waiting_network" else
+                      "此连接由其他 RDC 程序管理。" if external and not own else
+                      "正在准备远控组件，首次安装可能需要几分钟。" if health.get("phase") == "preparing" else
+                      "连接已就绪，正在核对设备状态。" if state == "online" and official_state != "online" else
+                      "远控连接正在恢复。" if state == "reconnecting" else
+                      "远控连接已断开。" if state == "offline" else "",
         }
 
     def runtime_status(self) -> dict:
@@ -614,6 +710,7 @@ class RDCore:
     # ------------------------------------------------------------ 启停与抑制锁
 
     def set_suppress(self, seconds: int = 180) -> None:
+        self._network_gate.reset()
         self.config["desired_running"] = False
         self.save_config()
 
@@ -628,16 +725,22 @@ class RDCore:
     def stop(self) -> dict:
         with self._operation_lock:
             self.set_suppress()
-            return self.runtime.stop()
+            result = self.runtime.stop()
+            self._status_cache = self.runtime_status_live()
+            self._record_runtime_event("manual stop " + ("finished" if result.get("ok") else "failed"))
+            return result
 
     @_serialized
     def start(self) -> dict:
         with self._operation_lock:
             if not self.current_credential():
                 return {"ok": False, "error": "请先授权设备并切换生效"}
-            result = self.runtime.start(self.config.get("proxy", ""), self.config.get("agent_version", "latest"))
+            result = self.runtime.start(self.config.get("proxy", ""), self.config.get("agent_version", DEFAULT_AGENT_VERSION))
             if result.get("ok"):
+                self._network_gate.reset()
                 self.clear_suppress()
+                self._status_cache = self.runtime_status_live()
+                self._record_runtime_event("manual start " + ("already running" if result.get("already_running") else "started"))
             return result
 
     @_serialized
@@ -645,6 +748,9 @@ class RDCore:
         with self._operation_lock:
             if self.runtime.external():
                 return {"ok": False, "error": "外部官方客户端运行中，请勿重启。"}
+            current = self.runtime_status_live()
+            if current.get("running") and current.get("state") == "starting":
+                return {"ok": False, "error": "远控正在启动，请等待连接完成或先停止。"}
             stopped = self.stop()
             return self.start() if stopped.get("ok") else stopped
 
@@ -681,7 +787,7 @@ class RDCore:
                 self._clear_mqtt_identity()
                 atomic_write_json(DEVICE_JSON, cred)
                 result = self.start()
-                if result.get("ok") and self.wait_ready(45, device_id).get("ok"):
+                if result.get("ok") and self.wait_ready(360 if result.get("cold") else 90, device_id).get("ok"):
                     return {"ok": True, "device_id": device_id}
                 raise RuntimeError(result.get("error") or "新设备未确认在线")
             except Exception as exc:
@@ -696,8 +802,8 @@ class RDCore:
                     self.config["desired_running"] = desired
                     self.save_config()
                     if was_running and old:
-                        outcome = self.runtime.start(self.config.get("proxy", ""), self.config.get("agent_version", "latest"))
-                        rolled_back = bool(outcome.get("ok") and self.wait_ready(45, old.get("deviceId")).get("ok"))
+                        outcome = self.runtime.start(self.config.get("proxy", ""), self.config.get("agent_version", DEFAULT_AGENT_VERSION))
+                        rolled_back = bool(outcome.get("ok") and self.wait_ready(360 if outcome.get("cold") else 90, old.get("deviceId")).get("ok"))
                     else:
                         rolled_back = True
                 except Exception:

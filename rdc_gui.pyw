@@ -213,7 +213,7 @@ class Api:
         return {"ok": True}
 
     def get_config(self):
-        return {"config": self._core.config, "version": APP_VERSION}
+        return {"config": self._core.config, "version": APP_VERSION, "startup_network_gate_supported": is_windows()}
 
     def set_proxy(self, proxy: str):
         proxy = (proxy or "").strip()
@@ -239,6 +239,18 @@ class Api:
         self._core.config["autostart_agent"] = bool(enabled)
         self._core.save_config()
         return {"ok": True, "enabled": bool(enabled)}
+
+    def set_startup_wait_network(self, enabled):
+        if not is_windows() or not isinstance(enabled, bool):
+            return {"ok": False, "error": "此选项仅支持 Windows。"}
+        old = self._core.config.get("startup_wait_network", False)
+        self._core.config["startup_wait_network"] = enabled
+        try:
+            self._core.save_config()
+        except OSError:
+            self._core.config["startup_wait_network"] = old
+            return {"ok": False, "error": "无法保存启动网络设置，请重试。"}
+        return {"ok": True, "enabled": enabled}
 
     def set_startup_minimized(self, enabled):
         if not isinstance(enabled, bool):
@@ -741,7 +753,13 @@ class RDCApp:
             runtime["device_name"] = (overview.get("device") or {}).get("name", "")
         # A fresh active local record is stronger than a lagging runtime snapshot.
         active = next((d for d in local if d.get("is_active")),None)
-        runtime["email"] = self.core.current_email() or runtime.get("email","")
+        current_email = self.core.current_email() or runtime.get("email","")
+        # Never apply a stale runtime state to a different account/device after
+        # a switch; invalidate the state before using the fresh identity.
+        if (current_email.casefold() != str(runtime.get("email","")).casefold() or
+                (active and active["device_id"] != runtime.get("device_id"))):
+            runtime.update(state="connecting", ready=False, official_state=None)
+        runtime["email"] = current_email
         if active:runtime["device_id"] = active["device_id"]
         inv = build_inventory(rows, local, runtime, self.device_groups.snapshot())
         return rows, local, inv, self.gpt_identities.enrich(workspaces(rows)), runtime
@@ -892,6 +910,11 @@ class RDCApp:
             try:
                 # One serialized background refresh at a time, never opens a browser.
                 if not self._quota_thread_lock.locked():
+                    active = getattr(self.core, "connection_refresh_due", lambda: None)()
+                    if active and not self.core.quota.snapshot(active).get("auth_required"):
+                        self.launch_quota_refresh(interactive=False, email=active, manual=False)
+                        time.sleep(15)
+                        continue
                     for row in self.quota_accounts():
                         email = row.get("email")
                         if email and self.core.quota.due(email):

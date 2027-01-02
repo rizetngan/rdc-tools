@@ -79,3 +79,12 @@ RC7 CI run 52963349136 passed Windows x64, macOS Intel and Apple Silicon, UI and
 - Browser host executable is separately packaged and synthetic smoke-tested. Extension manifest identity derives from its public key; no private key, browser session or credentials are embedded in source.
 
 RC8 QA run 52966696838: Windows, Intel Mac, UI three sizes and isolated Chromium extension-to-synthetic native host roundtrip passed. Initial failure was fixture registration in default config path while explicit --user-data-dir was in use; corrected the isolated fixture path per Chromium chrome/common/chrome_paths.cc, without changing product code. Stage release 52967625646 verified Windows/Intel and extension archive checksums. Apple Silicon queued; real GPT login, actual connected account capture in the user's browser and focus return remain unverified. RC7 stays installed on user's Windows until explicitly requested upgrade.
+
+## 2.0.3 connection and startup regression
+
+- Local process generation + exact account/device and official snapshot timestamp decide status; the quota cache cannot veto a newer local readiness event. Confirm conflicting offline reports from distinct fresh samples; same-name records stay independent.
+- 0.3.9 official package is pinned for the default. First start stages an exact version; later starts run its local entry directly. No automatic client update during connection. Existing managed processes are left running during application-only updates.
+- Watchdog honors manual stop and automatic-start setting, does not restart live processes for stale official status, and backs off process-exit retries.
+- Test actual connection on each target OS: cold install, repeated activation, live process continuity across UI-only upgrade, current-device tool call, disconnect/recovery, offline/history, external process isolation, and manual stop. Never stop the only remote connection without a separately tested local rollback path.
+
+- Optional Windows-only V2rayN startup gate (default off): singbox_tun is up, loopback TCP 10808 accepts, and the existing official MCP info probe returns exactly HTTP 200. Only automatic launches are gated; failures are backed off 5–120 seconds, no remote probe until local prerequisites pass, manual launch/stop remains available. No VPN setting is changed.

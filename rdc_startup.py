@@ -42,3 +42,54 @@ def configure_login(enabled: bool):
             p.unlink(missing_ok=True)
     else:
         raise OSError("系统登录自启仅支持 Windows/macOS")
+
+
+class StartupNetworkGate:
+    """Optional Windows V2rayN gate. Never starts or configures the VPN."""
+    INTERFACE = "singbox_tun"
+    HOST = "127.0.0.1"
+    PORT = 10808
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.waiting = False
+        self.next_check = 0.0
+        self.failures = 0
+        self.reason = ""
+
+    @staticmethod
+    def local_ready():
+        import psutil
+        import socket
+        try:
+            up = any(name.casefold() == StartupNetworkGate.INTERFACE and stat.isup
+                     for name, stat in psutil.net_if_stats().items())
+        except (OSError, psutil.Error):
+            up = False
+        if not up: return False, "tun"
+        try:
+            with socket.create_connection((StartupNetworkGate.HOST, StartupNetworkGate.PORT), timeout=1):
+                pass
+        except OSError:
+            return False, "port"
+        return True, ""
+
+    def allow(self, now, remote_probe):
+        if now < self.next_check: return False
+        local, reason = self.local_ready()
+        if local:
+            try:
+                local = remote_probe() == 200
+            except Exception:
+                local = False
+            reason = "" if local else "remote"
+        if local:
+            self.reset()
+            return True
+        self.waiting = True
+        self.reason = reason
+        self.next_check = now + min(120, 5 * 2 ** min(self.failures, 5))
+        self.failures += 1
+        return False

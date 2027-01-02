@@ -50,6 +50,10 @@ const run=s=>vm.runInContext(s,context);
  assert.equal(run("statusLabel({state:'external',running:true,external:true,official_state:'online'})[0]"),'在线');
  assert.match(run("connectionHelp({state:'external',running:true})"),/其他 RDC 程序管理/);
  assert.equal(run("statusLabel({state:'stopped',running:false,official_state:'online'})[0]"),'已停止');
+ assert.equal(run("statusLabel({state:'online',running:true,managed:true,official_state:'offline'})[0]"),'在线');
+ assert.equal(run("statusLabel({state:'reconnecting',running:true,managed:true,official_state:'online'})[0]"),'正在重连');
+ assert.equal(run("statusLabel({state:'waiting_network',running:false})[0]"),'等待网络就绪');
+ run("runtimeRender({runtime:{state:'waiting_network',running:false,email:'a@example.test'}})");assert.equal(els.btnStart.hidden,false);assert.equal(els.btnStop.hidden,false);assert.equal(els.btnStop.disabled,false);await run('refreshAll()');
  // Both directions and system-theme changes must update the native frame.
  run("applyTheme('dark')");await run("frameSyncPromise");assert.equal(frameCalls.at(-1),'dark');
  run("applyTheme('light')");await run("frameSyncPromise");assert.equal(frameCalls.at(-1),'light');
@@ -106,6 +110,8 @@ const run=s=>vm.runInContext(s,context);
 
  run("renderQuota({official_ok:true,account_email:'b@example.test',remaining_percent:90},{})");
  assert.equal(els.qPct.textContent,'—');assert.match(els.qDetail.textContent,/请刷新当前账号额度/);
+ run("runtimeRender({runtime:{running:true,state:'starting',email:'a@example.test',managed:true}})");
+ assert.match(els.badgeRun.innerHTML,/正在启动/);assert(els.btnRestart.disabled);assert(!els.btnStop.disabled);
  run("runtimeRender({runtime:{running:true,state:'connecting',email:'a@example.test',managed:true}})");
  assert.match(els.badgeRun.innerHTML,/正在连接远控/);assert(!els.btnStop.disabled);
  run("runtimeRender({runtime:{running:true,state:'ready',email:'a@example.test',managed:true}})");

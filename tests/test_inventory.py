@@ -48,6 +48,17 @@ class InventoryTest(unittest.TestCase):
         self.assertEqual(stale_route["status"],"unknown")
         self.assertEqual(stale_route["quota_state"],"historical")
 
+    def test_only_current_route_uses_unified_runtime_state(self):
+        accounts=[{"email":A,"quota":q(A,{I:row("Same host","online"),J:row("Same host","online")})}]
+        current={"email":A,"device_id":I,"managed":False,"running":False,"state":"stopped"}
+        rows={r["device_id"]:r for d in build_inventory(accounts,[],current) for r in d["routes"]}
+        self.assertEqual(rows[I]["status"],"offline")
+        self.assertEqual(rows[J]["status"],"online")
+        current.update(managed=True,running=True,state="reconnecting")
+        rows={r["device_id"]:r for d in build_inventory(accounts,[],current) for r in d["routes"]}
+        self.assertEqual(rows[I]["status"],"unknown")
+        self.assertEqual(rows[J]["status"],"online")
+
     def test_same_rdc_account_keeps_online_and_offline_devices(self):
         devices={I:row("Desktop PC","online"),J:{"name":"Laptop","status":"offline","last_seen":"2 days ago","app_version":""}}
         quota=q(A,devices)
