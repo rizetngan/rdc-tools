@@ -30,7 +30,7 @@ from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
 from rdc_inventory import DeviceGroups, build_inventory, workspaces
 from rdc_archive import RecordArchive, catalog, visible_snapshot, record_id
 from rdc_gpt_import import parse_connection_list
-from rdc_focus import bring_back, should_return
+from rdc_focus import bring_back, should_return, minimize_to_dock, install_macos_reopen, request_macos_quit
 from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme, apply_window_icon
 from rdc_combined_import import CombinedImportSession, available_browsers, flow_supported
 from rdc_native_import import (NativeImportSession, supported as native_import_supported,
@@ -943,7 +943,18 @@ class RDCApp:
                 kwargs["darwin_nsapplication"] = NSApplication.sharedApplication()
             self.tray = pystray.Icon("rdc_tools", make_icon(), "RDC Tools 管理面板", menu, **kwargs)
             if is_macos():
-                self.tray.run_detached()
+                # pystray invokes its setup callback on a worker thread.
+                # AppKit status item updates must run on the main thread.
+                from PyObjCTools import AppHelper
+                def setup(icon):
+                    def visible():
+                        if not self._quitting:
+                            try:
+                                icon.visible = True
+                            except Exception:
+                                self._tray_ready = False
+                    AppHelper.callAfter(visible)
+                self.tray.run_detached(setup=setup)
             else:
                 threading.Thread(target=self.tray.run, daemon=True, name="tray").start()
             self._tray_ready = True
@@ -951,10 +962,17 @@ class RDCApp:
             self.tray = None
             self._tray_ready = False
 
-    def _tray_show(self, icon=None, item=None):
-        if self.window:
+    def _show_main_window(self):
+        if self._quitting or self.window is None:
+            return
+        if is_macos():
+            bring_back(self.window, platform="darwin")
+        else:
             self.window.show()
             self.window.restore()
+
+    def _tray_show(self, icon=None, item=None):
+        self._show_main_window()
 
     def _tray_start(self, icon=None, item=None):
         self.core.start()
@@ -969,7 +987,15 @@ class RDCApp:
         self.quit()
 
     def _on_closing(self):
-        if self._quitting or not self._tray_ready:
+        if self._quitting:
+            return True
+        if is_macos():
+            # The red button should minimize to the Dock rather than order
+            # the window out. Even if the menu-bar icon is unavailable, the
+            # running panel can still be restored without launching an agent.
+            minimize_to_dock(self.window)
+            return False
+        if not self._tray_ready:
             return True
         try:
             self.window.hide()
@@ -977,15 +1003,25 @@ class RDCApp:
             pass
         return False
 
-    def quit(self):
+    def _begin_quit(self):
         if self._quitting:
-            return
+            return False
         self._quitting = True
         try:
             self.gpt_bridge.cancel()
             self.native_import.cancel()
         except OSError:
             pass
+        return True
+
+    def quit(self):
+        if not self._begin_quit():
+            return
+        if is_macos():
+            # Explicit quit from JS/menubar/update uses Cocoa's main loop.
+            # Do not stop the loop before its native termination callback.
+            request_macos_quit()
+            return
         try:
             if self.tray:
                 self.tray.stop()
@@ -1027,6 +1063,8 @@ class RDCApp:
         self.window.events.closing += self._on_closing
         if is_windows():
             self.window.events.before_show += self._prepare_window_frame
+        if is_macos():
+            install_macos_reopen(self._show_main_window, lambda: self._quitting, self._begin_quit)
         self.build_tray()
         def on_ready():
             if start_hidden:
@@ -1034,12 +1072,10 @@ class RDCApp:
                 while self._tray_ready and self.tray and not self.tray.visible and time.monotonic() < deadline and not self._quitting:
                     time.sleep(0.1)
                 if not self._quitting and not (self._tray_ready and self.tray and self.tray.visible):
-                    self.window.show()
-                    self.window.restore()
+                    self._show_main_window()
             while not self._quitting and self.instance:
                 if self.instance.poll_show():
-                    self.window.show()
-                    self.window.restore()
+                    self._show_main_window()
                 time.sleep(1)
         webview.start(on_ready, gui="edgechromium" if is_windows() else None, private_mode=True, storage_path=str(self.core.data_dir / "webview-data"))
 

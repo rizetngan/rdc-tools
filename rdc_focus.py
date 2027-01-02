@@ -38,6 +38,53 @@ def should_return(interactive, result):
     return bool(interactive and result.get("official_ok") and not result.get("stale") and not result.get("demo"))
 
 
+def minimize_to_dock(window):
+    """Use the real macOS Dock minimization, not an invisible orderOut."""
+    try:
+        from PyObjCTools import AppHelper
+        def main():
+            native = getattr(window, "native", None)
+            if native is not None and not native.isMiniaturized():
+                native.miniaturize_(None)
+        AppHelper.callAfter(main)
+    except Exception:
+        # Keep the window visible if AppKit is unavailable.
+        pass
+
+
+def install_macos_reopen(on_show, is_quitting, begin_quit):
+    """Extend pywebview's Cocoa delegate *before* its native window is created.
+
+    Extend the existing delegate instead of replacing its window lifecycle.
+    Dock/Finder reopen and explicit application quit are distinct actions.
+    """
+    from webview.platforms.cocoa import BrowserView
+    from objc import super as objc_super
+
+    class RDCReopenDelegate(BrowserView.AppDelegate):
+        def applicationShouldTerminate_(self, application):
+            # Cmd+Q and system termination must not be mistaken for red close.
+            begin_quit()
+            return objc_super(RDCReopenDelegate, self).applicationShouldTerminate_(application)
+
+        def applicationShouldHandleReopen_hasVisibleWindows_(self, application, visible):
+            if not is_quitting():
+                on_show()
+                return False  # we handled re-opening the existing window
+            return True
+
+    BrowserView.AppDelegate = RDCReopenDelegate
+
+
+def request_macos_quit():
+    """Let AppKit terminate the panel, not the independent remote agent."""
+    from AppKit import NSApplication
+    from PyObjCTools import AppHelper
+    def main():
+        NSApplication.sharedApplication().terminate_(None)
+    AppHelper.callAfter(main)
+
+
 def bring_back(window, *, platform=None):
     """Best effort OS-native activation. Never closes the browser or pins the app."""
     if window is None:
@@ -53,10 +100,12 @@ def bring_back(window, *, platform=None):
                     if native is None:
                         window.show()
                         return
+                    app = NSApplication.sharedApplication()
+                    if app.isHidden():
+                        app.unhide_(None)
                     if native.isMiniaturized():
                         native.deminiaturize_(None)
                     native.makeKeyAndOrderFront_(None)
-                    app = NSApplication.sharedApplication()
                     if hasattr(app, "activate"):
                         app.activate()
                     else:
