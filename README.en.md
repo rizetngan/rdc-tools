@@ -6,7 +6,7 @@
 ## Download and install
 
 Current stable release: **2.0.6**. Windows x64 and macOS (Apple Silicon / Intel).
-The 2.0.6 native packages include Node.js 22.24 LTS and npm. No separate Node installation or system PATH changes are needed. The first managed launch automatically prepares the matching official client; later launches reuse it.
+The 2.0.6 native packages include Node.js 22.24 LTS and npm. A verified compatible, patched system Node/npm is reused; otherwise the private bundled runtime is prepared automatically. No separate installation or system PATH changes are needed. The first managed launch automatically prepares the matching official client; later launches reuse it.
 
 | Platform | Recommended | Portable |
 |---|---|---|

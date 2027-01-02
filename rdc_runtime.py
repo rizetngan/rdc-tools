@@ -206,6 +206,10 @@ class ManagedRuntime:
                 return str(a),str(b)
         return None,None
 
+    @staticmethod
+    def _system_runtime():
+        return rdc_node.find_system_runtime()
+
     def start(self, proxy="", version=None):
         if self.owned():
             return {"ok": True, "already_running": True}
@@ -214,17 +218,26 @@ class ManagedRuntime:
         version = DEFAULT_AGENT_VERSION if version in (None, "", "latest") else version
         if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+(?:-[\w.-]+)?", version):
             return {"ok": False, "error": "无效官方客户端版本"}
-        bundled = bool(getattr(sys, "frozen", False))
+        packaged = bool(getattr(sys, "frozen", False))
+        bundled = False
         npm_cli = None
         command = None
-        if bundled:
+        if packaged:
             try:
-                embedded_node, npm_cli = rdc_node.prepare(self.root)
-                node = str(embedded_node)
-            except OSError:
-                return {"ok": False, "error": "无法准备内置远控组件，请检查磁盘空间和文件权限后重试。"}
-            except (ValueError, RuntimeError):
-                return {"ok": False, "error": "内置远控组件校验失败，请重新安装 RDC Tools。"}
+                existing = self._system_runtime()
+            except (OSError, ValueError, RuntimeError):
+                existing = None
+            if existing:
+                node, npm_cli = str(existing[0]), existing[1]
+            else:
+                bundled = True
+                try:
+                    embedded_node, npm_cli = rdc_node.prepare(self.root)
+                    node = str(embedded_node)
+                except OSError:
+                    return {"ok": False, "error": "无法准备内置远控组件，请检查磁盘空间和文件权限后重试。"}
+                except (ValueError, RuntimeError):
+                    return {"ok": False, "error": "内置远控组件校验失败，请重新安装 RDC Tools。"}
         else:
             # Source/developer launches retain the existing system Node path.
             command, node = self._npx_and_node()
@@ -257,10 +270,10 @@ class ManagedRuntime:
         if entry is not None:
             args = [node, str(entry), "remote"]
         else:
-            if not bundled:
+            if not packaged:
                 npm_cli = self._npm_cli(command, node)
             if not npm_cli:
-                return {"ok": False, "error": "内置远控组件缺失，请重新安装 RDC Tools。" if bundled else "未找到 Node.js 的 npm 安装组件，请修复 Node.js 安装。"}
+                return {"ok": False, "error": "内置远控组件缺失，请重新安装 RDC Tools。" if packaged else "未找到 Node.js 的 npm 安装组件，请修复 Node.js 安装。"}
             # No script is run in the active official-client directory while
             # an agent is connected. This helper is spawned only on cold start.
             args = [node, "-e", BOOTSTRAP, str(npm_cli), str(self.client_root), version]

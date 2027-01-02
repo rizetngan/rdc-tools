@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -232,6 +233,99 @@ def inspect_versions(node, npm, env):
         raise RuntimeError("Unexpected bundled Node/npm version")
     return node_version, npm_version
 
+
+# Reuse only supported LTS lines at or beyond the security baseline shipped
+# on 2026-12-09; newer untested major versions use the bundled runtime.
+SYSTEM_MINIMUM = {22: (22,24,0), 24: (24,24,0)}
+
+
+def _system_candidates():
+    name="node.exe" if os.name=="nt" else "node"
+    found=[]
+    candidate=shutil.which(name)
+    if candidate:
+        found.append(Path(candidate))
+    if os.name=="nt":
+        folders=[Path(os.environ.get("ProgramFiles","C:/Program Files"))/"nodejs",
+                 Path(os.environ.get("LOCALAPPDATA",str(Path.home()/"AppData"/"Local")))/"Programs"/"nodejs"]
+        nvm=os.environ.get("NVM_SYMLINK")
+        if nvm:
+            folders.append(Path(nvm))
+    else:
+        folders=[Path("/opt/homebrew/bin"), Path("/usr/local/bin"),Path.home()/".local"/"bin",
+                 Path("/opt/local/bin"),Path("/usr/bin"),Path.home()/".nvm"/"current"/"bin"]
+    found.extend(folder/name for folder in folders)
+    return found
+
+
+def _npm_candidates(original, resolved):
+    roots=(resolved.parent, original.parent)
+    for root in roots:
+        yield root/"node_modules"/"npm"/"bin"/"npm-cli.js"
+        yield root.parent/"lib"/"node_modules"/"npm"/"bin"/"npm-cli.js"
+        # Homebrew may ship npm as a separate adjacent symlink.
+        for name in ("npm","npx"):
+            try:
+                target=(root/name).resolve(strict=True)
+                if target.name in ("npm-cli.js","npx-cli.js"):
+                    yield target.with_name("npm-cli.js")
+            except OSError:
+                pass
+
+
+def _compatible_identity(identity):
+    m=re.fullmatch(r"v(\d+)\.(\d+)\.(\d+)",str(identity.get("version","")))
+    if not m or not identity.get("lts"):
+        return False
+    version=tuple(map(int,m.groups()))
+    minimum=SYSTEM_MINIMUM.get(version[0])
+    if not minimum or version<minimum:
+        return False
+    spec=distribution()
+    expected_arch="arm64" if "darwin-arm64" in spec.folder else "x64"
+    expected_platform="win32" if os.name=="nt" else "darwin"
+    return identity.get("arch")==expected_arch and identity.get("platform")==expected_platform
+
+
+def find_system_runtime(candidates=None):
+    """Return a verified (node,npm-cli) pair or None, without modifying system state.
+
+    The app always ships its own fallback; detection is bounded to PATH and a
+    handful of normal installation locations. The probe is offline and isolated
+    from user npm configuration. An incompatible/incomplete installation is
+    ignored instead of forcing the user to update it.
+    """
+    seen=set()
+    with tempfile.TemporaryDirectory(prefix="rdc-node-probe-") as temp:
+        env=isolated_environment(temp)
+        env.update(npm_config_globalconfig=str(Path(temp)/"empty-global.npmrc"),
+                   npm_config_update_notifier="false",npm_config_offline="true")
+        flags=0x08000000 if os.name=="nt" else 0
+        for original in (candidates if candidates is not None else _system_candidates()):
+            original=Path(original)
+            try:
+                node=original.resolve(strict=True)
+                if node in seen or not node.is_file():
+                    continue
+                seen.add(node)
+                env["PATH"]=str(node.parent)
+                raw=subprocess.run([str(node),"-p","JSON.stringify({version:process.version,arch:process.arch,platform:process.platform,lts:process.release.lts||''})"],
+                                   env=env,check=True,capture_output=True,text=True,timeout=3,creationflags=flags)
+                if not _compatible_identity(json.loads(raw.stdout)):
+                    continue
+                for p in _npm_candidates(original,node):
+                    if not p.is_file():
+                        continue
+                    npm=p.resolve()
+                    result=subprocess.run([str(node),str(npm),"--version"],env=env,check=True,
+                                          capture_output=True,text=True,timeout=4,creationflags=flags)
+                    if re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][\w.-]+)?",result.stdout.strip()):
+                        return node,npm
+            except (OSError,ValueError,subprocess.SubprocessError):
+                continue
+    return None
+
+
 def include_in_bundle(resource_dir, download_dir):
     """Copy the original verified distribution, plus an accessible license."""
     spec = distribution()
@@ -285,6 +379,7 @@ def smoke_managed_runtime():
             def no_system_node():
                 raise AssertionError("Packaged launch tried system Node lookup")
             r._npx_and_node = no_system_node
+            r._system_runtime = lambda: None
             assert r.start(proxy="http://127.0.0.1:1").get("started")
             deadline = time.monotonic() + 8
             while time.monotonic() < deadline and not r.ready("fixture-device"):
@@ -304,5 +399,26 @@ def smoke_managed_runtime():
             finally:
                 os.environ.clear()
                 os.environ.update(original)
+        # A separate data directory simulates a user who already has a verified
+        # system runtime. Reuse it without extracting a second bundled copy.
+        existing=find_system_runtime([node])
+        assert existing and existing[0].resolve()==node.resolve()
+        reused=ManagedRuntime(Path(temp)/"existing-user-data")
+        reused.external=lambda: []
+        reused._system_runtime=lambda: existing
+        reused._client_entry=lambda version: base/"dist"/"index.js"
+        try:
+            assert reused.start(proxy="http://127.0.0.1:1").get("started")
+            deadline=time.monotonic()+8
+            while time.monotonic()<deadline and not reused.ready("fixture-device"):
+                time.sleep(.05)
+            assert reused.ready("fixture-device")
+            assert reused.owned() and Path(reused.owned().exe()).resolve()==node.resolve()
+            assert not (reused.root/"node-runtime").exists()
+        finally:
+            if reused.owned():
+                assert reused.stop().get("ok")
+                if reused._active_proc:
+                    reused._active_proc.wait(timeout=5)
         return {"bundled_node": node_version, "bundled_npm": npm_version,
-                "bundled_runtime_smoke": True}
+                "bundled_runtime_smoke": True, "existing_runtime_reuse_smoke": True}

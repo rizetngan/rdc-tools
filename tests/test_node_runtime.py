@@ -89,7 +89,7 @@ class BundleTests(unittest.TestCase):
             root=Path(temp);r=ManagedRuntime(root)
             r.owned=lambda:None;r.external=lambda:[]
             node=root/"node-runtime"/"node";npm=root/"node-runtime"/"npm-cli.js"
-            with patch.object(sys,"frozen",True,create=True), patch("rdc_runtime.rdc_node.prepare",return_value=(node,npm)) as prepare, patch.object(r,"_npx_and_node",side_effect=AssertionError("system lookup")), patch.object(r,"_client_entry",return_value=None), patch("rdc_runtime.subprocess.run",return_value=MagicMock(stdout="v"+rdc_node.NODE_VERSION)), patch("rdc_runtime.subprocess.Popen",return_value=MagicMock(pid=123)) as popen, patch("rdc_runtime.psutil.Process",return_value=MagicMock(create_time=lambda:1)):
+            with patch.object(sys,"frozen",True,create=True), patch.object(r,"_system_runtime",return_value=None), patch("rdc_runtime.rdc_node.prepare",return_value=(node,npm)) as prepare, patch.object(r,"_npx_and_node",side_effect=AssertionError("system lookup")), patch.object(r,"_client_entry",return_value=None), patch("rdc_runtime.subprocess.run",return_value=MagicMock(stdout="v"+rdc_node.NODE_VERSION)), patch("rdc_runtime.subprocess.Popen",return_value=MagicMock(pid=123)) as popen, patch("rdc_runtime.psutil.Process",return_value=MagicMock(create_time=lambda:1)):
                 out=r.start(proxy="http://127.0.0.1:1234")
                 self.assertTrue(out["ok"])
                 self.assertTrue(out["cold"])
@@ -99,6 +99,40 @@ class BundleTests(unittest.TestCase):
                 self.assertEqual(args[3],str(npm))
                 self.assertEqual(args[-1],DEFAULT_AGENT_VERSION)
                 self.assertEqual(popen.call_args.kwargs["env"]["NODE_USE_ENV_PROXY"],"1")
+
+    def test_compatible_system_node_skips_bundled_extraction(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);r=ManagedRuntime(root)
+            r.owned=lambda:None;r.external=lambda:[]
+            node=root/"existing"/"node";npm=root/"existing"/"npm-cli.js"
+            with patch.object(sys,"frozen",True,create=True), patch.object(r,"_system_runtime",return_value=(node,npm)), patch("rdc_runtime.rdc_node.prepare",side_effect=AssertionError("should skip extraction")) as prepare, patch.object(r,"_client_entry",return_value=None), patch("rdc_runtime.subprocess.run",return_value=MagicMock(stdout="v24.24.0")), patch("rdc_runtime.subprocess.Popen",return_value=MagicMock(pid=123)) as popen, patch("rdc_runtime.psutil.Process",return_value=MagicMock(create_time=lambda:1)):
+                self.assertTrue(r.start(proxy="http://127.0.0.1:1234")["ok"])
+                prepare.assert_not_called()
+                args=popen.call_args.args[0]
+                self.assertEqual(args[0],str(node))
+                self.assertEqual(args[3],str(npm))
+                self.assertFalse((root/"node-runtime").exists())
+
+    def test_system_identity_requires_patched_lts_and_native_arch(self):
+        system="win32" if os.name=="nt" else "darwin"
+        spec=rdc_node.distribution("Windows" if os.name=="nt" else "Darwin","x64")
+        with patch.object(rdc_node,"distribution",return_value=spec):
+            def acceptable(v,arch="x64",lts="Jod"):
+                return rdc_node._compatible_identity({"version":v,"arch":arch,"platform":system,"lts":lts})
+            self.assertTrue(acceptable("v22.24.0"))
+            self.assertTrue(acceptable("v24.24.0",lts="Krypton"))
+            self.assertFalse(acceptable("v22.21.0"))
+            self.assertFalse(acceptable("v22.24.0",arch="arm64"))
+            self.assertFalse(acceptable("v23.1.0",lts=""))
+            self.assertFalse(acceptable("v24.24.0-rc.1"))
+
+    def test_incomplete_system_install_is_skipped(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);node=root/"node";node.write_text("fixture")
+            spec=rdc_node.distribution("Windows" if os.name=="nt" else "Darwin","x64")
+            result=MagicMock(stdout=json.dumps({"version":"v24.24.0","arch":"x64","platform":"win32" if os.name=="nt" else "darwin","lts":"Krypton"}))
+            with patch.object(rdc_node,"distribution",return_value=spec), patch("rdc_node.subprocess.run",return_value=result):
+                self.assertIsNone(rdc_node.find_system_runtime([node]))
 
 
 def system_node():

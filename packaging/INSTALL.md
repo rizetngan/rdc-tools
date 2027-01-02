@@ -34,9 +34,9 @@ Choose the correct architecture; move RDC Tools.app into Applications. The commu
 
 ### 依赖 / Prerequisites
 
-2.0.6 安装包内置 Python、界面依赖、[Node.js 22.24.0 LTS 与 npm](https://nodejs.org/en/blog/release/v22.24.0)，无需另外安装 Node.js 或修改系统 PATH。首次本机远控启动时将校验并解压内置运行环境到独立应用数据目录，自动准备固定的官方客户端 0.3.9；已有匹配组件直接复用。首次网络安装重新核对包版本，遇到缓存版本不存在会用隔离缓存重试，不清理系统 npm 缓存。源码运行仍需要开发环境 Node.js 22.12+（显式代理需 22.21+ 或 24.5+）。
+2.0.6 安装包内置 Python、界面依赖、[Node.js 22.24.0 LTS 与 npm](https://nodejs.org/en/blog/release/v22.24.0)，无需另外安装 Node.js 或修改系统 PATH。启动时先识别已安装的原生架构 Node.js/npm（已更新至安全基线的 22.24+ 或 24.24+ LTS），符合要求直接复用，不符合才将内置环境校验解压到独立应用数据目录；自动准备固定的官方客户端 0.3.9；已有匹配组件直接复用。首次网络安装重新核对包版本，遇到缓存版本不存在会用隔离缓存重试，不清理系统 npm 缓存。源码运行仍需要开发环境 Node.js 22.12+（显式代理需 22.21+ 或 24.5+）。
 
-Native 2.0.6 installers bundle Python, UI dependencies, and [Node.js 22.24.0 LTS with npm](https://nodejs.org/en/blog/release/v22.24.0). No system installation or PATH change is required. The first managed launch verifies and extracts the runtime into app data, prepares the pinned official client 0.3.9 automatically, and reuses matching local components. Cold installs revalidate registry metadata and retry ETARGET with an isolated npm cache. Source/developer launches still require a compatible system Node.js.
+Native 2.0.6 installers bundle Python, UI dependencies, and [Node.js 22.24.0 LTS with npm](https://nodejs.org/en/blog/release/v22.24.0). No system installation or PATH change is required. A verified native-architecture system Node/npm at or above the patched 22.24 or 24.24 LTS baseline is reused; otherwise the first launch verifies and extracts the private runtime into app data. It prepares the pinned official client 0.3.9 automatically, and reuses matching local components. Cold installs revalidate registry metadata and retry ETARGET with an isolated npm cache. Source/developer launches still require a compatible system Node.js.
 
 ## 2. 应用内更新 / In-app updates
 

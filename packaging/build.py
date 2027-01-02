@@ -60,7 +60,7 @@ def smoke_test(executable: Path, version: str):
         raise RuntimeError("Packaged DPAPI smoke test missing")
     sys.path.insert(0, str(ROOT))
     from rdc_node import NODE_VERSION
-    if result.get("bundled_node") != "v" + NODE_VERSION or result.get("bundled_runtime_smoke") is not True:
+    if result.get("bundled_node") != "v" + NODE_VERSION or result.get("bundled_runtime_smoke") is not True or result.get("existing_runtime_reuse_smoke") is not True:
         raise RuntimeError("Packaged Node/npm or isolated managed launch smoke failed")
     print("Packaged entrypoint smoke test:", result)
 

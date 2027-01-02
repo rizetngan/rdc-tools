@@ -45,7 +45,7 @@ Accounts & quota → Batch authorization lists imported accounts requiring autho
 
 ### Switch the local remote connection
 
-Native installers bundle Node.js; no separate installation is needed. The first managed launch prepares the pinned official client and reuses matching components.
+Native installers bundle Node.js; verified compatible existing installations are reused and no separate installation is needed. The first managed launch prepares the pinned official client and reuses matching components.
 
 In use means the account is serving the local computer. Not connected means it is not the current local connection; other computers may still be online.
 
