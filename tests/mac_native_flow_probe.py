@@ -84,7 +84,7 @@ def main():
                         # then activate that instance, not any already-open browser.
                         for _ in range(30):
                             app=driver.appkit.NSRunningApplication.runningApplicationWithProcessIdentifier_(proc.pid)
-                            if app is not None and app.finishedLaunching():
+                            if app is not None and app.isFinishedLaunching():
                                 app.activateWithOptions_(driver.appkit.NSApplicationActivateIgnoringOtherApps)
                                 break
                             time.sleep(.3)
