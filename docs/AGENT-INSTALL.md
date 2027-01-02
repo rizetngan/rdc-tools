@@ -2,7 +2,7 @@
 
 [版本下载 / Latest stable release](https://github.com/rizetngan/rdc-tools/releases/latest) · [安装说明 / Installation guide](../packaging/INSTALL.md)
 
-当前正式版 / Current stable: [2.0.4](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.4).
+当前正式版 / Current stable: [2.0.5](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.5).
 
 ## 新安装 / Install
 

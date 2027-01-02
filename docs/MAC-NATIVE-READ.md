@@ -1,4 +1,4 @@
-# macOS 原生 GPT/RDC 读取（2.0.5 候选版）
+# macOS 原生 GPT/RDC 读取（2.0.5）
 
 在「账号与额度 → 读取 GPT 账号与 RDC 关联」中选择已经登录目标 GPT 的 Chrome 或 Edge。
 

@@ -1,4 +1,4 @@
-# RDC Tools 2.0.4 user guide
+# RDC Tools 2.0.5 user guide
 
 [Project home](../README.en.md) · [简体中文](USAGE.md) · [Install and upgrade](../packaging/INSTALL.md)
 
@@ -13,7 +13,7 @@ On Console, choose the GPT account in Connection Progress. Completed steps are c
 ### GPT already has an RDC connection
 
 1. On Accounts & quota, choose Read GPT account and RDC relationships (读取 GPT 账号与 RDC 关联).
-2. Choose the browser already signed in to your intended GPT.
+2. Choose the browser already signed in to your intended GPT. On Mac, Chrome/Edge support native reading; grant Accessibility permission if prompted and retry in the app. No browser helper is required for this route. [Details](MAC-NATIVE-READ.md).
 3. Review the detected GPT email, workspace and RDC account list before saving. Existing records are updated; no manual GPT email entry is needed.
 4. Authorize the RDC accounts whose quota and device information you want to read. There is no need to switch the local remote account just to view other devices.
 

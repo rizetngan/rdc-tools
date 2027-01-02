@@ -88,9 +88,9 @@ Enable the login-launch/keepalive option in Settings and choose whether login la
 python -m pip install -r requirements-build.txt
 python -m unittest discover -s tests -v
 node tests/test_ui.cjs
-python packaging/build.py --version 2.0.4
+python packaging/build.py --version 2.0.5
 ```
 
-在目标系统构建原生包；Windows EXE 还需 Inno Setup。GitHub Actions 构建和上传 CI 资产，不自动发布正式版。2.0.4 已通过 Windows、Mac Apple Silicon / Intel 的原生测试及更新测试；已在 Windows 实机验收 RC3，新版更新检查也已在 Apple Silicon 实机验证。最终 Mac 正式包的物理设备完整安装仍未验收。参见[构建记录](https://github.com/rizetngan/rdc-tools/actions/runs/53248145871)。
+在目标系统构建原生包；Windows EXE 还需 Inno Setup。GitHub Actions 构建和上传 CI 资产，不自动发布正式版。2.0.5-rc.1 已通过 Windows、Mac Apple Silicon / Intel 的原生测试和更新测试，Chrome / Edge 的 Mac 原生读取合成用例均通过。真实 GPT 登录环境仍需用户验收。参见[候选版构建记录](https://github.com/rizetngan/rdc-tools/actions/runs/53276252979)。
 
 Build on the target OS; Windows Setup also needs Inno Setup. The build workflow uploads CI artifacts and does not publish releases. Native and update tests passed on all three platforms; Windows RC3 had real-device user acceptance and the revised update check was verified on an Apple Silicon Mac. Full physical Mac installation acceptance of the final package remains unverified.

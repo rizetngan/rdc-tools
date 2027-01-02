@@ -1,3 +1,8 @@
+# 2.0.5 validation notes
+
+- [2.0.5-rc.1 CI](https://github.com/rizetngan/rdc-tools/actions/runs/53276252979), exact candidate commit `c9cf28534e9ec6d6b82ae960be84b34f57bdc94d`: all nine jobs succeeded. Independent Chrome and Edge real browser synthetic Accessibility tests passed on macOS Apple Silicon and Intel. Native packaged flow, native window lifecycle, signed update integration and Windows regressions passed. The macOS unit suite ran 197 tests, including 6 environment-specific skips.
+- Mac native reading uses normal Accessibility permission, verifies the selected browser tab, visible GPT identity and RDC relationships, and returns to recheck identity before saving. Unknown or incomplete results are not treated as an empty relationship list. No actual signed-in GPT account was used in these automated tests. Physical Mac acceptance is pending.
+
 # 2.0.4 validation notes
 
 - Exact public release commit: `dea239b92e6e26603846e7ae47c0da6c5eee02e1`. [Native Windows x64, macOS Apple Silicon, macOS Intel, visual regression and browser fixture CI](https://github.com/rizetngan/rdc-tools/actions/runs/53248145871): all five jobs passed. Windows local unit run: 178 tests, 4 platform-specific skips; mock-DOM tests passed.

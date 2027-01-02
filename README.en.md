@@ -5,13 +5,13 @@
 
 ## Download and install
 
-Current stable release: **2.0.4**. Windows x64 and macOS (Apple Silicon / Intel).
+Current stable release: **2.0.5**. Windows x64 and macOS (Apple Silicon / Intel).
 
 | Platform | Recommended | Portable |
 |---|---|---|
-| Windows x64 | [EXE](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-windows-x64-setup.exe) | [ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-windows-x64.zip) |
-| macOS Apple Silicon | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-macos-arm64.dmg) | [APP ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-macos-arm64.zip) |
-| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-macos-x64.dmg) | [APP ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-macos-x64.zip) |
+| Windows x64 | [EXE](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-windows-x64-setup.exe) | [ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-windows-x64.zip) |
+| macOS Apple Silicon | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-macos-arm64.dmg) | [APP ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-macos-arm64.zip) |
+| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-macos-x64.dmg) | [APP ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-macos-x64.zip) |
 
 Run the Windows installer or extract the portable ZIP. On Mac, move the app to Applications. See [installation and upgrade](packaging/INSTALL.md) for prerequisites and checksums. Mac community builds are ad-hoc signed, not Apple-notarized.
 
@@ -38,7 +38,7 @@ Check the local remote connection and select the GPT account under Connection Pr
 | GPT not signed in yet | Sign in to the intended GPT, connect RDC, then read relationships |
 | Import and authorization already complete | Review quotas or manage the local connection |
 
-Select a browser already signed in to the intended GPT and confirm the automatically detected identity, workspace and RDC list. No manual GPT email entry is needed. [See the detected identity review](docs/images/2.0.4/09-gpt-read.png). Native reading is available for supported Windows Chrome/Edge and EgoLite environments; follow the app's guidance for the [optional browser helper](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-GPT-Importer-0.3.1.zip) when needed.
+Select a browser already signed in to the intended GPT and confirm the automatically detected identity, workspace and RDC list. No manual GPT email entry is needed. [See the detected identity review](docs/images/2.0.4/09-gpt-read.png). Native reading is available for supported Windows Chrome/Edge and EgoLite environments and macOS Chrome/Edge. On Mac, allow Accessibility permission when first prompted, then retry in the app. [Mac native reading guide](docs/MAC-NATIVE-READ.md). Follow the app's guidance for the [optional browser helper](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-GPT-Importer-0.3.1.zip) when needed.
 
 ### 2. Accounts & quota: authorize and review
 
@@ -95,7 +95,7 @@ Filter by RDC account, GPT, local/other device and online state. Select a device
 - [Installation, upgrades, data preservation and troubleshooting](packaging/INSTALL.md)
 - [Installation / upgrade prompt for your Agent](docs/AGENT-INSTALL.md)
 - [Optional browser helper](browser-import/README.md)
-- [Validation record](docs/VALIDATION.md) · [2.0.4 three-platform CI](https://github.com/rizetngan/rdc-tools/actions/runs/53248145871)
+- [Validation record](docs/VALIDATION.md) · [2.0.5-rc.1 three-platform CI](https://github.com/rizetngan/rdc-tools/actions/runs/53276252979)
 
 ```sh
 python -m pip install -r requirements-build.txt

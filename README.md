@@ -5,13 +5,13 @@
 
 ## 下载与安装
 
-当前正式版：**2.0.4**。支持 Windows x64 和 macOS（Apple Silicon / Intel）。
+当前正式版：**2.0.5**。支持 Windows x64 和 macOS（Apple Silicon / Intel）。
 
 | 系统 | 推荐安装包 | 便携版 |
 |---|---|---|
-| Windows x64 | [EXE](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-windows-x64-setup.exe) | [ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-windows-x64.zip) |
-| macOS Apple Silicon（M 系列） | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-macos-arm64.dmg) | [APP ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-macos-arm64.zip) |
-| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-macos-x64.dmg) | [APP ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-Tools-2.0.4-macos-x64.zip) |
+| Windows x64 | [EXE](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-windows-x64-setup.exe) | [ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-windows-x64.zip) |
+| macOS Apple Silicon（M 系列） | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-macos-arm64.dmg) | [APP ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-macos-arm64.zip) |
+| macOS Intel | [DMG](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-macos-x64.dmg) | [APP ZIP](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-Tools-2.0.5-macos-x64.zip) |
 
 Windows 运行安装包或解压 ZIP 后打开程序；macOS 将应用拖入「应用程序」。首次使用前请按[安装与升级说明](packaging/INSTALL.md)核对依赖及校验值。Mac 社区构建采用 ad-hoc 签名，未经过 Apple 公证。
 
@@ -40,7 +40,7 @@ Windows 运行安装包或解压 ZIP 后打开程序；macOS 将应用拖入「�
 | 尚未登录 GPT | 在浏览器先登录目标 GPT，再绑定 RDC 并读取关联 |
 | 已完成导入和授权 | 直接查看额度或管理本机连接 |
 
-选择已登录目标账号的浏览器，核对自动读取的 GPT 身份、工作区及 RDC 列表。无需手动填写 GPT 邮箱。[查看读取结果核对界面](docs/images/2.0.4/09-gpt-read.png)。Windows Chrome / Edge、支持的 EgoLite 环境可使用原生读取；需要时按工具提示配置[可选浏览器助手](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.4/RDC-GPT-Importer-0.3.1.zip)。
+选择已登录目标账号的浏览器，核对自动读取的 GPT 身份、工作区及 RDC 列表。无需手动填写 GPT 邮箱。[查看读取结果核对界面](docs/images/2.0.4/09-gpt-read.png)。Windows Chrome / Edge、支持的 EgoLite 环境以及 macOS Chrome / Edge 可使用原生读取。Mac 首次按系统提示授予辅助功能权限，返回软件重新读取。[Mac 原生读取说明](docs/MAC-NATIVE-READ.md)。需要时按工具提示配置[可选浏览器助手](https://github.com/rizetngan/rdc-tools/releases/download/v2.0.5/RDC-GPT-Importer-0.3.1.zip)。
 
 ### 2. 账号与额度：授权并查看账号
 
@@ -97,7 +97,7 @@ Windows 运行安装包或解压 ZIP 后打开程序；macOS 将应用拖入「�
 - [安装、更新、数据保留及故障排查](packaging/INSTALL.md)
 - [复制给 Agent 的安装 / 升级指令](docs/AGENT-INSTALL.md)
 - [浏览器助手说明](browser-import/README.md)
-- [验证记录](docs/VALIDATION.md) · [2.0.4 三平台 CI](https://github.com/rizetngan/rdc-tools/actions/runs/53248145871)
+- [验证记录](docs/VALIDATION.md) · [2.0.5-rc.1 三平台 CI](https://github.com/rizetngan/rdc-tools/actions/runs/53276252979)
 
 ```sh
 python -m pip install -r requirements-build.txt
