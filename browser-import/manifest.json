@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "RDC Tools · GPT 连接导入",
+  "version": "0.3.1",
+  "description": "读取已登录 GPT 的可见账号身份及其明确授权的 RDC 账号列表。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "nativeMessaging",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "导入 RDC 连接",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAu1QKsowPYXkcjsG1zBOJKXTRhQOHe0Wynlj4WfEeoBcJ7lKyGPty64XU+tir7NVfpU9FVjnBn6cFizSoX+w60Bc8n1g39hWCggDJukEpBrvW2a0YkPKXSgnj67Cbovls1AY4H111bJ/7fhmQ7iZ5kWNDQbTB+Da9A97QSf+yiG6K/cYzqs6W/bLPn+QBzdpwyUGT5GMtapz9mWFTdAmHPDesj6d5b+aiNMxFqXYtYTXdt3P98EOQZMEFpFKjRV+XkPhDt+LeMFWeVV9vPB3GqK/m8/AYIWxyP6gjtiGbqphrV1A/X5OURaNZvEU+MTxqNK16KK4DvixW9pkKxYUKhwIDAQAB",
+  "background": {
+    "service_worker": "bridge-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/settings/plugins-settings*",
+        "https://chatgpt.com/settings/apps*",
+        "https://chatgpt.com/settings/plugins*",
+        "https://chatgpt.com/settings/account*"
+      ],
+      "js": [
+        "capture.js",
+        "locator.js",
+        "page-import.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

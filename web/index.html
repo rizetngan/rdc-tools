@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RDC Tools · 连接管理</title><link rel="icon" href="assets/rdc-icon.svg">
+<style>
+:root{color-scheme:light dark;--bg:#f5f7fa;--panel:#fff;--soft:#f4f6f9;--line:#dce2e9;--ink:#18232f;--muted:#526173;--blue:#2359b8;--blueSoft:#e7efff;--green:#087247;--greenSoft:#e5f5ed;--amber:#8a5100;--amberSoft:#fff0d4;--red:#b72c36;--redSoft:#fdecef;--shadow:0 2px 12px #15213609}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--panel:#19212c;--soft:#212c3a;--line:#354254;--ink:#e6edf7;--muted:#a6b5c7;--blue:#a0c1ff;--blueSoft:#263c64;--green:#8be0b1;--greenSoft:#204438;--amber:#ffd486;--amberSoft:#4b3922;--red:#ffa2ab;--redSoft:#522e35;--shadow:none}}
+[hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 "PingFang SC","Microsoft YaHei UI","Segoe UI",system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button,select,input{min-height:34px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:6px 11px}button{cursor:pointer;white-space:nowrap}button:hover:not(:disabled){background:var(--soft);border-color:var(--blue)}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:var(--blue);border-color:var(--blue);color:white}@media(prefers-color-scheme:dark){button.primary{color:#10151c}}button.danger{color:var(--red)}button.small{min-height:30px;font-size:12px;padding:4px 9px}button.icon{padding:4px 8px}h1,h2,h3,p{margin:0}h1{font-size:21px;font-weight:700;letter-spacing:-.5px}h2{font-size:16px;font-weight:650}h3{font-size:14px;font-weight:650}.muted{color:var(--muted);font-size:12px}.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px;overflow-wrap:anywhere}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.between{justify-content:space-between}.grow{flex:1;min-width:0}.stack{display:flex;flex-direction:column;gap:10px}.wrap{overflow-wrap:anywhere;min-width:0}.pill{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--muted);padding:3px 8px;border-radius:99px;font-size:12px;font-weight:550}.pill.ok{background:var(--greenSoft);color:var(--green)}.pill.warn{background:var(--amberSoft);color:var(--amber)}.pill.bad{background:var(--redSoft);color:var(--red)}.pill.active{background:var(--blueSoft);color:var(--blue)}.dot{width:7px;height:7px;border-radius:50%;background:currentColor;display:inline-block}
+header{position:sticky;top:0;background:var(--panel);border-bottom:1px solid var(--line);z-index:10;padding:13px max(20px,calc((100% - 1140px)/2));display:flex;align-items:center;gap:14px}.brand{width:38px;height:38px;flex:none;border-radius:12px;background:var(--blueSoft);color:var(--blue);display:grid;place-items:center;font-size:18px;font-weight:750;letter-spacing:-.8px}.headtext{flex:1}.sub{font-size:12px;color:var(--muted)}
+main{max-width:1180px;margin:auto;padding:22px 20px 36px;display:grid;gap:16px}.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow);min-width:0}.section-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}.divider{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.status-title{font-size:16px;font-weight:650;margin:10px 0 3px}.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px 16px;margin:14px 0}.field-title{display:block;color:var(--muted);font-size:12px;margin-bottom:3px}.big{font-size:26px;font-weight:700;letter-spacing:-.75px}.meter{height:6px;background:var(--soft);border-radius:99px;overflow:hidden;margin:10px 0}.meter span{display:block;height:100%;background:var(--blue);transition:width .18s ease-out}.helper{font-size:12px;color:var(--muted)}.banner{padding:12px 15px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:13px}.banner.error{background:var(--redSoft);color:var(--red)}.banner.success{background:var(--greenSoft);color:var(--green)}.banner.busy{background:var(--blueSoft);color:var(--blue)}.banner[hidden]{display:none}.statusline{min-height:20px;overflow-wrap:anywhere}
+.list{display:grid;gap:8px}.connection{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 16px;align-items:start}.connection.current{border-color:var(--blue);background:var(--blueSoft)}.identity{font-size:14px;font-weight:650;overflow-wrap:anywhere}.idpair{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}.idpair .mono{max-width:100%;user-select:all}.actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.more{position:relative}.more summary{list-style:none;cursor:pointer;border:1px solid var(--line);border-radius:8px;padding:5px 10px;background:var(--panel);font-size:12px;white-space:nowrap}.more summary::-webkit-details-marker{display:none}.menu{position:absolute;right:0;top:34px;z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 6px 18px #0002;display:grid;padding:5px;min-width:145px}.menu button{text-align:left;border:none;background:transparent}.empty{padding:26px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}.diagnostic summary.head{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px}.diagnostic summary.head::-webkit-details-marker{display:none}.diagnostic summary.head:after{content:"展开 ⌄";font-size:12px;color:var(--muted)}.diagnostic[open] summary.head:after{content:"收起 ⌃"}.logbox{height:235px;margin-top:10px;overflow:auto;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,Consolas,monospace;user-select:text}.settings{margin-top:14px}.settings input{flex:1;min-width:150px}.overlay{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:18px;z-index:30}.overlay[hidden]{display:none}.modal{width:min(100%,530px);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 15px 60px #0004;max-height:90vh;overflow:auto}.modal h2{font-size:18px}.steps{display:flex;gap:6px;margin:15px 0;align-items:center;color:var(--muted);font-size:12px}.steps span{background:var(--soft);padding:5px 9px;border-radius:6px}.steps .active{color:var(--blue);background:var(--blueSoft);font-weight:650}.modal label{display:grid;gap:5px;font-weight:550}.modal select{width:100%;min-width:0;white-space:normal}.authcode{font:700 25px ui-monospace,Consolas,monospace;letter-spacing:2px;background:var(--soft);padding:12px;border-radius:8px;text-align:center;user-select:all}.modal-action{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}.checkbox{display:flex;align-items:center;gap:5px;font-size:12px}.checkbox input{min-height:0}.errorbox{color:var(--red);font-size:13px;background:var(--redSoft);padding:10px;border-radius:8px;overflow-wrap:anywhere}.errorbox[hidden]{display:none}
+@media(max-width:780px){.grid{grid-template-columns:1fr}main{padding:14px 12px 27px;gap:12px}header{padding:11px 12px}.card{padding:15px}.connection{grid-template-columns:1fr}.actions{justify-content:flex-start}.menu{left:0;right:auto}.detail-grid{gap:10px}.sub{display:none}}@media(max-width:400px){.detail-grid{grid-template-columns:1fr}h1{font-size:18px}header{gap:8px}.brand{width:32px;height:32px}.headtext .muted{display:none}.card{padding:13px}.modal{padding:16px}}
+
+/* RC2: task-focused navigation, visual hierarchy and responsive account rows. */
+:root{--bg:#f5f6f8;--panel:#ffffff;--soft:#f0f2f5;--line:#e3e6eb;--ink:#18212f;--muted:#687487;--blue:#3268d5;--blueSoft:#edf3ff;--shadow:0 1px 3px #20304b06}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11151b;--panel:#1b222c;--soft:#242e3b;--line:#303a48;--ink:#edf2fa;--muted:#a2afbf;--blue:#94b8ff;--blueSoft:#253653;--shadow:none}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11151b;--panel:#1b222c;--soft:#242e3b;--line:#303a48;--ink:#edf2fa;--muted:#a2afbf;--blue:#94b8ff;--blueSoft:#253653;--green:#8be0b1;--greenSoft:#204438;--amber:#ffd486;--amberSoft:#4b3922;--red:#ffa2ab;--redSoft:#522e35;--shadow:none}
+:root[data-theme=light]{color-scheme:light;--green:#087247;--greenSoft:#e5f5ed;--amber:#8a5100;--amberSoft:#fff0d4;--red:#b72c36;--redSoft:#fdecef}
+:root[data-theme=dark] button.primary{color:#10151c}:root[data-theme=dark] .nav button[aria-selected=true]{background:#344763}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .nav button[aria-selected=true]{background:#344763}}:root[data-theme=light] button.primary{color:#fff}
+body{font-size:14px}header{position:sticky;background:var(--bg);padding:17px max(24px,calc((100% - 1200px)/2));border-bottom:1px solid var(--line);gap:12px;align-items:center;flex-wrap:wrap}.headtext{flex:0 1 auto;min-width:126px}header h1{font-size:17px;letter-spacing:-.2px}.brand{width:34px;height:34px;font-size:16px;border-radius:10px;background:#1c2b43;color:#e7efff}.nav{display:flex;gap:3px;padding:4px;border-radius:24px;background:var(--soft);margin:auto;align-items:center}.nav button{border:0;background:transparent;min-height:34px;padding:7px 15px;border-radius:20px;color:var(--muted);font-weight:600}.nav button[aria-selected=true]{color:#fff;background:#223047}.nav button[aria-selected=true]:hover{background:#223047;color:white}.header-actions{margin-left:auto;display:flex;gap:8px;align-items:center}.theme-quick{width:35px;padding:0;min-height:35px;border-radius:50%;font-size:16px}.page{display:grid;gap:18px}.page-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:0 0 2px}.page-head h2{font-size:26px;line-height:1.3;letter-spacing:-.8px}.page-head p{margin-top:4px;color:var(--muted);font-size:13px}.eyebrow{font-size:11px;font-weight:700;letter-spacing:.07em;color:var(--muted);text-transform:uppercase;margin-bottom:4px}.summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.summary-card{display:grid;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}.summary-card h3{font-size:13px;font-weight:600;color:var(--muted)}.summary-number{font-size:29px;font-weight:720;letter-spacing:-1px;font-variant-numeric:tabular-nums}.summary-card p{font-size:12px;color:var(--muted)}.summary-number small{font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;margin-left:4px}
+main{padding:28px 28px 36px;max-width:1240px;gap:14px}.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}.card{border-radius:14px;padding:20px;box-shadow:var(--shadow)}.account-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.account-toolbar input{min-width:190px;flex:1;max-width:320px;background:var(--panel)}.account-toolbar select{min-width:112px}.account-list{display:grid;gap:10px}.account-row{border:1px solid var(--line);border-radius:13px;background:var(--panel);padding:0;overflow:hidden}.account-row.is-current{border-color:#97b5ee}.account-main{display:grid;grid-template-columns:minmax(180px,1.25fr) minmax(150px,1fr) minmax(120px,.7fr) 172px;align-items:center;gap:14px;padding:16px 17px}.account-name{font-weight:650;overflow-wrap:anywhere;font-size:14px}.detail-grid>div{min-width:0}.idpair{flex-wrap:nowrap}.idpair .mono{flex:1;min-width:0;overflow-wrap:anywhere}.settings .checkbox input{flex:0 0 auto;min-width:0;width:14px;height:14px;padding:0}.account-main .quota-value{font-weight:750;font-size:17px;font-variant-numeric:tabular-nums}.account-main .meter{margin:5px 0;height:5px}.account-main .meter span{background:var(--green)}.account-main .meter.low span{background:var(--amber)}.account-main .meter.zero span{background:var(--red)}.account-status{display:grid;gap:5px;justify-items:start}.account-buttons{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}.account-buttons button{font-size:12px;min-height:32px;padding:5px 9px}.account-devices{border-top:1px solid var(--line);padding:10px 15px 14px;background:var(--soft);display:grid;gap:8px}.device-row{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:11px 13px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}.device-row .actions{margin-left:auto}.account-list-caption{display:grid;grid-template-columns:minmax(180px,1.25fr) minmax(150px,1fr) minmax(120px,.7fr) 172px;gap:14px;padding:6px 18px;font-size:12px;font-weight:550;color:var(--muted)}.account-list-caption span:last-child{text-align:right}.diagnostic-page .logbox{height:320px}.diagnostic-page .settings{margin-top:0}.settings-list{display:grid;gap:12px}.setting-line{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap;padding:14px 0;border-bottom:1px solid var(--line)}.setting-line:last-child{border-bottom:0}.setting-line .row{margin-left:auto}.theme-segments{display:flex;gap:3px;background:var(--soft);border-radius:10px;padding:3px}.theme-segments button{border:none;background:transparent;padding:5px 12px;font-size:12px;color:var(--muted)}.theme-segments button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px #0001}.account-empty-note{padding:12px;color:var(--muted);font-size:12px}.muted strong{font-weight:650;color:var(--ink)}
+@media(max-width:880px){header{padding:14px 18px}.headtext{min-width:100px}.headtext .sub{display:none}.nav button{padding:6px 12px}.header-actions{margin-left:0}main{padding:20px 16px}.account-main{grid-template-columns:minmax(150px,1fr) minmax(130px,1fr) auto}.account-status{grid-column:1/2;grid-row:2}.account-buttons{grid-column:3;grid-row:1/3}.account-list-caption{display:none}.nav{margin-left:auto;margin-right:auto}}
+@media(max-width:650px){.nav{order:3;width:100%;justify-content:space-between}.nav button{flex:1;padding:6px 7px}.header-actions{margin-left:auto}.summary-grid{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.summary-card{padding:12px 15px}.summary-card .summary-number{font-size:23px}.account-main{grid-template-columns:1fr 1fr}.account-buttons{grid-column:1/3;grid-row:auto;justify-content:flex-start}.account-status{grid-column:1/3;grid-row:auto;display:flex;flex-wrap:wrap}.page-head h2{font-size:22px}}
+
+.guide-trigger{color:var(--blue);font-weight:650;display:flex;gap:5px;align-items:center}
+.guide-panel{width:min(650px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;display:grid;gap:16px}
+.guide-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.guide-heading h2{font-size:22px;letter-spacing:-.5px}.guide-heading p{margin-top:4px}
+.guide-group-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.07em;margin:9px 0 5px}
+.guide-list{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.guide-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(106px,auto) 88px;align-items:center;gap:12px;padding:13px 14px}
+.guide-row+.guide-row{border-top:1px solid var(--line)}.guide-row h3{font-size:13px}.guide-row p{margin-top:2px;overflow-wrap:anywhere}.guide-row .pill{justify-self:start;white-space:normal;line-height:1.35}.guide-row button{justify-self:stretch}
+.guide-footer{padding-top:10px;border-top:1px solid var(--line)}
+@media(max-width:520px){.guide-panel{padding:16px;gap:11px}.guide-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 9px;padding:10px 12px}.guide-row .guide-info{grid-column:1/3}.guide-row button{justify-self:end}.header-actions{gap:4px}.guide-trigger{padding:4px 6px}}
+
+/* Account-first interface: quota, reset, connection status and explicit actions. */
+.account-main,.account-list-caption{grid-template-columns:minmax(185px,1.15fr) minmax(170px,1.2fr) minmax(124px,.75fr) minmax(188px,1fr)}
+.account-main>div{min-width:0}.account-buttons{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center}
+.account-buttons .primary{font-weight:650}.account-status{display:flex;align-items:flex-start;gap:5px;flex-direction:column}.account-status .pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.quota-block{background:var(--soft);border-radius:10px;padding:10px 12px;min-width:0}.quota-block .meter{height:9px;margin:7px 0;background:var(--panel)}.meter.good>span{background:var(--green)}.meter.low>span{background:var(--amber)}.meter.zero>span{background:var(--red)}.meter.stale>span{opacity:.55}
+.quota-head{display:flex;align-items:baseline;justify-content:space-between;gap:9px;flex-wrap:wrap}.quota-value{font-variant-numeric:tabular-nums;font-size:18px;line-height:1.15;font-weight:750;letter-spacing:-.3px}.quota-value.low{color:var(--amber)}.quota-value.zero{color:var(--red)}
+.quota-meta{display:flex;justify-content:space-between;gap:4px 8px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:4px}.quota-meta span{overflow-wrap:anywhere;min-width:0}.quota-meta strong{font-weight:650}
+.gpt-record{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.gpt-record button{min-height:27px;padding:3px 7px}.checking-info{border:1px solid var(--line);padding:10px 12px;border-radius:9px;font-size:12px;color:var(--muted);background:var(--soft)}.quota-alert{margin-top:9px;padding:9px 11px;border-radius:8px;background:var(--amberSoft);color:var(--amber);font-size:12px}.quota-alert.zero{background:var(--redSoft);color:var(--red)}
+.page-head .actions{justify-content:flex-end}.page-head .actions button{flex-shrink:0}.batch-status{font-size:12px;color:var(--muted);min-width:0;overflow-wrap:anywhere}.dialog-body{display:grid;gap:12px}.dialog-body label{display:grid;gap:5px}.dialog-body .row label{display:flex;align-items:center;gap:7px}.dialog-body input[type=checkbox]{width:16px;height:16px;min-height:0}.modal-footer{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.modal-title{display:flex;justify-content:space-between;align-items:center}.modal .checking-info{margin:0}
+@media(max-width:1000px){.account-main,.account-list-caption{grid-template-columns:minmax(150px,1fr) minmax(145px,1fr) minmax(105px,.7fr) minmax(165px,.9fr);gap:10px}}
+@media(max-width:880px){.account-main{grid-template-columns:minmax(140px,1fr) minmax(150px,1fr) minmax(150px,.85fr);gap:10px}.account-status{grid-column:1/2;grid-row:2}.account-buttons{grid-column:3;grid-row:1/3}.account-list-caption{display:none}}
+@media(max-width:650px){.account-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.account-buttons{grid-column:1/3;grid-row:auto;justify-content:flex-start}.account-status{grid-column:1/3;grid-row:auto;flex-direction:row;align-items:center}.quota-block{padding:8px}.page-head .actions{justify-content:flex-start}.account-toolbar input{min-width:140px}}
+
+/* RC9: device-first workspace, local-vs-remote separation. */
+:root{--blue:#315de0;--bg:#f2f4f8;--soft:#f0f2f7;--line:#e1e7ef}
+:root[data-theme=dark]{--blue:#94b8ff;--bg:#141a23;--soft:#242d3b;--line:#374353}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--blue:#94b8ff;--bg:#141a23;--soft:#242d3b;--line:#374353}}
+.app-side{position:fixed;inset:0 auto 0 0;width:190px;background:var(--panel);border-right:1px solid var(--line);padding:24px 13px;z-index:11;display:flex;flex-direction:column;gap:22px}
+.side-brand{display:flex;gap:9px;align-items:center;padding:0 2px}.side-brand h1{font-size:17px}.side-brand .brand{background:var(--blue);color:var(--panel);font-size:16px;font-weight:750}.side-label{padding-left:12px}.main-nav{display:grid!important;gap:6px;background:none!important;border:none!important;width:100%!important;padding:0!important;order:0!important}.main-nav button{width:100%;text-align:left;justify-content:flex-start;border-radius:10px;background:transparent!important;color:var(--muted)!important;padding:11px 12px!important;font-size:13px;white-space:nowrap}.main-nav button[aria-selected=true]{color:var(--blue)!important;background:var(--blueSoft)!important;font-weight:700}.side-help{margin-top:auto;border-top:1px solid var(--line);padding:12px 7px;color:var(--muted);font-size:12px}
+header{margin-left:190px;padding:15px 21px;background:var(--panel);position:sticky;gap:10px;justify-content:space-between}.headtext{min-width:100px}.headtext .sub{display:block}.header-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;align-items:center}.header-actions button[aria-selected=true]{background:var(--blueSoft);color:var(--blue)}.workspace-picker{display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid var(--line);border-radius:9px;font-size:11px;color:var(--muted);max-width:260px;white-space:nowrap}.workspace-picker select{border:0;min-width:0;max-width:146px;font-size:12px;background:var(--panel);padding:4px}
+main{margin-left:190px;max-width:none;padding:23px 21px 34px}.page-head h2{font-size:25px}.card{border-radius:15px;box-shadow:0 5px 18px #21344b08}.console-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.console-local,.console-remote{display:grid;gap:13px;min-width:0}.advanced-current{margin-top:12px;border-top:1px solid var(--line);padding-top:9px}.advanced-current .current-connection-title{font-size:12px;color:var(--muted);font-weight:600;margin:0 0 7px}.overview-counts{padding:10px 15px}.overview-counts summary{cursor:pointer;color:var(--muted);font-size:12px}.overview-counts .summary-grid{margin-top:12px}.stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}.stat-cell{padding:10px;border-radius:10px;background:var(--soft);min-width:0}.stat-cell b{font-size:23px;display:block;letter-spacing:-.5px}.stat-cell p{font-size:11px;color:var(--muted)}.inventory-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:13px;align-items:start}.inventory-mini-list{display:grid;gap:9px;min-width:0}.inventory-card{display:block;border:1px solid var(--line);background:var(--panel);padding:13px;border-radius:12px;min-width:0;cursor:pointer;text-align:left;width:100%;font-weight:400}.inventory-card:hover,.inventory-card.selected{border-color:var(--blue)}.inventory-card.selected{box-shadow:0 0 0 2px var(--blueSoft)}.inventory-card h3{font-size:14px;overflow-wrap:anywhere;max-width:100%}.inventory-card .row{justify-content:space-between}.inventory-card .helper{margin-top:5px}.inventory-detail{min-width:0}.inventory-route{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:11px;min-width:0}.inventory-route.route-ready{border-color:var(--blue);background:var(--blueSoft)}.route-chain{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:9px 0;font-size:11px;color:var(--muted)}.route-node{background:var(--panel);border:1px solid var(--line);padding:5px 7px;color:var(--ink);border-radius:7px;overflow-wrap:anywhere;max-width:100%;white-space:normal;font-weight:600}.inventory-route .actions{margin-top:9px;justify-content:flex-start}.inventory-route .small{white-space:normal}.inventory-route details{margin-top:8px;font-size:11px;color:var(--muted);overflow-wrap:anywhere}.relation-layout{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.45fr);gap:14px}.workspace-card{display:block;width:100%;text-align:left;white-space:normal;background:var(--panel);border:1px solid var(--line);padding:12px;border-radius:10px;font-weight:400}.workspace-card.active{background:var(--blueSoft);border-color:var(--blue)}.workspace-card strong{display:block;overflow-wrap:anywhere}.relation-row{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.7fr) minmax(0,1fr);gap:10px;padding:13px 0;border-top:1px solid var(--line);align-items:start;min-width:0}.relation-row .small{white-space:normal}.relation-row .wrap{overflow-wrap:anywhere}.relation-head{font-size:11px;color:var(--muted)}.account-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.account-list-caption{display:none!important}.account-row{background:var(--panel);border-radius:14px;min-width:0}.account-main{display:flex!important;flex-direction:column;gap:11px;padding:17px;align-items:stretch}.account-main>div{width:100%;min-width:0}.account-main .account-status{display:flex;flex-direction:row;flex-wrap:wrap;gap:6px}.account-main .account-buttons{justify-content:flex-start;border-top:1px solid var(--line);padding-top:10px}.account-main .account-name{overflow-wrap:anywhere}.account-main .quota-value{font-size:25px}.account-devices{padding:12px}.account-row .device-row{min-width:0;overflow-wrap:anywhere}.account-row .device-row .row{flex-wrap:wrap}.account-row .account-buttons button{white-space:normal}.account-note{color:var(--muted)}.op-route{border:1px solid var(--line);padding:10px;border-radius:9px;display:flex;align-items:flex-start;gap:8px;overflow-wrap:anywhere}.op-route input{flex:none;margin-top:4px}.op-route label{display:block;min-width:0}
+@media(max-width:1100px){.app-side{width:162px;padding:18px 10px}.main-nav button{padding:10px 8px!important;font-size:12px}header,main{margin-left:162px}header{padding:12px 15px}main{padding:17px 15px}.headtext .sub{display:none}.workspace-picker select{max-width:118px}.console-grid,.inventory-layout{gap:11px}.card{padding:15px}.account-main{padding:13px}.summary-grid{gap:8px}}
+@media(max-width:880px){.app-side{width:100%;position:static;min-height:0;gap:6px;padding:8px 12px}.side-brand,.side-label,.side-help{display:none}.main-nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px!important}.main-nav button{text-align:center;justify-content:center;padding:8px 3px!important}header,main{margin-left:0}header{position:static;padding:10px 12px;flex-wrap:wrap}.headtext{min-width:0}main{padding:14px 12px}.console-grid,.inventory-layout,.relation-layout{grid-template-columns:1fr}.account-list{grid-template-columns:repeat(2,minmax(0,1fr))}.relation-row{grid-template-columns:minmax(0,1fr) minmax(0,.7fr) minmax(0,1fr)}}
+@media(max-width:600px){.account-list{grid-template-columns:1fr}.relation-row{grid-template-columns:1fr}.relation-head{display:none}.main-nav button{font-size:11px!important}.workspace-picker{max-width:100%}.workspace-picker select{max-width:165px}}
+#importFields{display:grid;gap:10px}#importFields[hidden]{display:none!important}#importPreview .checkbox{display:flex;align-items:flex-start;gap:8px;margin-top:8px}#importPreview .checkbox input{flex:none;margin:2px 0 0}#importFields .modal-footer{position:sticky;bottom:0;background:var(--panel);padding:8px 0 2px;border-top:1px solid var(--line)}
+/* Task-first horizontal layout. All operations retain their original IDs and handlers. */
+header.rdc-topbar{margin:0;padding:12px 20px 9px;display:block;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:10}
+.top-main{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.top-brand{display:flex;align-items:center;gap:9px;flex:none;font-size:16px;white-space:nowrap}
+.top-brand .brand{width:32px;height:32px;border-radius:10px;font-size:15px}
+.top-nav{display:flex!important;flex-wrap:wrap;justify-content:center;align-items:center;padding:4px!important;background:var(--soft)!important;border:1px solid var(--line)!important;border-radius:12px!important;gap:3px!important;width:auto!important;flex:0 1 auto}
+.top-nav button{min-height:33px;padding:6px 10px!important;border:0!important;border-radius:9px;font-size:12px;white-space:nowrap;color:var(--muted);background:transparent}
+.top-nav button[aria-selected=true]{background:var(--blueSoft)!important;color:var(--blue)!important;font-weight:750}
+.top-tools{display:flex;align-items:center;gap:6px;margin-left:auto}.top-tools button[aria-pressed=true],.section-switch button[aria-pressed=true]{color:var(--blue);background:var(--blueSoft);border-color:var(--blue);font-weight:700}.section-switch{display:flex;gap:6px;flex-wrap:wrap}.section-switch button{min-height:32px}.pill:empty,.helper:empty,.checking-info:empty,.page-head p:empty,.muted:empty,.context-note:empty{display:none!important}.subpage{display:grid;gap:14px;min-width:0}.subpage[hidden]{display:none!important}
+.top-context{display:flex;align-items:center;gap:9px;margin-top:8px;flex-wrap:wrap}
+.top-context .workspace-picker{max-width:none;padding:2px 7px;min-height:33px}.top-context .workspace-picker select{max-width:210px}
+.context-note{font-size:11px;color:var(--muted);min-width:0}.top-context #refreshAll{margin-left:auto}
+main{margin:0 auto!important;max-width:1440px!important;padding:16px 20px 30px!important}
+.page-head{margin-bottom:14px}.page-head .eyebrow{display:none}.page-head h2{font-size:24px}
+.console-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.console-local,.console-remote{display:contents!important}
+.console-grid .card{padding:15px;margin:0}.console-grid .section-head{margin-bottom:8px}
+.console-grid .detail-grid{gap:7px 12px;margin:8px 0}.console-grid .row.divider{padding-top:8px;margin-top:8px;gap:6px}
+.console-grid .status-title{margin:2px 0}.console-grid .quota-block{margin-top:5px}
+.console-grid .advanced-current{margin-top:8px;padding-top:7px}.console-grid .field-title{font-size:11px}
+.console-grid .quota-meta,.console-grid .helper{font-size:11px}.console-grid .stack{gap:5px}
+.overview-counts{margin-top:12px}.device-identity{margin-top:4px;overflow-wrap:anywhere}
+.account-view-toggle{display:flex;flex:none;gap:3px;border:1px solid var(--line);border-radius:9px;padding:2px;background:var(--soft)}
+.account-view-toggle button{border:0;min-height:29px;padding:4px 8px}
+.account-view-toggle button[aria-pressed=true]{color:var(--blue);background:var(--blueSoft);font-weight:700}
+#pageAccounts .account-list{grid-template-columns:minmax(0,1fr);gap:7px}
+#pageAccounts .account-list-caption{display:grid!important;grid-template-columns:minmax(170px,1.25fr) minmax(140px,1.12fr) minmax(112px,.85fr) minmax(170px,1fr);gap:12px;padding:5px 14px}
+#pageAccounts .account-main{display:grid!important;grid-template-columns:minmax(170px,1.25fr) minmax(140px,1.12fr) minmax(112px,.85fr) minmax(170px,1fr);align-items:center;gap:12px;padding:12px 14px}
+#pageAccounts .account-main .account-status{grid-area:auto;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+#pageAccounts .account-main .account-buttons{grid-area:auto;display:flex;flex-wrap:wrap;justify-content:flex-end;border:0;padding:0;gap:5px}
+#pageAccounts .account-main .quota-value{font-size:19px}
+#pageAccounts .account-main .quota-block{padding:8px}
+#pageAccounts .account-main .account-buttons button{font-size:11px;padding:4px 7px;min-height:29px}
+#pageAccounts .account-main .account-name{font-size:13px}
+#pageAccounts.cards-mode .account-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#pageAccounts.cards-mode .account-list-caption{display:none!important}
+#pageAccounts.cards-mode .account-main{display:flex!important;flex-direction:column;align-items:stretch;gap:10px;padding:15px}
+#pageAccounts.cards-mode .account-main .account-status{flex-direction:row;flex-wrap:wrap}
+#pageAccounts.cards-mode .account-main .account-buttons{justify-content:flex-start;border-top:1px solid var(--line);padding-top:8px}
+.import-step{font-weight:700;color:var(--blue);font-size:13px;margin-bottom:7px}
+#importReadStage{display:grid;gap:8px}
+@media(max-width:870px){.top-main{gap:8px}.top-brand{font-size:14px}.top-nav{order:3;flex:1 1 100%;justify-content:space-between}.top-nav button{flex:1 1 auto;padding:6px 8px!important}.context-note{display:none}main{padding:12px!important}.top-context #refreshAll{margin-left:auto}.console-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-layout,.relation-layout{grid-template-columns:1fr}#pageAccounts .account-list-caption{display:none!important}#pageAccounts .account-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px}#pageAccounts .account-main .account-buttons{justify-content:flex-start}#pageAccounts .account-main .account-status{flex-direction:row;flex-wrap:wrap}}
+@media(max-width:620px){header.rdc-topbar{position:static;padding:9px 12px}.top-nav{justify-content:flex-start}.top-nav button{flex:1 1 30%}.console-grid,#pageAccounts.cards-mode .account-list{grid-template-columns:1fr}#pageAccounts .account-main{grid-template-columns:1fr!important}.top-context .workspace-picker select{max-width:130px}.top-context .workspace-picker span{font-size:10px}.console-grid .card{padding:14px}}
+
+/* RC14 precise desktop workbench. Semantic surfaces and one shared grid. */
+:root,:root[data-theme=light]{--bg:#e9edf1;--panel:#f9fafb;--soft:#eaf0f4;--line:#cbd4de;--ink:#1b2936;--muted:#536475;--blue:#245bab;--blueSoft:#dbe7f8;--green:#176e55;--greenSoft:#e0f2e8;--amber:#82521b;--amberSoft:#f7ead6;--red:#a33339;--redSoft:#f9e5e5;--shadow:0 1px 2px #293f5610;--chrome:#f0f3f6}
+:root[data-theme=dark]{--bg:#171d24;--panel:#202831;--soft:#28343f;--line:#394652;--ink:#e8edf2;--muted:#a0b1bf;--blue:#82b1f3;--blueSoft:#283a52;--green:#79d6b3;--greenSoft:#253d36;--amber:#e7b069;--amberSoft:#453829;--red:#f29a9d;--redSoft:#452d31;--shadow:none;--chrome:#1b232b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#171d24;--panel:#202831;--soft:#28343f;--line:#394652;--ink:#e8edf2;--muted:#a0b1bf;--blue:#82b1f3;--blueSoft:#283a52;--green:#79d6b3;--greenSoft:#253d36;--amber:#e7b069;--amberSoft:#453829;--red:#f29a9d;--redSoft:#452d31;--shadow:none;--chrome:#1b232b}}
+body{font:13px/1.5 "Microsoft YaHei UI","PingFang SC","Segoe UI",sans-serif;font-feature-settings:"tnum";letter-spacing:.01em}
+header.rdc-topbar{padding:9px 18px;background:var(--chrome);border-bottom:1px solid var(--line)}
+.top-brand .brand{background:var(--blueSoft);color:var(--blue);border:1px solid var(--line);border-radius:8px;font-weight:780;letter-spacing:-1px}
+.top-nav{border-radius:9px!important;padding:3px!important;gap:2px!important;background:var(--soft)!important}
+.top-nav button{font-size:13px;min-height:32px;border-radius:6px!important;padding:5px 14px!important}
+.top-nav button[aria-selected=true]{background:var(--panel)!important;color:var(--ink)!important;box-shadow:0 1px 3px #0001}
+.top-tools button{min-height:30px;border-color:transparent;background:transparent}.top-tools button:hover{border-color:var(--line)}
+main{padding:20px 22px 28px!important;gap:14px;max-width:1500px!important}.page{gap:14px}.page-head{margin:0 0 2px}.page-head h2{font-size:22px;line-height:1.3;letter-spacing:-.02em;font-weight:710}
+.card,.summary-card{border-radius:10px;padding:15px;box-shadow:none}.card h2{font-size:15px}.section-head{gap:9px;margin-bottom:10px}
+button,select,input{border-radius:6px;min-height:32px;box-shadow:none}.primary{font-weight:650}.small{letter-spacing:0}.pill{border-radius:5px;padding:2px 6px;font-size:11px}
+.console-grid{gap:12px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:stretch}
+.console-grid>.card,.console-grid .card{background:var(--panel);border-color:var(--line)}
+.console-local,.console-remote{display:flex!important;flex-direction:column;gap:12px;min-width:0}
+.console-grid .quota-block{background:transparent;padding:0}.console-grid .big{font-size:35px;letter-spacing:-1px}.console-grid .meter{height:9px}
+#advancedCurrent{border-top:1px solid var(--line);padding-top:9px!important}.quota-extra{display:none!important}.overview-counts{display:none!important}
+.setup-card .section-head{margin-bottom:9px}.setup-card .workspace-picker{max-width:55%;font-size:11px}.setup-card select{min-height:29px;max-width:148px}
+.setup-steps{display:grid;gap:0}.setup-row{display:grid;grid-template-columns:23px minmax(0,1fr) minmax(0,auto) auto;align-items:center;gap:7px;padding:9px 0;border-top:1px solid var(--line);min-height:47px}
+.setup-row strong{font-size:12px;font-weight:650}.step-mark{display:grid;place-items:center;width:21px;height:21px;border-radius:5px;border:1px solid var(--line);color:var(--muted);font-weight:650;font-size:11px}.setup-row.done .step-mark{color:var(--green);border-color:transparent;background:var(--greenSoft)}.setup-detail{font-size:11px;color:var(--muted);max-width:115px;overflow-wrap:anywhere}
+#setupQuotaDetails{font-size:12px;margin-top:8px;color:var(--muted)}.setup-account{display:flex;justify-content:space-between;align-items:center;padding:7px 0;gap:8px;overflow-wrap:anywhere;border-top:1px solid var(--line)}.state-ok{color:var(--green)}
+.summary-link{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:9px 0;background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);gap:10px;white-space:normal}.summary-link span{color:var(--muted);font-size:12px}
+.section-switch{width:max-content;max-width:100%;background:var(--soft);border:1px solid var(--line);padding:3px;border-radius:8px;gap:2px}.section-switch button{background:transparent;border:0;min-height:29px}.section-switch button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #0001}
+.account-toolbar{gap:7px;margin:0}.account-toolbar input{min-width:145px;max-width:260px}.account-toolbar select{min-width:88px;font-size:12px}.account-view-toggle{border-radius:7px}
+#pageAccounts .account-list-caption,#pageAccounts .account-main{grid-template-columns:minmax(140px,1.4fr) minmax(154px,1.36fr) minmax(76px,.72fr) minmax(95px,.85fr) 75px minmax(134px,1fr);gap:10px}
+#pageAccounts .account-list-caption{padding:9px 13px;background:var(--chrome);border:1px solid var(--line);border-bottom:0;border-radius:9px 9px 0 0}
+#pageAccounts .account-list{gap:0;background:var(--panel);border:1px solid var(--line);border-radius:0 0 9px 9px;overflow:hidden}
+#accountListPane{gap:0}#accountListPane .account-toolbar{margin-bottom:13px}#accountCount{padding-top:10px}
+#pageAccounts .account-row{border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--panel);overflow:visible}#pageAccounts .account-row:last-child{border-bottom:0}
+#pageAccounts .account-row.is-current{background:var(--blueSoft);box-shadow:inset 3px 0 var(--blue)}
+#pageAccounts .account-main{padding:10px 13px;min-height:75px;align-items:center}
+#pageAccounts .account-main .quota-block{background:transparent;padding:0}
+#pageAccounts .quota-block .meter{height:5px;background:var(--soft);margin:5px 0}
+#pageAccounts .account-main .quota-value{font-size:17px}.quota-meta{font-size:10px;gap:2px}
+#pageAccounts .account-main .account-name{font-size:13px;font-weight:660}.device-cell,.gpt-cell,.local-cell{font-size:12px}
+.text-action{border:none!important;background:transparent!important;color:var(--blue);min-height:24px!important;padding:3px 0!important;white-space:normal;overflow-wrap:anywhere;text-align:left}.text-action:hover{text-decoration:underline}
+.local-status{font-size:12px;color:var(--muted);white-space:nowrap}.local-status.online{color:var(--green);font-weight:650}.local-status.online:before{content:"";display:inline-block;background:var(--green);width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:2px}
+#pageAccounts .account-main .account-buttons{gap:4px}#pageAccounts .account-main .account-buttons button{font-size:11px;min-height:27px}
+#pageAccounts.cards-mode .account-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:transparent;border:0;overflow:visible}
+#pageAccounts.cards-mode .account-row{border:1px solid var(--line);border-radius:10px}
+#pageAccounts.cards-mode .account-main{gap:9px;padding:14px}.cards-mode .device-cell:before{content:"设备　";color:var(--muted)}.cards-mode .gpt-cell:before{content:"GPT　";color:var(--muted)}
+.inventory-layout{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)}.inventory-mini-list{gap:0;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel)}
+.inventory-card{border:0;border-bottom:1px solid var(--line);border-radius:0!important;padding:11px 13px;background:var(--panel);text-align:left}.inventory-card:last-child{border-bottom:0}.inventory-card.selected{background:var(--blueSoft);box-shadow:inset 3px 0 var(--blue)}.inventory-card .helper{font-size:11px}
+.inventory-route{border-radius:6px;margin-top:8px;padding:10px;border-color:var(--line)}.inventory-route.route-ready{background:var(--panel);border-color:var(--line)}
+.guide-panel{gap:8px}.help-case{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:12px 0;border-top:1px solid var(--line)}.help-case h3{grid-column:1}.help-case p{font-size:12px;grid-column:1;color:var(--muted)}.help-case button{grid-column:2;grid-row:1/3;align-self:center}
+.bind-stage{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center}.bind-stage span{font-weight:700;color:var(--blue)}
+.modal{border-radius:12px;padding:19px;background:var(--panel);box-shadow:0 20px 60px #0004}.banner{border-radius:6px;padding:7px 12px;font-size:12px}
+@media(max-width:1050px){#pageAccounts .account-main,#pageAccounts .account-list-caption{grid-template-columns:minmax(120px,1.3fr) minmax(125px,1.15fr) minmax(65px,.6fr) minmax(70px,.7fr) 62px minmax(115px,1fr);gap:7px}.setup-row{grid-template-columns:20px minmax(0,1fr) auto}.setup-row .setup-detail{grid-column:2;grid-row:2;max-width:none}.setup-row button{grid-column:3;grid-row:1/3}}
+@media(max-width:850px){header.rdc-topbar{padding:9px 12px}.top-nav{order:0;flex:0 1 auto!important}.top-main{gap:8px}.top-brand{font-size:14px}main{padding:14px!important}.console-grid{grid-template-columns:1fr 1fr}#pageAccounts .account-list-caption{display:none!important}#pageAccounts .account-list{border-radius:9px}#pageAccounts .account-main{grid-template-columns:minmax(0,1.25fr) minmax(0,1.15fr) minmax(0,1fr)!important;gap:8px}.identity-cell{grid-column:1;grid-row:1}.quota-block{grid-column:2;grid-row:1/3}.device-cell{grid-column:1;grid-row:2}.gpt-cell{grid-column:1;grid-row:3}.local-cell{grid-column:2;grid-row:3}.account-buttons{grid-column:3;grid-row:1/4!important;justify-content:flex-end!important}.inventory-layout,.relation-layout{grid-template-columns:1fr}}
+@media(max-width:620px){.top-nav{order:3;width:100%!important;flex:1 1 100%!important}.console-grid{grid-template-columns:1fr}.setup-row{grid-template-columns:22px minmax(0,1fr) auto}#pageAccounts .account-main{grid-template-columns:1fr 1fr!important}.account-buttons{grid-column:1/3!important;grid-row:auto!important;justify-content:flex-start!important}.gpt-cell,.local-cell{grid-row:auto}.quota-block{grid-row:1/3}.inventory-layout{grid-template-columns:1fr}#pageAccounts.cards-mode .account-list{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* Final rendered-screen pass: align the two headline cards and use the
+   remaining space for progress and compact device/GPT rows. */
+.console-grid{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);align-items:stretch}
+.console-local,.console-remote{display:contents!important}
+.local-card{grid-column:1;grid-row:1}.current-quota-card{grid-column:2;grid-row:1}
+.setup-card{grid-column:1;grid-row:2/4}#gptSummaryCard{grid-column:2;grid-row:2}.remote-card{grid-column:2;grid-row:3}
+.console-grid .card{padding:13px 15px}.console-grid .section-head{margin-bottom:8px}
+#advancedCurrent{border:0;padding-top:0!important;margin-top:2px!important}#advancedCurrent>.divider{border-top:0;padding-top:5px!important;margin-top:2px!important}.console-grid .status-title{font-size:18px;font-weight:650}.console-grid .big{font-size:32px}
+.local-card #runHint{font-size:11px}.console-grid .row.divider{padding-top:7px;margin-top:7px}
+.setup-card .setup-row{padding:8px 0;min-height:43px}.setup-card .setup-detail{max-width:165px}.setup-card .step-mark{border-radius:50%;width:22px;height:22px}
+.home-device-line{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:33px;width:100%;padding:6px 3px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;text-align:left;white-space:normal}
+.home-device-line:last-child{border-bottom:0}.remote-card .inventory-mini-list{border:0;background:none}.home-device-line strong{font-weight:550;font-size:12px}.summary-link{padding:6px 2px}
+#gptSummaryCard .row.divider{padding:6px 0 0;margin-top:4px}.remote-card .section-head{margin-bottom:3px}
+.accounts-head{align-items:center;min-height:40px;margin-bottom:0}.accounts-head .actions{gap:5px}.accounts-head .section-switch{flex-shrink:0}
+#accountNote{padding:5px 12px;border:0;border-radius:0;background:transparent;font-size:11px}
+#pageAccounts .account-main{min-height:69px;padding-top:8px;padding-bottom:8px}
+#pageAccounts .account-row.is-current{background:color-mix(in srgb,var(--blueSoft) 50%,var(--panel));box-shadow:inset 3px 0 var(--blue)}
+.route-gpt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:5px 0}
+.inventory-card .helper:empty{display:none}.inventory-card{min-height:62px}
+@media(max-width:760px){.console-grid{grid-template-columns:1fr}.console-grid .card{grid-area:auto!important}.accounts-head{align-items:flex-start}}
+
+.device-card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}.device-card-meta .helper{margin:0}
+.relation-row{grid-template-columns:minmax(116px,1.25fr) minmax(80px,.8fr) minmax(68px,.7fr) minmax(60px,.65fr) minmax(78px,.9fr);gap:8px;align-items:center;padding:10px 0}
+.relation-row .relation-actions{gap:3px}.relation-row button.small{min-height:26px;padding:3px 6px;font-size:11px}
+@media(max-width:760px){.relation-row{grid-template-columns:1fr 1fr}.relation-row .relation-actions{grid-column:1/3}.relation-head{display:none}}
+
+/* RC15 · Antigravity reference: graphite materials, quiet depth and compact native-style controls.
+   The visual system is independent of business state and continues to use semantic tokens. */
+:root,:root[data-theme=light]{
+ --bg:#f1f3f5;--chrome:#f1f3f5;--panel:#fdfdfe;--panelTop:#fff;--soft:#e9edf1;--line:#dbe0e5;--ink:#1f2a33;--muted:#66737f;
+ --blue:#2765db;--blueSoft:#e8eefc;--action:#2867e8;--green:#13856b;--greenSoft:#e3f3ed;--amber:#9a621c;--amberSoft:#f6eddb;--red:#bb414a;--redSoft:#fae7e8;
+ --row-alt:#f6f8fa;--row-select:#eaf0ff;--text-action:#265cc1;--surface-shadow:0 7px 22px #3145590b,0 1px 2px #3145590b;
+ --raised-shadow:0 1px 2px #30455d13,inset 0 1px 0 #ffffffad;--soft-border:#e2e6ea;--nav-bg:#e6eaee;
+}
+:root[data-theme=dark]{
+ --bg:#15191d;--chrome:#15191d;--panel:#1c2126;--panelTop:#20252b;--soft:#222930;--line:#2d343b;--ink:#eff2f4;--muted:#a5b0bb;
+ --blue:#75a7ff;--blueSoft:#20324d;--action:#2865ed;--green:#40cfaa;--greenSoft:#214038;--amber:#e9b465;--amberSoft:#403326;--red:#f18c96;--redSoft:#412b32;
+ --row-alt:#20262d;--row-select:#202c3f;--text-action:#7faeff;--surface-shadow:0 9px 24px #00000026,inset 0 1px 0 #ffffff04;
+ --raised-shadow:0 2px 5px #00000024,inset 0 1px 0 #ffffff08;--soft-border:#272d33;--nav-bg:#1b2025;
+}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+ --bg:#15191d;--chrome:#15191d;--panel:#1c2126;--panelTop:#20252b;--soft:#222930;--line:#2d343b;--ink:#eff2f4;--muted:#a5b0bb;
+ --blue:#75a7ff;--blueSoft:#20324d;--action:#2865ed;--green:#40cfaa;--greenSoft:#214038;--amber:#e9b465;--amberSoft:#403326;--red:#f18c96;--redSoft:#412b32;
+ --row-alt:#20262d;--row-select:#202c3f;--text-action:#7faeff;--surface-shadow:0 9px 24px #00000026,inset 0 1px 0 #ffffff04;
+ --raised-shadow:0 2px 5px #00000024,inset 0 1px 0 #ffffff08;--soft-border:#272d33;--nav-bg:#1b2025;
+}}
+body{background:var(--bg);font:13px/1.5 "Segoe UI Variable Text","Microsoft YaHei UI","PingFang SC","Segoe UI",sans-serif;letter-spacing:0;-webkit-font-smoothing:antialiased}
+header.rdc-topbar{padding:15px 22px 11px;border:0;background:var(--chrome);box-shadow:none}
+.top-main{gap:14px;position:relative}.top-brand{gap:10px;font-weight:730;letter-spacing:-.2px}
+.top-brand .brand{height:32px;width:32px;padding:1px;border:1px solid #36557b;border-radius:9px;background:linear-gradient(145deg,#1d2c42,#131b27);box-shadow:0 4px 9px #0003;display:grid;place-items:center}
+.brand svg{width:27px;height:27px;display:block}
+.top-nav{padding:4px!important;border:1px solid transparent!important;background:var(--nav-bg)!important;border-radius:999px!important;gap:2px!important;box-shadow:inset 0 1px 1px #00000008;align-items:center}
+.top-nav button{display:flex;align-items:center;gap:6px;min-height:35px;padding:4px 12px 4px 5px!important;font-weight:550;border-radius:999px!important;background:transparent!important;color:var(--muted)}
+.nav-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;flex:none}.nav-icon svg{height:17px;width:17px;display:block}
+.top-nav button[aria-selected=true]{background:transparent!important;color:var(--ink)!important;font-weight:700;box-shadow:none}
+.top-nav button[aria-selected=true] .nav-icon{background:var(--panelTop);color:#2865db;box-shadow:var(--raised-shadow)}
+:root[data-theme=dark] .top-nav button[aria-selected=true] .nav-icon{background:#f4f6f8;color:#17212c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .top-nav button[aria-selected=true] .nav-icon{background:#f4f6f8;color:#17212c}}
+.top-tools{gap:6px}.top-tools button{display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 9px;border:0;background:var(--nav-bg);border-radius:999px;color:var(--muted);font-weight:550}
+.top-tools button:hover:not(:disabled){background:var(--soft);color:var(--ink)}.top-tools button svg{width:16px;height:16px;flex:none}
+.top-tools .theme-quick{display:grid;place-items:center;padding:0;width:34px;min-height:34px}
+main{padding:19px 22px 28px!important;max-width:1500px!important;gap:14px}
+.card,.summary-card{border:1px solid var(--soft-border);border-radius:14px;background:linear-gradient(180deg,var(--panelTop) 0%,var(--panel) 90%);box-shadow:var(--surface-shadow)}
+.console-grid .card{border-color:var(--soft-border);padding:17px;background:linear-gradient(180deg,var(--panelTop),var(--panel));box-shadow:var(--surface-shadow)}
+.card h2,.section-head h2{font-size:15px;font-weight:650;letter-spacing:-.1px}.console-grid .section-head{margin-bottom:11px}
+.page-head h2{font-size:21px;font-weight:700;letter-spacing:-.3px}
+button,input,select{border:1px solid var(--soft-border);border-radius:8px;background:var(--soft);color:var(--ink);box-shadow:none;min-height:32px}
+button{font-weight:550;transition:background .12s,color .12s,box-shadow .12s}
+button:hover:not(:disabled){border-color:var(--line);background:color-mix(in srgb,var(--soft) 70%,var(--ink) 6%);box-shadow:var(--raised-shadow)}
+button.primary,:root[data-theme=dark] button.primary,:root[data-theme=light] button.primary{background:var(--action);border-color:var(--action);color:#fff;box-shadow:0 2px 5px #1550c22b,inset 0 1px 0 #ffffff16;font-weight:650}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) button.primary{color:#fff}}
+button.primary:hover:not(:disabled){background:#3675f3;border-color:#3675f3;color:#fff}
+button:disabled{opacity:.52;box-shadow:none}
+input,select{background:var(--nav-bg);border-color:var(--soft-border);box-shadow:inset 0 1px 2px #18233103}
+input:focus,select:focus{border-color:var(--blue)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.section-switch,.account-view-toggle{border:0;background:var(--nav-bg);padding:4px;border-radius:999px;box-shadow:inset 0 1px 1px #00000008}
+.section-switch button,.account-view-toggle button{border:0;background:transparent;border-radius:999px;min-height:30px;color:var(--muted)}
+.section-switch button[aria-pressed=true],.account-view-toggle button[aria-pressed=true]{color:var(--ink);background:var(--panelTop);font-weight:650;box-shadow:var(--raised-shadow)}
+.account-toolbar{gap:7px;margin-bottom:10px}.account-toolbar input{min-width:150px}.account-toolbar select{border-radius:8px}.account-toolbar .rdc-filter{min-width:142px;max-width:255px;text-overflow:ellipsis}
+.accounts-head .actions button{min-height:34px}.accounts-head .actions .small{font-size:12px}
+#pageAccounts .account-list-caption{background:var(--panel);border:0;border-radius:12px 12px 0 0;padding:11px 14px;color:var(--muted);font-weight:600}
+#pageAccounts .account-list{background:var(--panel);border:0;border-radius:0 0 12px 12px;box-shadow:var(--surface-shadow)}
+#pageAccounts .account-row{border:0;border-bottom:1px solid var(--soft-border);background:var(--panel)}
+#pageAccounts .account-row:nth-child(even){background:var(--row-alt)}
+#pageAccounts .account-row.is-current{background:var(--row-select);box-shadow:inset 3px 0 var(--action)}
+#pageAccounts .account-row:hover{background:color-mix(in srgb,var(--panel) 85%,var(--blue) 5%)}
+#pageAccounts .account-main{padding:9px 14px;min-height:69px}
+#pageAccounts .account-main .account-name{font-size:13px;font-weight:650;letter-spacing:.005em}
+#pageAccounts .account-main .quota-block{border-radius:7px;padding:7px 8px;background:var(--soft)}
+#pageAccounts .account-main .quota-block.quota-tone-good{background:var(--greenSoft)}
+#pageAccounts .account-main .quota-block.quota-tone-low{background:var(--amberSoft)}
+#pageAccounts .account-main .quota-block.quota-tone-zero{background:var(--redSoft)}
+#pageAccounts .account-main .quota-block.quota-tone-empty,#pageAccounts .account-main .quota-block.quota-tone-stale{background:var(--soft)}
+#pageAccounts .quota-block .meter{height:5px;margin:6px 0 5px;background:color-mix(in srgb,var(--ink) 10%,transparent);border-radius:99px;overflow:hidden}
+#pageAccounts .quota-block .meter span{border-radius:99px}
+#pageAccounts .quota-block .quota-value{font-size:16px;letter-spacing:-.35px;font-weight:750;font-variant-numeric:tabular-nums;line-height:1.2}
+#pageAccounts .quota-block.quota-tone-good .quota-value{color:var(--green)}
+#pageAccounts .quota-block .quota-meta{font-size:10px;line-height:1.4}
+#pageAccounts .account-main .account-buttons button{min-height:29px;border-radius:7px;font-size:11px}
+#pageAccounts .account-main .account-buttons button.primary,.relation-actions button.primary{background:var(--blueSoft);color:var(--blue);border-color:color-mix(in srgb,var(--blue) 25%,var(--soft-border));box-shadow:none}
+#pageAccounts .account-main .account-buttons button.primary:hover:not(:disabled),.relation-actions button.primary:hover:not(:disabled){background:var(--action);color:white;border-color:var(--action)}
+#pageAccounts.cards-mode .account-list{background:transparent;box-shadow:none}
+#pageAccounts.cards-mode .account-row{border:1px solid var(--soft-border);border-radius:13px;background:linear-gradient(180deg,var(--panelTop),var(--panel));box-shadow:var(--surface-shadow)}
+.text-action,.summary-link{color:var(--text-action)}.text-action:hover:not(:disabled),.summary-link:hover:not(:disabled){box-shadow:none;background:transparent!important}
+.pill{border-radius:6px;font-weight:570;padding:3px 7px}.pill.ok{color:var(--green)}.pill.warn{color:var(--amber)}
+.console-grid .current-quota-card .big{font-size:34px;font-weight:740;letter-spacing:-.9px}
+.console-grid .current-quota-card .meter{height:8px;background:var(--soft);border-radius:99px}.meter span{border-radius:99px}
+.setup-row{border-top:1px solid var(--soft-border)}.setup-row strong{font-weight:570;font-size:13px}
+.setup-row .step-mark{border-color:var(--soft-border);box-shadow:inset 0 1px 0 #ffffff05;background:var(--nav-bg)}
+.setup-row.done .step-mark{background:var(--greenSoft);color:var(--green)}
+.setup-row button.small{border:0;background:var(--blueSoft);color:var(--blue);min-height:29px;font-weight:600}
+.setup-row button.small:hover:not(:disabled){background:var(--action);color:white}
+.inventory-mini-list{border:0;border-radius:13px;box-shadow:var(--surface-shadow);background:var(--panel)}
+.inventory-card{border:0;border-radius:0!important;background:var(--panel);border-bottom:1px solid var(--soft-border);padding:12px 14px;min-height:69px}
+.inventory-card:nth-child(even){background:var(--row-alt)}
+.inventory-card.selected{background:var(--row-select);box-shadow:inset 3px 0 var(--action)}
+.inventory-card h3{font-size:13px;font-weight:650}.device-card-meta{gap:8px}
+.duplicate-marker{color:var(--amber);background:var(--amberSoft);padding:2px 6px;border-radius:5px;font-size:11px}
+.device-group-tools{margin-top:8px;margin-bottom:9px;gap:6px}
+.device-name-edit{font-size:12px;color:var(--muted)}.device-name-edit label{margin-top:8px}
+.inventory-route,.op-route{border:1px solid var(--soft-border);border-radius:10px;background:var(--soft);box-shadow:none}
+.inventory-route.route-ready{background:var(--soft);border-color:var(--soft-border)}
+.workspace-card{border:0;background:var(--soft);border-radius:9px;margin-bottom:2px}.workspace-card.active{background:var(--row-select);box-shadow:inset 3px 0 var(--action)}
+.modal{border:1px solid var(--soft-border);border-radius:15px;background:linear-gradient(180deg,var(--panelTop),var(--panel));box-shadow:0 20px 65px #10141c6b;max-width:min(100%,570px)}
+.checking-info{background:var(--soft);border-color:var(--soft-border);border-radius:9px}
+.banner{border-radius:8px;border-color:var(--soft-border)}
+@media(max-width:900px){header.rdc-topbar{padding:12px 14px}.top-main{gap:8px}.top-brand{font-size:14px}.top-nav button{padding:4px 9px 4px 4px!important}.nav-icon{width:27px;height:27px}.nav-icon svg{width:16px;height:16px}.top-tools button{padding:4px 7px}.top-tools button svg{width:15px;height:15px}.console-grid .card{padding:13px}}
+@media(max-width:650px){.top-nav{order:3;justify-content:center}.top-tools button span{font-size:12px}.top-nav button{justify-content:center}.top-main{gap:7px}}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}}
+
+.top-brand .brand{padding:0;background:none;border:0;box-shadow:none}.top-brand .brand img{width:32px;height:32px;display:block}#updateBadge{color:var(--blue);border-color:var(--blue);font-size:11px}
+/* 批量授权弹窗 */
+.batch-modal{width:min(100%,640px)}
+.batch-modal textarea{width:100%;min-height:132px;resize:vertical;padding:9px;border:1px solid var(--soft-border);border-radius:8px;background:var(--nav-bg);color:var(--ink);font:12px/1.55 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}
+.batch-progress{display:grid;gap:8px}
+.batch-count{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.batch-rows{display:grid;gap:6px;max-height:230px;overflow:auto;border:1px solid var(--soft-border);border-radius:8px;padding:8px;background:var(--soft)}
+.batch-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px 8px;border-radius:7px;background:var(--panel)}
+.batch-row strong{font-weight:600;overflow-wrap:anywhere;font-size:12px}
+.batch-row .helper{grid-column:1/3;overflow-wrap:anywhere}
+.batch-known-rows{display:grid;gap:7px;max-height:260px;overflow:auto;padding:2px}.batch-known-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,1fr);gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}.batch-known-row strong{overflow-wrap:anywhere;font-size:12px}.batch-known-row input{width:100%;min-width:0}.batch-known-row .helper{display:block;margin:2px 0 0}
+</style>
+</head>
+<body>
+<header class="rdc-topbar">
+<div class="top-main"><div class="top-brand"><div class="brand"><img src="assets/rdc-icon.svg" alt=""></div><strong>RDC Tools</strong></div>
+<nav class="nav top-nav" aria-label="主导航" role="tablist">
+<button id="navOverview" role="tab" aria-controls="pageOverview" aria-selected="true"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg></span><span>控制台</span></button>
+<button id="navAccounts" role="tab" aria-controls="pageAccounts" aria-selected="false"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="8" r="3.4"/><path d="M3.8 20v-2.4a5.3 5.3 0 0 1 5.3-5.3h1.8a5.3 5.3 0 0 1 5.3 5.3V20M17 5.3a3.2 3.2 0 0 1 0 6.2M18.3 13.8a4.6 4.6 0 0 1 2 3.8V20"/></svg></span><span>账号与额度</span></button>
+<button id="navDevices" role="tab" aria-controls="pageDevices" aria-selected="false"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M8 20h8M12 17v3"/></svg></span><span>设备中心</span></button>
+</nav><div class="top-tools"><button id="updateBadge" class="small" title="检查更新">检查更新</button><button id="navSettings" class="small" aria-controls="pageSettings" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--chrome)"/><circle cx="16" cy="12" r="2" fill="var(--chrome)"/><circle cx="10" cy="17" r="2" fill="var(--chrome)"/></svg><span>设置</span></button><button id="guideToggle" class="guide-trigger small" aria-haspopup="dialog" aria-expanded="false" aria-controls="guideModal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.7 1.5c-.9 1-2.2 1.2-2.2 3M12 17h.01"/></svg><span>使用帮助</span></button><button id="themeQuick" class="theme-quick" title="切换主题" aria-label="切换主题"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></button></div></div>
+<button id="refreshAll" hidden>刷新显示</button></header>
+<main>
+<div id="message" class="banner" role="status" aria-live="polite" hidden></div>
+<div id="pageOverview" class="page" role="tabpanel" aria-labelledby="navOverview">
+<button id="goAccounts" hidden>查看 RDC 账号</button>
+
+<div class="console-grid"><div class="console-local">
+<section class="card local-card" aria-labelledby="currentTitle">
+<div class="section-head"><h2 id="currentTitle" tabindex="-1">本机远控连接</h2><span id="badgeRun" class="pill"><i class="dot"></i>检查中</span></div>
+<span class="field-title">当前 RDC 账号</span><div class="status-title wrap" id="ovAccount">读取中…</div><div id="ovDevice" class="muted wrap">正在读取设备信息</div>
+<section class="advanced-current" id="advancedCurrent" aria-label="本机远控操作"><div class="row divider"><button class="primary mutate" id="btnStart">启动远控</button><button class="mutate" id="btnStop">停止远控</button><button class="mutate" id="btnRestart">重启远控</button></div>
+<p class="muted" id="runHint" style="margin-top:8px">查看本机远控是否在线。</p></section><div class="row divider"><button id="openLocalSwitch" class="primary mutate">切换本机 RDC 账号</button><p id="localSwitchHint" class="helper wrap"></p><button id="homeDiagnostics" class="small" style="margin-top:7px" hidden>查看故障诊断 →</button></div>
+</section>
+<section class="card current-quota-card" aria-labelledby="quotaTitle">
+<div class="section-head"><h2 id="quotaTitle" tabindex="-1">当前 RDC 账号额度</h2><button id="btnQuotaRefresh" class="small mutate">刷新额度</button></div>
+<div class="quota-block"><div class="row between"><div class="big" id="qPct">—</div><span class="pill" id="qState">未读取</span></div><div class="meter" role="progressbar" aria-label="官方额度" id="qMeter" aria-valuemin="0" aria-valuemax="100"><span id="qBar" style="width:0%"></span></div><div class="quota-meta"><strong id="qCountdown">—</strong><span id="qTimeShort">—</span></div></div><p id="qAlert" class="quota-alert" hidden></p>
+<div class="stack quota-extra"><div class="row between"><span class="muted">读取账号</span><span id="qAccount" class="wrap">—</span></div><div class="row between"><span class="muted">套餐 / 重置</span><span id="qPlan" class="wrap">—</span></div><div class="row between"><span class="muted">更新时间</span><span id="qFetched" class="wrap">—</span></div><p class="helper statusline" id="qDetail"></p></div>
+<div class="row divider"><button id="btnQuotaLogin" class="mutate">授权读取额度与设备</button><button id="btnOpenBilling">打开 RDC 账户管理</button></div>
+
+</section></div>
+<div class="console-remote"><section class="card setup-card" id="setupCard"><div class="section-head"><h2>连接进度</h2><label class="workspace-picker"><span>GPT 账号</span><select id="workspaceSelect" aria-label="选择 GPT 账号"><option value="">选择 GPT</option></select></label></div><div id="setupSteps" class="setup-steps" aria-live="polite"></div><details id="setupQuotaDetails"><summary>查看 RDC 授权进度</summary><div id="setupQuotaList"></div></details></section><section class="card" id="gptSummaryCard"><div class="section-head"><h2>GPT 关联账号</h2><span class="pill" id="gptScopeBadge">未指定</span></div><div id="gptSummary"></div><div class="row divider"><button id="homeConnectGpt" class="small mutate" hidden>读取 GPT 账号与 RDC 关联</button><button id="homeRelations" class="small">查看全部关联</button></div></section>
+<section class="card remote-card"><div class="section-head"><div><h2>其他设备</h2></div><button id="homeDevicesGo" class="small">设备中心 →</button></div><div id="homeDeviceList" class="inventory-mini-list"></div><p id="homeInventoryHint" class="helper"></p></section></div></div>
+<details class="card overview-counts"><summary>统计</summary><div class="summary-grid"><div class="summary-card"><h3>已登记的 RDC 账号</h3><div id="sumAccounts" class="summary-number">—</div><p></p></div><div class="summary-card"><h3>设备记录</h3><div id="sumDevices" class="summary-number">—</div><p></p></div><div class="summary-card"><h3>额度已读取</h3><div id="sumQuota" class="summary-number">—</div><p></p></div></div></details>
+</div>
+<div id="pageDevices" class="page" role="tabpanel" aria-labelledby="navDevices" hidden><div class="page-head"><div><p class="eyebrow">Devices</p><h2>设备中心</h2><p></p></div><div class="actions"><button id="deviceRefresh" class="small mutate">刷新设备</button><button id="deviceSyncGpt" class="small mutate">同步 GPT 关联</button><button id="manageDevices" class="small">管理设备</button><button id="authThisPC" class="primary mutate" hidden>切换到本机</button><button id="remoteHelp" class="small">连接新设备</button></div></div>
+<div class="account-toolbar"><select id="deviceRdc" class="rdc-filter" aria-label="按 RDC 账号筛选设备"><option value="">全部 RDC 账号</option></select><input id="deviceSearch" placeholder="搜索设备名或 ID" aria-label="搜索设备"><select id="deviceScope"><option value="all">全部设备</option><option value="linked">已关联 GPT 的设备</option><option value="local">本机</option><option value="remote">其他设备</option></select><select id="deviceGpt" aria-label="按 GPT 筛选设备"><option value="">全部 GPT</option></select><select id="deviceState"><option value="all">全部状态</option><option value="online">在线</option><option value="offline">离线</option><option value="unknown">状态未知</option></select></div>
+<div class="inventory-layout"><div id="deviceInventoryList" class="inventory-mini-list" tabindex="-1"></div><section class="card inventory-detail" id="deviceInventoryDetail" aria-live="polite"><h2>选择设备</h2></section></div><p id="inventoryHint" class="helper"></p><p id="deviceBatchStatus" class="batch-status" aria-live="polite"></p></div>
+<div id="pageAccounts" class="page" role="tabpanel" aria-labelledby="navAccounts" hidden>
+<div class="page-head accounts-head"><div class="section-switch" role="group" aria-label="账号与额度查看方式"><button id="navAccountList" aria-pressed="true" aria-controls="accountListPane">按 RDC 账号</button><button id="navRelations" aria-pressed="false" aria-controls="pageRelations">按 GPT 账号</button></div><div class="actions"><button id="importGpt" class="small mutate">读取 GPT 账号与 RDC 关联</button><button id="addAuth" class="small mutate" hidden>切换到本机</button><button id="manageAccounts" class="small">管理账号</button><button id="batchAuthOpen" class="small">批量授权</button><button id="addAccount" class="primary mutate">授权读取 RDC 额度与设备信息</button></div></div>
+
+<div id="accountListPane" class="subpage"><div class="account-toolbar"><div class="account-view-toggle" role="group" aria-label="账号显示方式"><button id="accountViewList" class="small" aria-pressed="true">列表</button><button id="accountViewCards" class="small" aria-pressed="false">卡片</button></div><select id="accountRdc" class="rdc-filter" aria-label="选择 RDC 账号"><option value="">全部 RDC 账号</option></select><input id="accountSearch" placeholder="搜索邮箱或设备名称" aria-label="搜索账号"><select id="accountFilter" aria-label="额度筛选"><option value="all">全部额度</option><option value="verified">已更新</option><option value="attention">需授权或刷新</option><option value="low">额度偏低</option></select><select id="localFilter" aria-label="本机状态"><option value="all">本机状态</option><option value="current">正在使用</option><option value="other">未连接</option></select><select id="accountGpt" aria-label="GPT 关联"><option value="">全部 GPT</option></select><select id="accountSort" aria-label="排序"><option value="current">当前账号优先</option><option value="email">按账号名称</option><option value="quota">按官方剩余额度</option><option value="reset">按重置时间</option></select><button id="refreshAccounts" class="small" hidden>↻ 刷新列表</button><button id="refreshAllQuota" class="small">刷新额度与设备</button><span id="batchStatus" class="batch-status" aria-live="polite"></span></div>
+<p id="accountNote" class="checking-info" hidden></p><div class="account-list-caption"><span>RDC 账号</span><span>剩余额度</span><span>关联设备</span><span>关联 GPT</span><span>本机状态</span><span>操作</span></div>
+<div id="connections" tabindex="-1" class="account-list" aria-live="polite"><div class="empty">正在读取保存的账号记录…</div></div>
+<p id="accountCount" class="helper"></p></div>
+<div id="pageRelations" class="subpage" role="region" aria-labelledby="navRelations" hidden><div class="relation-layout"><section class="card"><h2>GPT 账号记录</h2><div id="workspaceCards" class="stack" style="margin-top:12px"></div><details id="historyGptRecords" hidden style="margin-top:16px"><summary id="historyGptTitle">历史关联待核对</summary><div class="stack" id="historyGptList" style="margin-top:8px"></div></details></section><section class="card" id="workspaceDetail"><h2>选择 GPT 账号</h2></section></div></div>
+</div>
+<div id="pageSettings" class="page" role="region" aria-labelledby="navSettings" hidden>
+<div class="page-head"><div><p class="eyebrow">Settings</p><h2>设置</h2><p></p></div></div>
+<div class="section-switch" role="group" aria-label="设置与诊断"><button id="navPreferences" aria-pressed="true" aria-controls="settingsPane">常规设置</button><button id="navDiagnostics" aria-pressed="false" aria-controls="pageDiagnostics">故障诊断</button></div><div id="settingsPane" class="subpage"><section class="card settings-list"><h2>连接与运行</h2>
+<div class="setting-line"><div><h3>代理地址</h3></div><div class="row"><input type="text" id="proxy" placeholder="留空表示直连" autocomplete="off" readonly aria-label="代理地址"><button id="editProxy">编辑</button><button id="saveProxy" class="mutate" hidden>保存</button></div></div>
+<div class="setting-line"><div><h3 id="settingsKeepaliveTitle" tabindex="-1">开机自启与保持远控连接</h3><p class="helper" id="keepaliveStatus"></p></div><label class="checkbox"><input id="keepalive" type="checkbox" disabled>开启</label></div>
+<div class="setting-line" id="startupNetworkRow" hidden><div><h3>开机启动前等待 V2rayN 网络就绪</h3><p class="helper">TUN、10808 代理端口及 RDC 服务全部就绪后自动连接；未就绪时自动延后重试，不影响手动启动。</p></div><label class="checkbox"><input id="startupWaitNetwork" type="checkbox" disabled>开启</label></div>
+<div class="setting-line"><div><h3>开机自启后最小化到托盘</h3><p class="helper" id="startupMinimizedHint">仅影响开机自启，手动打开仍显示主窗口。</p></div><label class="checkbox"><input id="startupMinimized" type="checkbox" checked disabled>开启</label></div>
+<div class="setting-line"><div><h3>额度提醒</h3><p class="helper">低于设定比例时提醒。</p></div><div class="row"><input id="quotaThreshold" type="number" min="1" max="100" value="20" aria-label="额度提醒阈值百分比" style="width:80px"> % <button id="saveThreshold" class="small mutate">保存</button></div></div><div class="setting-line"><div><h3>配置目录</h3><p id="ovDataDir" class="mono">—</p></div><span id="ovProxy" class="helper">—</span></div>
+</section>
+<section class="card settings-list"><h2>外观与版本</h2><div class="setting-line"><div><h3>显示主题</h3><p class="helper">可跟随 Windows / macOS 外观。</p></div><div class="theme-segments"><button id="themeSystem" aria-pressed="true">系统</button><button id="themeLight" aria-pressed="false">浅色</button><button id="themeDark" aria-pressed="false">深色</button></div></div><div class="setting-line"><div><h3 id="settingsVersion">RDC Tools · 正在读取版本</h3><p id="updateStatus" class="helper">启动后自动检查 GitHub 版本</p></div><div class="row"><button id="checkUpdate" class="small">检查更新</button><button id="openRelease" class="small" hidden>获取新版 ↗</button><button id="installUpdate" class="small primary" hidden>立即更新</button></div></div></section>
+<section class="card"><h2>记录管理</h2><div class="setting-line"><div><h3>已移除记录</h3><p class="helper">查看或恢复本软件中移除的账号、设备和关联。</p></div><button id="restoreRecords" class="small">恢复记录</button></div></section><section class="card"><h2>设备授权</h2><div class="setting-line"><div><h3>解除当前设备授权</h3><p class="helper">解除后，该 RDC 账号需要重新授权才能远控此设备。</p></div><button id="btnLogout" class="small danger mutate">解除授权</button></div></section></div>
+<div id="pageDiagnostics" class="subpage diagnostic-page" role="region" aria-labelledby="navDiagnostics" hidden>
+<div class="page-head"><div><p class="eyebrow">Diagnostics</p><h2>故障诊断</h2><p></p></div></div>
+<section class="card diagnostic-info"><h3 id="currentConnectionTitle" class="current-connection-title">连接详情</h3><div class="detail-grid"><div><span class="field-title">设备 ID</span><div class="idpair"><span class="mono" id="ovDeviceId">—</span><button class="small icon" id="copyCurrent">复制</button></div></div><div><span class="field-title">网络检测</span><span class="pill" id="badgeProxy"><i class="dot"></i>检测中</span></div><div><span class="field-title">运行方式</span><span id="ovRuntime" class="wrap">—</span></div><div><span class="field-title">检查时间</span><span id="ovUpdated">—</span></div></div>
+</section><div class="summary-grid"><div class="summary-card"><h3>运行状态</h3><div id="diagState" class="status-title">—</div><p id="diagHint">—</p></div><div class="summary-card"><h3>网络连接</h3><div id="diagNetwork" class="status-title">—</div><p></p></div><div class="summary-card"><h3>近7天远控调用次数</h3><div id="qLocal" class="summary-number">—</div><p id="qLocalDetail">仅统计本机日志。</p></div></div>
+<details class="card diagnostic" id="diagnostics" open><summary class="head"><h2>运行日志</h2></summary>
+<div class="settings stack"><div class="row between"><span id="logFileName" class="muted"></span><div class="row"><select id="logDay" aria-label="日志日期"></select><label class="checkbox"><input type="checkbox" id="logFollow" checked>跟随最新</label><button id="btnLogRefresh" class="small">刷新额度与设备</button><button id="btnOpenLog" class="small">打开完整日志</button></div></div><div id="logBox" class="logbox" tabindex="0">进入诊断页后读取日志。</div></div></details>
+</div>
+</div>
+
+</main>
+<div id="guideModal" class="overlay" hidden><div class="modal guide-panel" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+<div class="guide-heading"><h2 id="guideTitle">使用帮助</h2><button id="guideClose" class="small">关闭</button></div>
+<div class="help-case"><h3>GPT 已绑定 RDC</h3><p>读取当前登录 GPT 及 RDC 关联，按需授权读取额度与设备，然后连接本机。</p><button class="small" id="guideImport">读取 GPT 账号与 RDC 关联</button></div>
+<div class="help-case"><h3>GPT 尚未绑定 RDC</h3><p>在登录 GPT 的浏览器中登录目标 RDC，完成连接授权，再导入账号信息。</p><button class="small" id="guideBind">将 RDC 账号绑定到 GPT</button></div>
+<div class="help-case"><h3>尚未登录 GPT</h3><p>打开目标 GPT 的 RDC 详情，登录 GPT 后按提示连接 RDC。</p><button class="small" id="guideLogin">登录 GPT 后绑定 RDC</button></div>
+<div class="help-case"><h3>已有账号与设备</h3><p>首页自动显示完成情况；已完成的步骤无需重复。</p><button class="small" id="guideProgress">查看连接进度</button></div>
+</div></div>
+<div id="authModal" class="overlay" hidden>
+<div class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div class="row between"><h2 id="authTitle">切换到本机</h2><button id="closeAuth" class="small">关闭</button></div>
+<div class="steps"><span id="step1" class="active">1 · 选择要授权的账号</span><b aria-hidden="true">→</b><span id="step2">2 · 官方授权</span><b aria-hidden="true">→</b><span id="step3">3 · 保存授权记录</span></div>
+<div id="authErr" class="errorbox" role="alert" hidden></div>
+<div id="authPick" class="stack"><p id="authSelected" class="status-title wrap" hidden></p><label id="authAccountField">选择账号<select id="authAccount"><option value="">请选择账号</option></select></label><label id="authDeviceField" hidden>选择要续期的本机授权<select id="authDevice"><option value="">新增本机授权</option></select></label><p class="helper">首次使用或授权过期时，请在浏览器完成授权。</p><div class="modal-action"><button class="primary" id="beginAuth">继续授权</button></div></div>
+<div id="authProgress" class="stack" hidden><p class="helper">请在官方页面核对账号、设备和授权码。</p><div id="authCode" class="authcode">—</div><p id="authTimer" class="statusline" role="status" aria-live="polite">等待浏览器确认…</p><div class="modal-action"><button id="btnOpenAuthUrl" class="primary">打开官方授权页</button><button id="cancelAuth">取消</button></div></div>
+</div></div>
+<div id="registerModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="registerTitle"><div class="modal-title"><h2 id="registerTitle">授权读取 RDC 额度与设备信息</h2><button id="closeRegister" class="small">关闭</button></div><div class="dialog-body"><p id="registerTarget" class="status-title wrap"></p><p class="helper">在浏览器登录目标 RDC 账号并授权。已有正确登录可直接继续；登录其他账号时请在官方页面切换，也可选择独立授权窗口，避免退出日常浏览器。</p><label>浏览器<select id="quotaBrowser"><option value="default">系统默认浏览器</option></select></label><p class="errorbox" id="registerError" hidden></p><div class="modal-footer"><button id="saveRegister" class="primary">打开官方授权页</button></div></div></div></div>
+<div id="importModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="importTitle"><div class="modal-title"><h2 id="importTitle">读取 GPT 账号与 RDC 关联</h2><button id="closeImport" class="small">关闭</button></div><div class="dialog-body"><div id="importReadStage"><div class="import-step">第一步 · 打开浏览器并读取账号</div><p class="checking-info" id="nativeIntro">从已登录的 GPT 账户页读取身份和当前 RDC 关联，返回这里核对后保存。</p><label id="nativeBrowserRow">打开方式<select id="nativeBrowser"><option value="default">系统默认浏览器</option></select></label><button id="beginGptBridge" class="primary">读取 GPT 账号与 RDC 关联</button><button id="cancelGptBridge" class="small" hidden>取消本次读取</button><details id="helperSetup"><summary>备用方式：浏览器助手</summary><p class="helper">Chrome/Edge 首次安装：① 打开配套助手文件夹 ② 在浏览器扩展管理页面开启开发者模式 ③ 加载已解压的扩展 ④ 点击下方「使用浏览器助手读取」。之后不必重复安装。</p><div class="row"><button id="openHelperFolder" class="small">① 打开配套助手文件夹</button><button id="useGptHelper" class="small">使用浏览器助手读取</button></div><p id="helperFolder" class="helper" style="overflow-wrap:anywhere"></p></details></div><p id="bridgeStatus" class="helper" aria-live="polite">请在所选浏览器登录目标 GPT，稍后会自动返回读取结果。</p><div id="importReviewStep" class="import-step" hidden>第二步 · 核对账号并保存</div><button id="importReadAgain" class="small" hidden>重新读取</button><div id="importFields" hidden><div id="importIdentityFields" class="setup-card"><span class="helper">当前 GPT 账号</span><strong id="importGptEmail" class="wrap"></strong><span id="importGptWorkspace" class="helper wrap"></span></div><div id="importPreview" hidden><p class="status-title" id="importSummary"></p><div id="importRows" style="max-height:180px;overflow:auto;display:grid;gap:5px"></div><label class="checkbox"><input id="importConfirm" type="checkbox"> 我已确认当前 GPT 身份和本次读取结果。</label></div><p class="errorbox" id="importError" hidden></p><div class="modal-footer"><button id="saveImport" class="primary" disabled>确认导入</button></div></div></div></div></div>
+<div id="opModal" class="overlay" hidden><div class="modal" role="dialog" aria-modal="true" aria-labelledby="opTitle"><div class="modal-title"><h2 id="opTitle"></h2><button id="opClose" class="small">关闭</button></div><div id="opBody" class="dialog-body"></div><div id="opFooter" class="modal-footer"></div></div></div>
+<div id="batchAuthModal" class="overlay" hidden><div class="modal batch-modal" role="dialog" aria-modal="true" aria-labelledby="batchAuthTitle">
+<div class="modal-title"><h2 id="batchAuthTitle">批量授权 RDC 账号</h2><button id="closeBatchAuth" class="small">关闭</button></div>
+<div class="dialog-body">
+<div class="section-switch" role="group" aria-label="批量授权方式"><button id="batchModePassword" aria-pressed="true">自动登录（邮箱+密码）</button><button id="batchModeAssisted" aria-pressed="false">手动逐个授权（备用）</button></div>
+<p class="helper" id="batchAuthHint"></p>
+<div id="batchKnownPanel"><div class="row" style="justify-content:space-between;align-items:center"><strong>已导入的待授权账号</strong><button id="batchReadAccounts" class="small">读取未授权账号</button></div><p class="helper" id="batchKnownStatus" aria-live="polite"></p><div id="batchKnownRows" class="batch-known-rows"></div></div><div id="batchPasteToggle" class="row"><button id="batchToggleSource" class="small">粘贴其他账号</button></div>
+<label id="batchTextRow"><span id="batchTextLabel">账号列表（每行：邮箱,密码）</span><textarea id="batchAuthText" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="rdc@example.com,你的密码"></textarea></label>
+<label id="batchBrowserRow"><span>自动登录浏览器</span><select id="batchBrowser"><option value="auto">自动选择（Chrome 优先）</option></select></label>
+<label class="checkbox" style="display:flex"><input id="batchAuthConfirm" type="checkbox">我确认只授权本人管理的 RDC 账号，并了解自动登录会依次打开独立的浏览器窗口。</label>
+<p class="errorbox" id="batchAuthError" role="alert" hidden></p>
+<div id="batchProgress" class="batch-progress" hidden><p id="batchSummary" class="batch-count" aria-live="polite"></p><p id="batchPaused" class="errorbox" hidden></p><div id="batchRows" class="batch-rows"></div></div>
+<div class="modal-footer"><button id="batchAuthStop" class="small danger" hidden>停止本批</button><button id="batchAuthStart" class="primary" disabled>开始批量授权</button></div>
+</div></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const api=()=>window.pywebview.api;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const str=(v,f='—')=>v===null||v===undefined||v===''?f:String(v);
+const txt=(id,v)=>{$(id).textContent=v===''?'':str(v);};
+const pill=(id,text,cls='')=>{let e=$(id);e.className='pill '+cls;e.innerHTML=text?'<i class="dot"></i>'+esc(text):''};
+let busy=false,authPending=false,overviewLoading=false,relationsLoading=false,logLoading=false,quotaLoading=false,quotaManualPending=false,rt={},accounts=[],devices=[],authUrl='',authDeadline=0,authPoll=null,authPolling=false,authEpoch=0,proxyEditing=false,lastRefresh='',activePage='Overview',themeMode='system',quotaManualAccount='',expandedAccounts=new Set(),quotaBatchPending=false,recordTarget='',batchAuthPending=false,batchAuthId='',batchAuthTimer=null,batchAuthMode='password',batchAuthState=null,batchAuthNotifiedId='',importSnapshot='',bridgeTimer=null,bridgeEpoch=0,bridgePending=false,bridgeRequestId="",dialogFocus=null,relationRequest=null;
+
+// Derive guide statuses from confirmed reads; labels never imply authorization solely from a saved email.
+function setupModel(){
+ const g=currentWorkspace(), known=inventoryKnown&&relationsKnown;
+ const ids=g?.latest||[];
+ const granted=ids.filter(email=>{const q=quotaFor(email);return isMatchingQuota(q,email)&&!q.demo&&!q.auth_required;});
+ const local=!!rt.email&&localState(rt.email)==='正在使用';
+ const item=(title,done,detail,act,label)=>({title,done,detail,act,label});
+ return [
+ item('读取 GPT 账号与 RDC 关联',!!g&&ids.length>0&&gptIdentityConfirmed(g.label),g?gptDisplay(g.label)+(ids.length?' · '+ids.length+' 个 RDC':' · RDC 关联未读取'):'尚未读取',g&&gptIdentityConfirmed(g.label)&&!ids.length?'bind':'import',g&&gptIdentityConfirmed(g.label)&&!ids.length?'绑定 RDC 并刷新关联':'读取 GPT 账号与 RDC 关联'),
+ item('授权读取 RDC 额度与设备',ids.length>0&&granted.length===ids.length,ids.length?granted.length+'/'+ids.length+' 个已授权':'按需授权','quota','授权读取剩余账号'),
+ item('连接本机远控',local,local?'在线':overviewKnown?'未连接':'检查中','local','连接本机')
+ ];
+}
+function renderSetup(){
+ const steps=setupModel();$('setupSteps').innerHTML=steps.map((v,i)=>'<div class="setup-row'+(v.done?' done':'')+'"><span class="step-mark" aria-label="'+(v.done?'已完成':'待完成')+'">'+(v.done?'✓':String(i+1))+'</span><strong>'+esc(v.title)+'</strong><span class="setup-detail">'+esc(v.detail)+'</span>'+(v.done?'':'<button class="small" data-setup="'+v.act+'">'+esc(v.label)+'</button>')+'</div>').join('');
+ const rows=currentWorkspace()?.latest||[];$('setupQuotaDetails').hidden=!rows.length;
+ $('setupQuotaList').innerHTML=rows.map(email=>{const q=quotaFor(email),ok=isMatchingQuota(q,email)&&!q.demo&&!q.auth_required;return '<div class="setup-account"><span>'+esc(email)+'</span>'+(ok?'<span class="state-ok">✓ 已授权</span>':'<button class="small" data-act="quota-login" data-email="'+esc(email)+'">授权读取</button>')+'</div>'}).join('');
+}
+function renderGuide(){renderSetup()}
+function openGuide(){if(modalUnavailable())return;$('guideModal').hidden=false;$('guideToggle').setAttribute('aria-expanded','true');$('guideClose').focus()}
+function closeGuide(restore=true){$('guideModal').hidden=true;$('guideToggle').setAttribute('aria-expanded','false');if(restore)$('guideToggle').focus()}
+function jumpSetup(action){
+ showPage('Overview');
+ if(action==='import'||action==='gpt'){openImport(workspaceScope);return}
+ if(action==='bind'){openBinding();return}
+ if(action==='quota'){const g=currentWorkspace();if(g&&g.latest.length){$('setupQuotaDetails').open=true;$('setupQuotaDetails').scrollIntoView({block:'nearest'});}else openRegister();return}
+ if(action==='local'){if(rt.email&&!rt.running&&!runtimeExternal()){$('btnStart').focus();return}openLocalSwitch();return}
+ $('setupCard').scrollIntoView({block:'nearest'});
+}
+function message(text,type=''){const e=$('message');e.hidden=!text;e.textContent=text||'';e.className='banner '+type}
+function check(r){if(!r||r.ok===false||r.error)throw Error(r?.error||r?.message||'操作未完成，请查看诊断。');return r}
+function renderControls(){const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running, locked=busy||authPending||batchAuthPending; document.querySelectorAll('button.mutate').forEach(b=>b.disabled=locked);document.querySelectorAll('button[data-act=switch-account]').forEach(b=>b.disabled=locked||external);document.querySelectorAll('button[data-act=quota-login],button[data-act=quota-refresh],button[data-act=quota-forget]').forEach(b=>b.disabled=locked||quotaManualPending||quotaBatchPending);$('refreshAllQuota').disabled=locked||quotaManualPending||quotaBatchPending;$('btnQuotaRefresh').disabled=locked||quotaManualPending||quotaBatchPending;$('btnQuotaLogin').disabled=locked||quotaManualPending||quotaBatchPending;document.querySelectorAll('button[data-op=local-pick]').forEach(b=>b.disabled=locked||external);document.querySelectorAll('button[data-act=activate]').forEach(b=>b.disabled=locked||external);$('btnLogout').disabled=locked||external;document.querySelectorAll('button[data-act=revoke]').forEach(b=>b.disabled=locked||(external&&b.dataset.id===(rt.device_id||$('ovDeviceId').title||$('ovDeviceId').textContent)));$('btnStart').hidden=!!rt.running;$('btnStop').hidden=!rt.running&&rt.state!=='waiting_network';$('btnStop').textContent=rt.state==='waiting_network'?'取消自动启动':'停止远控';$('btnStart').disabled=locked||!!rt.running||external;$('btnStop').disabled=locked||(!rt.running&&rt.state!=='waiting_network')||external;$('btnRestart').disabled=locked||!rt.running||external||['starting','connecting'].includes(rt.state);$('keepalive').disabled=locked||!keepaliveSupported||external;$('startupMinimized').disabled=locked||!startupMinimizedSupported||!guideConfig.autostart_agent;$('startupWaitNetwork').disabled=locked||!startupNetworkSupported||!guideConfig.autostart_agent;$('closeAuth').disabled=busy;$('cancelAuth').disabled=busy;$('copyCurrent').disabled=!$('ovDeviceId').textContent||$('ovDeviceId').textContent==='—'; const note=$('accountNote');note.hidden=!external;note.textContent=external?'切换本机账号前，请先停止当前 RDC 客户端。':'';txt('runHint',external?'':connectionHelp(rt));$('runHint').hidden=external||!connectionHelp(rt);$('homeDiagnostics').hidden=localState(rt.email)==='正在使用'&&rt.proxy_ok!==false;$('addAccount').disabled=locked||quotaManualPending||quotaBatchPending;$('batchAuthOpen').disabled=busy||authPending||quotaManualPending||quotaBatchPending;renderBatchControls();$('deviceRefresh').disabled=locked||quotaBatchPending||quotaManualPending;$('openLocalSwitch').disabled=locked||external;renderGuide();}
+async function mutate(label,fn,success,opts={}){if(busy||authPending)return null;busy=true;renderControls();message(label+'…','busy');try{const r=check(await fn());if(opts.refresh!==false)await refreshAll();message(typeof success==='function'?success(r):success||'操作已完成。','success');return r}catch(e){message(label+'失败：'+e.message,'error');return null}finally{busy=false;renderControls()}}
+function statusLabel(rt){
+ const state=String(rt.state||rt.status||'').toLowerCase();
+ // New backend is the sole authority for connection state; tolerate older
+ // demo/test/external snapshots without inferring a state from device history.
+ if(['online','connected','healthy'].includes(state))return ['在线','ok'];
+ if(['stopped','paused','disabled'].includes(state))return ['已停止',''];
+ if(['error','failed','offline','disconnected'].includes(state))return ['离线','bad'];
+ if(state==='external'){
+   if(rt.official_state==='online')return ['在线','ok'];
+   if(rt.official_state==='offline')return ['离线','bad'];
+   return ['运行中',''];
+ }
+ if(state==='waiting_network')return ['等待网络就绪','warn'];
+ if(state==='starting')return ['正在启动','warn'];
+ if(state==='reconnecting')return ['正在重连','warn'];
+ if(state==='ready')return ['连接中','warn'];
+ if(['connecting','switching','stopping','restarting'].includes(state))return [state==='connecting'?'正在连接远控':'正在启动','warn'];
+ return rt.running?['连接中','warn']:['已停止',''];
+}
+function connectionHelp(rt){
+ const [state]=statusLabel(rt),external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running||rt.state==='external';
+ if(external){
+   return '此连接由其他 RDC 程序管理。';
+ }
+ if(rt.state==='waiting_network')return 'V2rayN 网络准备好后会自动连接，也可手动启动。';
+ if(!rt.running)return statusLabel(rt)[0]==='离线'?'远控连接已断开，点击「启动远控」重新连接。':'点击「启动远控」连接当前账号。';
+ if(state==='在线')return '';
+ if(state==='离线')return '远控连接已断开，可尝试重新启动。';
+ if(state==='正在重连')return '连接正在自动恢复。';
+ if(rt.phase==='preparing')return '首次启动正在准备远控组件，完成后自动连接。';
+ return '正在连接，请稍候。';
+}
+function runtimeRender(data){overviewKnown=true;rt=data.runtime||{};let d=data.device||{};let [s,c]=statusLabel(rt);pill('badgeRun',s,c);pill('badgeProxy',rt.proxy_ok===true?'网络检测通过':rt.proxy_ok===false?'网络检测未通过':'尚未检测网络',rt.proxy_ok===true?'ok':'warn');txt('ovAccount',rt.email||d.email||'未授权账号');txt('ovDevice',d.name||rt.device_name||'未选择设备');const fullId=d.device_id||rt.device_id||'';txt('ovDeviceId',fullId?shortDeviceId(fullId):'—');$('ovDeviceId').title=fullId;txt('ovRuntime',(rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running)?'不是由本工具启动':rt.running?'由本工具启动':'未启动远控');txt('ovUpdated',rt.last_seen||rt.updated_at?timeShort(rt.updated_at||rt.last_seen):'尚未确认');txt('ovDataDir',rt.data_dir);txt('ovProxy',rt.proxy||'直连');txt('diagState',s);txt('diagHint',connectionHelp(rt));$('diagHint').title=rt.detail||'';txt('diagNetwork',rt.proxy_ok===true?'网络检测通过':rt.proxy_ok===false?'网络检测未通过':'尚未检测网络');if(!proxyEditing)$('proxy').value=rt.proxy||'';renderQuota(data.quota||{},data.usage||{});renderControls();renderConsole();}
+let quotaCurrent={},keepaliveSupported=false,startupMinimizedSupported=false,startupNetworkSupported=false,overviewKnown=false,relationsKnown=false,configKnown=false,guideConfig={},appVersion="";
+
+const keyOf=v=>String(v||'').trim().toLowerCase();
+const shortDeviceId=v=>{const id=String(v||'');return id.length>14?id.slice(0,8)+'…'+id.slice(-4):id||'—'};
+function isMatchingQuota(q,email){return !!(q&&q.official_ok&&keyOf(q.account_email||q.email||q.account)&&keyOf(q.account_email||q.email||q.account)===keyOf(email))}
+function quotaPercent(q,email){const v=q?.remaining_percent??q?.remaining_pct;return isMatchingQuota(q,email)&&typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100?v:null}
+function warningThreshold(){const n=Number(guideConfig.quota_warning_threshold);return Number.isInteger(n)&&n>=1&&n<=100?n:20}
+function timeShort(value){if(!value)return '尚未查询';const t=Date.parse(value);if(!Number.isFinite(t))return String(value);return new Intl.DateTimeFormat('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t))+' 本地'}
+function resetTime(q){
+ if(q?.resets_at){const t=Date.parse(q.resets_at);return Number.isFinite(t)?t:null}
+ if(!q?.official_ok||!q.source)return null;
+ const t=Date.parse(q.fetched_at||q.updated_at||'');if(!Number.isFinite(t))return null;
+ const verified=new Date(t);return Date.UTC(verified.getUTCFullYear(),verified.getUTCMonth()+1,1);
+}
+function resetLabel(q){if(q?.resets_at)return timeShort(q.resets_at);const t=resetTime(q);return t===null?'—':timeShort(new Date(t).toISOString())+' · 月度规则'}
+function countdown(q,now=Date.now()){
+ const t=resetTime(q);
+ if(t===null)return q?.resets_at?String(q.resets_at):'—';
+ const m=Math.ceil((t-now)/60000);
+ if(m<=0)return '重置时间已到 · 待刷新';
+ const d=Math.floor(m/1440),h=Math.floor(m%1440/60);
+ return (q?.resets_at?'距重置 ':'预计距重置 ')+(d?d+'天 ':'')+(h?h+'小时 ':'')+(d?'':m%60+'分钟');
+}
+function quotaTone(q,pct){if(q.stale)return 'stale';return pct===0?'zero':pct<warningThreshold()?'low':'good'}
+function gptState(row){return row?.gpt_connection?.state||'unknown'}
+function gptLabels(email){return activeGptRecords().filter(w=>w.latest?.some(e=>keyOf(e)===keyOf(email))).map(w=>w.label)}
+function deviceGptLabels(d){return [...new Set((d.routes||[]).flatMap(r=>gptLabels(r.email)))]}
+function routeMatchesFilters(r,rd,wg,scope){
+ const labels=gptLabels(r.email);
+ return (!rd||keyOf(r.email)===rd)&&(!wg||labels.includes(wg))&&(scope!=='linked'||labels.length>0);
+}
+function gptRelationList(email){
+ const labels=gptLabels(email);
+ return labels.length?labels.map(g=>'<button class="text-action wrap" data-gpt-view="'+esc(g)+'" title="'+esc('关联读取：'+timeShort(workspaceRecords.find(w=>w.label===g)?.checked_at))+'">'+esc(gptDisplay(g))+'</button>').join(' · '):'<span class="muted">尚未读取关联</span>';
+}
+function gptSyncChoices(){
+ return activeGptRecords().map(g=>({label:g.label,display:gptDisplay(g.label),checked_at:g.checked_at,association_unread:g.association_unread===true,count:(g.latest||[]).length}));
+}
+function openGptSync(){
+ if(modalUnavailable())return;
+ const list=gptSyncChoices();
+ if(!list.length){openImport('');return}
+ const body='<p class="helper">选择已关联的 GPT，读取该账号当前显示的 RDC 连接。不同 GPT 的记录独立更新。</p>'+list.map(g=>'<div class="op-route"><div class="grow"><strong class="wrap">'+esc(g.display)+'</strong><p class="helper">'+(g.association_unread?'RDC 关联未读取':g.count+' 个 RDC · '+esc(timeShort(g.checked_at)))+'</p></div><button class="small" data-op="sync-one-gpt" data-gpt-label="'+esc(g.label)+'">重新读取</button></div>').join('')+'<button class="small primary" data-op="sync-new-gpt">读取其他 GPT 账号</button>';
+ openOp('同步 GPT 与 RDC 关联',body);
+}
+function gptLabel(row){const labels=gptLabels(row?.email);return labels.length?labels.map(gptDisplay).join('、'):'—'}
+function localState(email){if(!overviewKnown)return '—';if(keyOf(email)!==keyOf(rt.email))return '未连接';const label=statusLabel(rt)[0];return label==='在线'?'正在使用':!rt.running||label==='离线'||label==='未连接'||label==='连接异常'||label==='已停止'?'未连接':'—'}
+function deviceSummary(email){const q=quotaFor(email),r=inventory.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&x.record_source==='official_list'));
+ if((!isMatchingQuota(q,email)||!q.device_status_fetched_at)&&!r.length)return '—';
+ const known=r.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&['online','offline'].includes(x.status)));const unresolved=r.some(d=>sameNameCandidates(d,r).length);return r.length+(unresolved?' 条记录':' 台')+(r.length&&known.length===r.length&&!q.stale?' / '+r.filter(d=>d.routes.some(x=>keyOf(x.email)===keyOf(email)&&x.status==='online')).length+' 在线':'');
+}
+function tickCountdowns(){if(document.hidden)return;if(isMatchingQuota(quotaCurrent,rt.email))txt('qCountdown',countdown(quotaCurrent));document.querySelectorAll('.quota-countdown').forEach(el=>{const q=quotaFor(el.dataset.email);if(isMatchingQuota(q,el.dataset.email))el.textContent=countdown(q)})}
+function quotaFor(email){const row=accounts.find(a=>keyOf(a.email)===keyOf(email));return keyOf(rt.email)===keyOf(email)&&isMatchingQuota(quotaCurrent,email)?quotaCurrent:row?.quota||{};}
+let inventory=[],workspaceRecords=[],workspaceScope='',selectedInventory='',opReturn=null,inventoryKnown=false;
+const invBadge=(s,c='')=>'<span class="pill '+c+'">'+esc(s)+'</span>';
+const activeGptRecords=()=>workspaceRecords.filter(w=>w.identity?.confirmed===true&&w.identity?.source==='browser_visible');
+const currentWorkspace=()=>activeGptRecords().find(x=>x.label===workspaceScope);
+const gptIdentityConfirmed=label=>activeGptRecords().some(x=>x.label===label);
+const gptDisplay=label=>{const w=workspaceRecords.find(x=>x.label===label);return w?.display||w?.identity?.email||(label?'身份待确认（'+label+'）':'尚未选择 GPT')};
+function openConfirmGptIdentity(label,next){openImport(label);}
+const linkedLatest=email=>!!currentWorkspace()?.latest?.some(e=>keyOf(e)===keyOf(email));
+const linkedHistorical=email=>!!currentWorkspace()?.historical?.some(e=>keyOf(e)===keyOf(email));
+const inventoryById=id=>inventory.find(d=>d.id===id);
+const runtimeExternal=()=>rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running;
+function routeIssue(r){
+ if(!r.email)return '该设备记录尚未关联 RDC 账号';
+ if(!gptLabels(r.email).length)return '未读取 GPT 关联';
+ if(r.status==='offline')return '设备离线，请在目标电脑启动远控';
+ if(r.status!=='online')return '刷新设备状态';
+ if(r.quota_state!=='fresh')return r.quota_state==='historical'?'刷新额度':'查询额度';
+ if(r.quota_percent===0)return '额度已用完';
+ return '';
+}
+const onlineLabel=(s,pending=false)=>s==='online'?invBadge('在线','ok'):s==='offline'?invBadge('离线','bad'):invBadge(pending?'待刷新':'状态未知','warn');
+function lastSeenText(value){const v=String(value||'').trim();if(!v||/^(unknown|n\/a|—|not available)$/i.test(v))return '';if(/^just now$/i.test(v))return '刚刚';if(/^never$/i.test(v))return '从未在线';const m=v.match(/^(\d+)\s*(s|sec(?:onds?)?|m|min(?:utes?)?|h|hr(?:s)?|hours?|d|days?|w|weeks?)\s+ago$/i);if(m){const unit=m[2][0].toLowerCase();return m[1]+({s:'秒',m:'分钟',h:'小时',d:'天',w:'周'}[unit]||'')+'前'}return v}
+const routeQuota=r=>r.quota_percent===null||r.quota_percent===undefined?'尚未查询':r.quota_percent+'% 剩余'+(r.quota_state==='historical'?' · 上次更新':'');
+function renderWorkspacePicker(){
+ const active=activeGptRecords();
+ if(workspaceScope&&!active.some(g=>g.label===workspaceScope))workspaceScope='';if(!workspaceScope){const matched=active.filter(w=>w.latest?.some(e=>keyOf(e)===keyOf(rt.email)));if(matched.length===1)workspaceScope=matched[0].label;else if(active.length===1)workspaceScope=active[0].label;}
+ const options=active.map(x=>'<option value="'+esc(x.label)+'">'+esc(gptDisplay(x.label))+'</option>').join('');
+ for(const id of ['workspaceSelect','accountGpt','deviceGpt']){
+  const picker=$(id),old=id==='workspaceSelect'?workspaceScope:picker.value;
+  picker.innerHTML='<option value="">'+(id==='workspaceSelect'?'选择 GPT':'全部 GPT')+'</option>'+options;
+  picker.value=active.some(g=>g.label===old)?old:'';
+ }
+}
+function renderRdcPickers(){
+ const known=new Map();
+ for(const email of [...accounts.map(a=>a.email),...devices.map(d=>d.email),...inventory.flatMap(d=>d.routes.map(r=>r.email))])if(email)known.set(keyOf(email),email);
+ const list=[...known.values()].sort((a,b)=>a.localeCompare(b));
+ for(const id of ['accountRdc','deviceRdc']){
+  const picker=$(id),old=keyOf(picker.value);
+  picker.innerHTML='<option value="">全部 RDC 账号</option>'+list.map(email=>'<option value="'+esc(email)+'">'+esc(email)+'</option>').join('');
+  picker.value=known.get(old)||'';
+ }
+}
+function comparableDeviceNames(d){
+ const unusable=new Set(['未命名设备','未知设备','unknown','unnamed device','device','—']);
+ return new Set([d.name,...(d.routes||[]).map(r=>r.name)].map(keyOf).filter(n=>n&&!unusable.has(n)));
+}
+function sameNameCandidates(d,all=inventory){
+ if(!d||!d.routes?.some(r=>r.email))return [];
+ const names=comparableDeviceNames(d);
+ if(!names.size)return [];
+ return all.filter(x=>x.id!==d.id&&x.routes?.some(r=>r.email)&&[...comparableDeviceNames(x)].some(n=>names.has(n)));
+}
+function invCard(d,mini=false){
+ const primaryId=d.routes[0]?.device_id||'',duplicates=sameNameCandidates(d),duplicate=duplicates.length>0;
+ const accountCount=new Set(d.routes.map(r=>keyOf(r.email)).filter(Boolean)).size;
+ return '<button class="inventory-card '+(!mini&&d.id===selectedInventory?'selected':'')+'" data-inv="'+esc(d.id)+'"><div class="row"><h3>'+esc(d.name)+(d.is_current_local?' · 本机':'')+'</h3>'+onlineLabel(d.status,d.status_pending)+'</div><div class="device-card-meta"><span class="helper">'+accountCount+' 个 RDC 账号 · '+deviceGptLabels(d).length+' 个 GPT</span>'+(duplicate?'<span class="helper device-identity" title="'+esc(primaryId)+'">ID '+esc(shortDeviceId(primaryId))+'</span><span class="duplicate-marker">同名记录 '+(duplicates.length+1)+'</span>':'')+'</div></button>';
+}
+function renderConsole(){
+ const g=currentWorkspace(),remote=inventory.filter(d=>!d.is_current_local);
+
+ $('gptScopeBadge').hidden=true;
+ const active=activeGptRecords();$('gptSummary').innerHTML=active.length?active.map(w=>'<button class="summary-link" data-gpt-view="'+esc(w.label)+'"><strong>'+esc(gptDisplay(w.label))+'</strong><span>'+(w.association_unread?'RDC 关联未读取':w.latest.length+' 个 RDC')+'</span></button>').join(''):'<p class="helper">尚未读取 GPT 关联</p>';
+ $('homeDeviceList').innerHTML=remote.slice(0,3).map(d=>'<button class="home-device-line" data-inv="'+esc(d.id)+'"><strong>'+esc(d.name)+(inventory.filter(x=>keyOf(x.name)===keyOf(d.name)).length>1?' <span class="helper">'+esc(shortDeviceId(d.routes[0]?.device_id))+'</span>':'')+'</strong>'+onlineLabel(d.status,d.status_pending)+'</button>').join('')||'<div class="empty">尚无远程设备记录</div>';
+ txt('homeInventoryHint',remote.length>3?'另有 '+(remote.length-3)+' 台设备':'');
+ const external=runtimeExternal();$('openLocalSwitch').disabled=busy||authPending||external;
+ txt('localSwitchHint',external?'请先停止当前 RDC 客户端，再切换。':'');$('localSwitchHint').hidden=!external;
+ renderSetup();
+}
+function renderDeviceCenter(){
+ const q=keyOf($('deviceSearch').value),scope=$('deviceScope').value||'all',st=$('deviceState').value||'all',wg=$('deviceGpt').value,rd=keyOf($('deviceRdc').value);
+ const rows=inventory.filter(d=>(!q||keyOf(d.name).includes(q)||d.routes.some(r=>(keyOf(r.email).includes(q)||keyOf(r.device_id).includes(q))))&&(scope==='all'||scope==='linked'&&d.routes.some(r=>gptLabels(r.email).length>0)||scope==='local'&&d.is_current_local||scope==='remote'&&!d.is_current_local)&&(st==='all'||st===d.status)&&d.routes.some(r=>routeMatchesFilters(r,rd,wg,scope)));
+ if(!rows.some(d=>d.id===selectedInventory))selectedInventory=rows[0]?.id||'';
+ $('deviceInventoryList').innerHTML=rows.map(d=>invCard(d)).join('')||'<div class="empty">没有匹配设备；未取得官方列表时请刷新或授权读取额度与设备。</div>';
+ txt('inventoryHint',!inventoryKnown?'暂时无法更新，显示上次读取的关系记录。':'显示 '+rows.length+' / '+inventory.length+' 条设备记录');
+ const d=inventoryById(selectedInventory);
+ if(!d){$('deviceInventoryDetail').innerHTML='<h2>选择一台电脑</h2><p class="helper">查看通过哪个 RDC 账号接入、是否在线及额度。</p>';return}
+ $('deviceInventoryDetail').innerHTML='<div class="section-head"><div><h2 class="wrap">'+esc(d.name)+'</h2><p class="helper">'+(d.is_current_local?'本机':'其他设备')+'</p></div>'+onlineLabel(d.status,d.status_pending)+'</div><div class="row device-group-tools">'+(sameNameCandidates(d).length?'<button class="small primary" data-op="group-suggested" data-id="'+esc(d.id)+'">核对同名设备（'+(sameNameCandidates(d).length+1)+' 条）</button>':'')+'<button class="small" data-op="group" data-id="'+esc(d.id)+'">合并设备记录</button>'+(d.confirmed_group?'<button class="small" data-op="ungroup" data-id="'+esc(d.id)+'">拆分设备记录</button>':'')+'</div>'+
+ d.routes.filter(r=>routeMatchesFilters(r,rd,wg,scope)).map(r=>{
+  const issue=routeIssue(r);
+  return '<div class="inventory-route '+(!issue?'route-ready':'')+'"><div class="row between"><strong class="wrap">'+esc(r.email||'未关联 RDC 账号')+'</strong>'+'</div><div class="row between">'+onlineLabel(r.status,r.status_pending)+'<span class="helper">RDC 额度：'+esc(routeQuota(r))+'</span></div>'+(lastSeenText(r.last_seen)?'<p class="helper wrap" style="margin:4px 0 0">'+(r.status_pending?'上次记录的最近在线：':'最近在线：')+esc(lastSeenText(r.last_seen))+'</p>':'')+'<div class="route-gpt"><span class="helper">关联 GPT（最近读取）</span> '+gptRelationList(r.email)+'</div><p class="helper wrap" style="margin-top:5px">'+(issue?esc(issue):'')+'</p><div class="actions"><button class="small '+(!issue?'primary':'')+'" '+(!r.email?'disabled':'')+' data-op="'+(!issue?'command':'verify-route')+'" data-route="'+esc(r.key)+'" data-id="'+esc(d.id)+'">'+(!issue?'在 GPT 中连接设备':!gptLabels(r.email).length?'绑定 RDC 到 GPT':r.status!=='online'?'刷新设备状态':r.quota_state!=='fresh'?'刷新额度与设备':r.quota_percent===0?'查看额度':'在 GPT 中核验连接')+'</button>'+(r.local_credential&&!r.is_current_local?'<button class="small mutate" data-op="local-pick" data-route="'+esc(r.key)+'" '+(runtimeExternal()?'disabled':'')+'>切换到本机</button>':'')+'<button class="small" data-op="filter-account" data-email="'+esc(r.email)+'">查看额度</button>'+(!r.is_current_local?'<button class="small danger" data-record-kind="device" data-record-key="'+esc(r.key)+'">移除记录</button>':'')+'</div><details><summary>授权记录详情</summary><p>官方设备号：'+esc(r.device_id)+'</p><p>来源：'+(r.record_source==='official_list'?'RDC 官方设备列表':'本机保存的授权记录')+'；'+(r.local_credential?'本机已授权':'无本机授权')+(r.app_version?' · 客户端 '+esc(r.app_version):'')+'</p></details></div>';
+ }).join('')+'<p class="checking-info" style="margin-top:12px"></p>';
+}
+function renderRelationsPage(){
+ const active=activeGptRecords(),history=workspaceRecords.filter(w=>!gptIdentityConfirmed(w.label));
+ $('workspaceCards').innerHTML=active.map(g=>'<button class="workspace-card '+(g.label===workspaceScope?'active':'')+'" data-workspace="'+esc(g.label)+'"><strong>'+esc(gptDisplay(g.label))+'</strong><span class="helper">'+g.latest.length+' 个关联账号 · '+esc(timeShort(g.checked_at))+'</span></button>').join('')||'<p class="helper">尚未读取已登录的 GPT 账号。</p>';
+ $('historyGptRecords').hidden=!history.length;txt('historyGptTitle','历史关联待核对（'+history.length+'）');
+ $('historyGptList').innerHTML=history.map(w=>'<div class="op-route"><div class="grow wrap"><strong>'+esc(w.label)+'</strong><p class="helper">'+w.latest.length+' 个旧关联 · '+esc(timeShort(w.checked_at))+'</p><details><summary>查看旧关联</summary><p class="helper wrap">'+esc(w.latest.join('、'))+'</p></details></div><div class="actions"><button class="small" data-op="read-history" data-gpt-label="'+esc(w.label)+'">重新读取</button><button class="small danger" data-record-kind="workspace" data-record-key="'+esc(w.label)+'">移除</button></div></div>').join('');
+ const g=currentWorkspace();
+ if(!g){$('workspaceDetail').innerHTML='<h2>选择 GPT 连接记录</h2><p class="helper">这里会展示该工作区最近读取的 RDC 邮箱、额度以及能识别的授权设备。</p><div class="checking-info" style="margin-top:12px">点击「读取 GPT 账号与 RDC 关联」。</div>';return}
+ const oneRow=(email,historical)=>{
+  const q=quotaFor(email),pct=quotaPercent(q,email),dev=deviceSummary(email),state=localState(email),current=keyOf(email)===keyOf(rt.email);
+  return '<div class="relation-row"><div><strong class="wrap">'+esc(email)+'</strong></div><div><strong>'+esc(pct===null?'—':pct+'% 剩余')+'</strong>'+(q.stale?'<p class="helper">上次额度</p>':'')+'</div><div>'+(dev==='—'?'<span class="muted">—</span>':'<button class="text-action" data-op="filter-device" data-email="'+esc(email)+'">'+esc(dev)+'</button>')+'</div><div><span class="local-status '+(state==='正在使用'?'online':'')+'">'+esc(state)+'</span></div><div class="row relation-actions">'+(!historical&&!current?'<button class="small primary mutate" data-act="switch-account" data-email="'+esc(email)+'">切换到本机</button>':'')+(!historical?(pct===null||q.auth_required?'<button class="small mutate" data-act="quota-login" data-email="'+esc(email)+'">授权读取</button>':'<button class="small mutate" data-act="quota-refresh" data-email="'+esc(email)+'">刷新额度与设备</button>'):'')+'<button class="small danger" data-record-kind="relation" data-record-key="'+esc(email)+'" data-record-workspace="'+esc(g.label)+'">移除</button></div></div>';
+ };
+ $('workspaceDetail').innerHTML='<div class="section-head"><div><h2 class="wrap">'+esc(gptDisplay(g.label))+'</h2><p class="helper">'+(g.association_unread?'RDC 关联未读取':'关联读取时间：'+esc(timeShort(g.checked_at)))+'</p></div>'+invBadge(g.association_unread?'RDC 关联未读取':g.latest.length+' 个关联账号',g.association_unread?'warn':'ok')+'<button class="small" data-op="bind-gpt">将 RDC 绑定到 GPT</button><button class="small" data-op="reimport-gpt">刷新 GPT 关联</button><button class="small danger" data-record-kind="workspace" data-record-key="'+esc(g.label)+'">移除 GPT 记录</button></div><div class="relation-row relation-head"><span>RDC 账号</span><span>剩余额度</span><span>关联设备</span><span>本机状态</span><span>操作</span></div>'+g.latest.map(e=>oneRow(e,false)).join('')+(g.historical.length?'<details style="margin-top:12px"><summary>历史关联 '+g.historical.length+' 个</summary>'+g.historical.map(e=>oneRow(e,true)).join('')+'</details>':'')+'<p class="checking-info" style="margin-top:12px"></p>';
+}
+function renderDeviceWorkspace(){renderRdcPickers();renderWorkspacePicker();renderConsole();renderDeviceCenter();renderRelationsPage()}
+function selectWorkspace(label){workspaceScope=activeGptRecords().some(g=>g.label===label)?label:'';renderDeviceWorkspace();buildRows()}
+function selectInventory(id){
+ selectedInventory=id;if(activePage!=='Devices'){$('deviceSearch').value='';$('deviceRdc').value='';$('deviceScope').value='all';$('deviceState').value='all';$('deviceGpt').value='';}showPage('Devices');renderDeviceCenter();
+}
+function modalUnavailable(){return busy||authPending||['guideModal','authModal','registerModal','importModal','opModal','batchAuthModal'].some(x=>!$(x).hidden)}
+function openOp(title,body,footer='<button id="opDismiss">关闭</button>'){
+ if(modalUnavailable())return false;
+ opReturn=document.activeElement;txt('opTitle',title);$('opBody').innerHTML=body;$('opFooter').innerHTML=footer;$('opModal').hidden=false;$('opClose').focus();
+ const dismiss=$('opDismiss');if(dismiss)dismiss.onclick=closeOp;
+ return true;
+}
+function closeOp(){if(busy)return;$('opModal').hidden=true;$('opBody').innerHTML='';$('opFooter').innerHTML='';if(opReturn?.isConnected)opReturn.focus();opReturn=null}
+async function openRecordManager(kind='',key='',workspace='',restoring=false){
+ if(modalUnavailable())return;
+ try{
+  const data=check(await api().get_record_catalog());
+  const types=kind==='gpt'?['workspace','relation']:kind?[kind]:['account','device','workspace','relation'];
+  const rows=(restoring?data.removed:data.records).filter(r=>types.includes(r.kind));
+  const rowLabel={account:'账号',device:'设备',workspace:'GPT 记录',relation:'GPT 关联'};
+  const items=rows.map((r,i)=>'<label class="op-route"><input class="record-choice" type="checkbox" value="'+i+'" '+(!restoring&&r.protected?'disabled':'')+' '+(!restoring&&!r.protected&&r.key===key&&(!workspace||r.workspace===workspace)?'checked':'')+'><span class="grow"><strong class="wrap">'+esc(r.label)+'</strong><p class="helper">'+rowLabel[r.kind]+(!restoring&&r.protected?' · 本机正在使用':'')+'</p></span></label>').join('');
+  if(!openOp(restoring?'恢复记录':'移除记录','<p class="helper">'+(restoring?'选择要恢复显示的记录。':'移除后不再显示，可在「设置 → 已移除记录」恢复；不会解除官方授权。')+'</p>'+(rows.length?'<label class="checkbox"><input type="checkbox" id="recordAll">全选可操作记录</label>'+items:'<p class="empty">没有记录</p>'),'<button id="opDismiss">取消</button>'+(rows.length?'<button id="recordApply" class="'+(restoring?'primary':'danger')+'">'+(restoring?'恢复所选':'移除所选')+'</button>':'')+(!restoring?'<button id="recordRestore">查看已移除记录</button>':'')))return;
+  const all=$('recordAll'),apply=$('recordApply'),restore=$('recordRestore');
+  if(all)all.onchange=()=>document.querySelectorAll('.record-choice:not(:disabled)').forEach(el=>el.checked=all.checked);
+  if(restore)restore.onclick=()=>{closeOp();openRecordManager(kind,'','',true)};
+  if(apply)apply.onclick=async()=>{
+   const ids=[...document.querySelectorAll('.record-choice:checked:not(:disabled)')].map(el=>rows[Number(el.value)].id);if(!ids.length){message('请先选择记录。','warn');return}
+   if(!restoring&&!confirm('移除这 '+ids.length+' 条本地显示记录？可在设置中恢复。'))return;
+   const result=await mutate(restoring?'正在恢复':'正在移除',()=>restoring?api().restore_records(ids):api().archive_records(ids),restoring?'已恢复记录':'已移除记录');if(result)closeOp();
+  };
+ }catch(e){message('无法读取记录，请刷新后重试。','error')}
+}
+function openLocalSwitch(route=null){
+ if(runtimeExternal()){message('请先在原 RDC 程序中停止连接，再切换到本机。','warn');return}
+ if(route){switchAccount(route.email,route.device_id);return}
+ const choices=accounts.filter(a=>a.email&&keyOf(a.email)!==keyOf(rt.email));
+ const html='<p class="helper">当前：'+esc(rt.email||'未连接')+'</p>'+(choices.length?choices.map(a=>'<div class="op-route"><strong class="grow wrap">'+esc(a.email)+'</strong><button class="small" data-use-email="'+esc(a.email)+'">切换到本机</button></div>').join(''):'<p class="helper">暂无其他账号。</p>');
+ if(openOp('切换账号',html,choices.length?'<button id="opDismiss">取消</button>':'<button id="opDismiss">关闭</button><button id="opAdd" class="primary">添加账号</button>')){
+  const add=$('opAdd');if(add)add.onclick=()=>{closeOp();openRegister()};
+ }
+}
+
+function openGroup(id,suggested=false){
+ const d=inventoryById(id);if(!d)return;
+ const candidates=suggested?[d,...sameNameCandidates(d)]:inventory;
+ const selected=new Set((suggested?candidates:[d]).flatMap(x=>x.routes.filter(r=>r.email).map(r=>r.key)));
+ // Same-name matching is a suggestion only. Never mutate until explicit confirmation.
+ const choices=candidates.flatMap(x=>x.routes.filter(r=>r.email).map(r=>'<label class="op-route"><input class="group-choice" type="checkbox" value="'+esc(r.key)+'" '+(selected.has(r.key)?'checked':'')+'><span class="wrap"><strong>'+esc(x.name)+'</strong> '+(r.is_current_local?invBadge('本机','active'):'')+'<br>'+esc(r.email)+' · '+(r.status==='online'?'在线':r.status==='offline'?'离线':'未核实')+'<br><span class="helper">'+esc(shortDeviceId(r.device_id))+'</span></span></label>')).join('');
+ const title=suggested?'核对同名设备':'合并设备记录';
+ const desc=suggested?'这些记录名称相同，但可能属于不同电脑。只勾选确实属于同一台电脑的记录；所有账号授权均保留。':'选中属于同一台电脑的记录；所有账号授权均保留。';
+ if(!openOp(title,'<p class="checking-info">'+desc+'</p><details class="device-name-edit"><summary>显示名称：'+esc(d.name)+'</summary><label>修改显示名称<input id="groupLabel" maxlength="80" value="'+esc(d.name)+'"></label></details><div class="stack" style="max-height:280px;overflow:auto">'+choices+'</div><label class="checkbox" style="display:flex"><input id="groupConfirm" type="checkbox">我确认勾选的记录属于同一台电脑</label><p class="errorbox" id="groupError" hidden></p>','<button id="opDismiss">取消</button><button id="saveGroup" class="primary" disabled>确认合并</button>'))return;
+ const update=()=>{$('saveGroup').disabled=!$('groupConfirm').checked||document.querySelectorAll('.group-choice:checked').length<2};
+ $('groupConfirm').onchange=update;document.querySelectorAll('.group-choice').forEach(el=>el.onchange=update);
+ $('saveGroup').onclick=async()=>{if(busy)return;const keys=[...document.querySelectorAll('.group-choice:checked')].map(x=>x.value);if(keys.length<2||!$('groupConfirm').checked){txt('groupError','请选择至少两条记录并确认属于同一电脑。');$('groupError').hidden=false;return}busy=true;renderControls();try{const res=check(await api().group_inventory(keys,$('groupLabel').value.trim()||d.name,true));selectedInventory=res.group_id;await refreshRelations(true);busy=false;closeOp();message('已合并电脑展示，账号授权未改变。','success')}catch(e){txt('groupError',e.message);$('groupError').hidden=false}finally{busy=false;renderControls();if(!$('opModal').hidden)update()}};
+}
+function routePrompt(d,r,verify,gptLabel){
+ const target=gptDisplay(gptLabel);
+ return '请在 '+target+' 的 ChatGPT 工作区内，明确选择已授权的 Remote Desktop Commander 账号 '+r.email+'。目标电脑：'+d.name+'，官方设备编号 '+r.device_id+'。先使用只读方式核对账号、设备在线状态及访问权限。'+(verify?'只做核验，不执行设备操作、不修改配置。':'核验无误后等待我的具体操作指令。')+'不要切换其他账号，不要输出登录凭证。';
+}
+function openRoute(d,r,verify,chosenLabel=''){
+ if(!inventoryKnown){message('请先刷新账号与设备记录。','warn');return}
+ const labels=gptLabels(r.email);
+ if(!labels.length){openBinding(r.email);return}
+ if(chosenLabel&&!labels.includes(chosenLabel)){message('该 GPT 关联已变化，请重新选择。','warn');return}
+ if(!chosenLabel&&labels.length>1){
+  openOp('选择用于远控的 GPT','<p class="helper">目标：'+esc(d.name)+' · '+esc(r.email)+'</p>'+labels.map(g=>'<button class="summary-link" data-op="select-route-gpt" data-id="'+esc(d.id)+'" data-route="'+esc(r.key)+'" data-gpt-label="'+esc(g)+'" data-verify="'+(verify?'1':'0')+'"><strong>'+esc(gptDisplay(g))+'</strong><span>关联读取：'+esc(timeShort(workspaceRecords.find(w=>w.label===g)?.checked_at))+'</span></button>').join(''));
+  return;
+ }
+ const selected=chosenLabel||labels[0];
+ const g=activeGptRecords().find(x=>x.label===selected);
+ if(!g){message('该 GPT 关联已变化，请刷新后重试。','warn');return}
+ const p=routePrompt(d,r,verify,selected);
+ if(!openOp(verify?'在 GPT 中核验连接':'在 GPT 中连接设备','<div class="route-chain"><span class="route-node">GPT：'+esc(gptDisplay(g?.label))+'</span> → <span class="route-node">RDC：'+esc(r.email)+'</span> → <span class="route-node">电脑：'+esc(d.name)+'</span></div><div class="bind-stage"><span>1</span><p>核对上方 GPT 登录账号、RDC 账号与目标电脑。</p><button id="openTargetDetails" class="small">查看 GPT 的 RDC 连接</button></div><div class="bind-stage"><span>2</span><p>打开 GPT 对话，并确认登录账号与上方一致。</p><button id="openTargetGpt" class="small">打开 GPT 对话</button></div><div class="bind-stage"><span>3</span><p>复制下方指令，粘贴到 GPT 对话并发送。</p><button id="copyRoute" class="primary small">复制连接指令</button></div><textarea id="routePrompt" readonly style="width:100%;min-height:100px;padding:9px;resize:vertical;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:8px">'+esc(p)+'</textarea><p class="helper">该指令只核对目标连接，不会直接执行远程操作。</p>','<button id="opDismiss">关闭</button>'))return;
+ $('copyRoute').onclick=()=>copyText(p,'已复制。请粘贴到目标 GPT 对话并发送。');
+ $('openTargetGpt').onclick=async()=>{try{check(await api().open_binding_page('chat','default'))}catch(e){message(e.message,'error')}};
+ $('openTargetDetails').onclick=async()=>{try{check(await api().open_gpt_page())}catch(e){message(e.message,'error')}};
+}
+
+function renderSummary(){txt('sumAccounts',accounts.length);txt('sumDevices',inventory.length);txt('sumQuota',accounts.filter(a=>isMatchingQuota(a.quota,a.email)&&!a.quota.stale&&!a.quota.demo).length+' / '+accounts.length)}
+
+function renderQuota(q,local){quotaCurrent=q||{};const current=rt.email||'',owner=q.account_email||q.email||q.account||'',match=!!current&&typeof owner==='string'&&owner.toLowerCase()===current.toLowerCase(),valid=!!q.official_ok&&match,remaining=q.remaining_percent??q.remaining_pct??null,used=q.used_percent??q.usage_pct??q.pct??null,pct=remaining!==null?remaining:used!==null?used:NaN;let visible=valid&&typeof pct==='number'&&Number.isFinite(pct)&&pct>=0&&pct<=100;txt('qPct',visible?Math.max(0,Math.min(100,pct)).toFixed(pct%1?1:0)+'% '+(remaining!==null?'剩余':'已使用'):'—');pill('qState',valid?(q.demo?'演示数据':q.stale?'待刷新':''):(q.official_ok&&!match?'需刷新额度':q.auth_required?'未授权读取':'未查询'),valid&&!q.stale&&!q.demo?'ok':'warn');$('qBar').style.width=visible?Math.max(0,Math.min(100,pct))+'%':'0%';if(visible)$('qMeter').setAttribute('aria-valuenow',String(Math.max(0,Math.min(100,pct))));else $('qMeter').removeAttribute('aria-valuenow');txt('qAccount',valid?owner:current||'—');txt('qPlan',valid?[q.plan,resetLabel(q)].filter(v=>v&&v!=='—').join(' / '):'—');txt('qFetched',valid?timeShort(q.fetched_at||q.updated_at):'—');$('qState').hidden=valid&&!q.stale&&!q.demo;txt('qCountdown',valid?countdown(q):'—');txt('qTimeShort','');$('qMeter').className='meter '+(visible?quotaTone(q,pct):'');const alert=$('qAlert');const low=visible&&!q.demo&&!q.stale&&remaining!==null&&pct<warningThreshold();alert.hidden=!low;alert.className='quota-alert '+(pct===0?'zero':'');alert.textContent=pct===0?'本月额度已耗尽 · 等待重置或管理订阅。':'当前额度低于 '+warningThreshold()+'%。可查看已授权的账号及连接状态。';txt('qDetail',q.official_ok&&!match?'请刷新当前账号额度。':q.demo?'演示数据':q.auth_required?'请授权读取额度与设备。':q.stale?'请刷新额度。':'');const days=Object.values(local.by_day||{}).map(Number).filter(Number.isFinite);const count=local.seven_day_count??local.recent_count??(days.length?days.reduce((a,b)=>a+b,0):null);txt('qLocal',count);txt('qLocalDetail','仅统计本机日志。');$('btnQuotaLogin').hidden=valid&&!q.auth_required;$('btnQuotaLogin').textContent=valid?'重新授权读取额度与设备':'授权读取额度与设备';}
+async function refreshOverview(){if(overviewLoading)return;overviewLoading=true;try{const d=await api().get_overview();if(!d||d.error)throw Error(d?.error||'无响应');runtimeRender(d)}catch(e){overviewKnown=false;renderGuide();if(!busy)message('连接状态读取失败：'+e.message,'error')}finally{overviewLoading=false}}
+function deviceRow(v){
+ const id=v.device_id||'',active=!!v.is_active,authorized=v.status==='authorized',token=v.token_text||'';
+ const primary=authorized?(active?'<span class="pill active">本机</span>':['valid','expiring'].includes(v.token_state)?'<button class="small primary mutate" data-act="activate" data-id="'+esc(id)+'">切换到本机</button>':v.token_state==='expired'?'<button class="small primary mutate" data-act="auth-device" data-id="'+esc(id)+'">重新授权</button>':''):'<button class="small primary mutate" data-act="auth-device" data-id="'+esc(id)+'">切换到本机</button>';
+ const danger=authorized?'<button class="small danger mutate" data-act="revoke" data-id="'+esc(id)+'">解除授权</button>'+(!active&&v.token_state==='expired'?'<button class="small danger mutate" data-act="del-expired-device" data-id="'+esc(id)+'">永久删除本地记录</button>':''):'<button class="small danger mutate" data-act="del-device" data-id="'+esc(id)+'">永久删除本地记录</button>';
+ return '<div class="device-row"><div class="grow"><div class="row"><strong>'+esc(v.name||'未命名设备')+'</strong><span class="pill '+(authorized?'ok':'warn')+'">'+(authorized?'已授权':'未授权')+'</span><span class="pill '+(v.is_online?'ok':'')+'">'+(v.is_online?'在线':'')+'</span></div><p class="mono">'+esc(id)+'</p><p class="helper">'+esc(token)+'</p></div><div class="actions"><button class="small" data-act="copy" data-id="'+esc(id)+'">复制 ID</button>'+primary+danger+(!active?'<button class="small danger" data-record-kind="device" data-record-key="'+esc((v.email?keyOf(v.email):'@unassigned')+'|'+id)+'">移除记录</button>':'')+'</div></div>';
+}
+let accountView='list',displayedAccounts=[];
+try{if(window.localStorage?.getItem('rdc-account-view')==='cards')accountView='cards'}catch(e){}
+function setAccountView(mode){accountView=mode==='cards'?'cards':'list';try{window.localStorage?.setItem('rdc-account-view',accountView)}catch(e){}buildRows()}
+function buildRows(){
+ $('connections').classList.toggle('card-view',accountView==='cards');
+ $('pageAccounts').classList.toggle('cards-mode',accountView==='cards');
+ $('accountViewList').setAttribute('aria-pressed',String(accountView==='list'));
+ $('accountViewCards').setAttribute('aria-pressed',String(accountView==='cards'));
+ const byKey=new Map();
+ for(const a of accounts)if(a.email)byKey.set(keyOf(a.email),{...a,devices:[]});
+ for(const d of devices){const k=keyOf(d.email);if(!byKey.has(k))byKey.set(k,{email:d.email||'',devices:[],quota:{}});byKey.get(k).devices.push(d)}
+ const query=keyOf($('accountSearch').value),filter=$('accountFilter').value||'all',sort=$('accountSort').value||'current',local=$('localFilter').value||'all',scope=$('accountGpt').value,selectedRdc=keyOf($('accountRdc').value);
+ let groups=[...byKey.values()];const total=groups.length;
+ groups=groups.filter(a=>{
+  const email=a.email||'',current=keyOf(email)===keyOf(rt.email)&&!!email,q=quotaFor(email),valid=quotaPercent(q,email)!==null;
+  if(selectedRdc&&keyOf(email)!==selectedRdc)return false;
+  if(query&&!keyOf(email).includes(query)&&!a.devices.some(d=>keyOf(d.name).includes(query)||keyOf(d.device_id).includes(query))&&!inventory.some(d=>keyOf(d.name).includes(query)&&d.routes.some(r=>keyOf(r.email)===keyOf(email))))return false;
+  if(local==='current'&&localState(email)!=='正在使用'||local==='other'&&localState(email)!=='未连接')return false;
+  if(scope&&!workspaceRecords.find(g=>g.label===scope)?.latest.some(e=>keyOf(e)===keyOf(email)))return false;
+  if(filter==='verified')return valid&&!q.stale;
+  if(filter==='attention')return !valid||!!q.stale||!!q.auth_required;
+  if(filter==='low')return valid&&!q.stale&&quotaPercent(q,email)<warningThreshold();
+  return true;
+ }).sort((a,b)=>{
+  const qa=quotaFor(a.email),qb=quotaFor(b.email),pa=qa.stale?null:quotaPercent(qa,a.email),pb=qb.stale?null:quotaPercent(qb,b.email);
+  if(sort==='quota'&&(pa!==null||pb!==null)){const d=(pb??-1)-(pa??-1);if(d)return d;}
+  if(sort==='reset'){const ta=resetTime(qa),tb=resetTime(qb);if(ta!==tb)return (ta??Infinity)-(tb??Infinity)}
+  return (sort==='current'?Number(keyOf(b.email)===keyOf(rt.email))-Number(keyOf(a.email)===keyOf(rt.email)):0)||keyOf(a.email).localeCompare(keyOf(b.email));
+ });
+ displayedAccounts=groups.map(a=>a.email).filter(Boolean);
+ const rows=groups.map(a=>{
+  const email=a.email||'',id=keyOf(email),current=!!email&&id===keyOf(rt.email),q=quotaFor(email),pct=quotaPercent(q,email),valid=pct!==null,opened=expandedAccounts.has(id),bound=a.devices.filter(d=>d.status==='authorized');
+  const state=valid?(q.demo?'演示额度':q.stale?'上次额度':''):(q.auth_required?'未授权读取':'未查询');
+  const tone=valid?quotaTone(q,pct):'',meter=valid?'<div class="meter '+tone+'" role="progressbar" aria-label="剩余额度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><span style="width:'+pct+'%"></span></div>':'<div class="meter"></div>';
+  const quotaButton=email?(q.auth_required||!valid?'<button class="small mutate" data-act="quota-login" data-email="'+esc(email)+'">授权读取</button>':''):'';
+  const refresh=email&&valid&&!q.auth_required?'<button class="small mutate" data-act="quota-refresh" data-email="'+esc(email)+'">刷新额度与设备</button>':'';
+  const revoke=valid||q.auth_required?'<button class="small mutate" data-act="quota-forget" data-email="'+esc(email)+'">解除额度读取授权</button>':'';
+  const extra=(!bound.length&&email&&!current&&!a.external_current)?'<button class="small danger mutate" data-act="del-account" data-email="'+esc(email)+'">永久删除本地账号</button>':'';
+  const external=runtimeExternal(),switchBtn=email&&!current?'<button class="small primary mutate" data-act="switch-account" data-email="'+esc(email)+'" '+(external?'disabled title="请先停止当前 RDC 客户端"':'')+'>切换到本机</button>':'';
+  const dev=deviceSummary(email),labels=gptLabels(email),localLabel=localState(email);
+  const devCell=email&&dev!=='—'?'<button class="text-action" data-op="filter-device" data-email="'+esc(email)+'">'+esc(dev)+'</button>':'<span class="muted">—</span>';
+  const gptCell=labels.length?'<button class="text-action" data-act="gpt-record" data-email="'+esc(email)+'">'+esc(labels.map(gptDisplay).join('、'))+'</button>':'<span class="muted" title="尚未读取关联">—</span>';
+  const bindButton=email?'<button class="small" data-op="bind-account" data-email="'+esc(email)+'">绑定到 GPT</button>':'';
+  return '<article class="account-row '+(current?'is-current':'')+'"><div class="account-main"><div class="identity-cell"><strong class="account-name">'+esc(email||'未关联 RDC 账号')+'</strong></div><div class="quota-block quota-tone-'+(tone||'empty')+'"><div class="quota-head"><div class="quota-value '+tone+'">'+(valid?pct.toFixed(pct%1?1:0)+'% 剩余':'—')+'</div>'+(state?'<span class="helper">'+esc(state)+'</span>':'')+'</div>'+meter+'<div class="quota-meta"><strong class="quota-countdown" data-email="'+esc(email)+'" title="'+esc(resetLabel(q))+'">'+esc(valid?countdown(q):'')+'</strong><span>'+esc(valid?timeShort(q.fetched_at):'')+'</span></div></div><div class="device-cell">'+devCell+'</div><div class="gpt-cell">'+gptCell+'</div><div class="local-cell"><span class="local-status '+(localLabel==='正在使用'?'online':'')+'">'+esc(localLabel)+'</span></div><div class="account-buttons">'+switchBtn+quotaButton+refresh+'<button class="small" data-act="toggle-devices" data-email="'+esc(email)+'" aria-expanded="'+opened+'">'+(opened?'收起':'更多')+'</button></div></div><div class="account-devices" '+(opened?'':'hidden')+'><div class="row more-actions">'+bindButton+''+extra+revoke+(email&&!current?'<button class="small danger" data-record-kind="account" data-record-key="'+esc(email)+'">移除账号</button>':'')+'</div>'+(a.devices.map(deviceRow).join('')||'')+'</div></article>';
+ });
+ $('connections').innerHTML=rows.join('')||'<div class="empty">没有符合筛选条件的账号</div>';
+ txt('accountCount','显示 '+groups.length+' / '+total+' 个 RDC 账号');renderSummary();renderControls();
+}
+async function refreshRelations(force=false){
+ if(relationRequest){await relationRequest;if(!force)return;if(relationRequest)return refreshRelations(true)}
+ relationsLoading=true;
+ const job=(async()=>{try{
+  if(typeof api().get_relationship_snapshot==='function'){
+   const snap=check(await api().get_relationship_snapshot());
+   if(![snap.accounts,snap.devices,snap.inventory,snap.workspaces].every(Array.isArray))throw Error('本地关系读取失败');
+   accounts=snap.accounts;devices=snap.devices;inventory=snap.inventory;workspaceRecords=snap.workspaces;inventoryKnown=true;
+  }else{
+   const a=await api().get_accounts(),d=await api().get_devices();
+   if(!a||!d||a.error||d.error)throw Error(a?.error||d?.error||'无法读取账号或设备记录');
+   accounts=a.accounts||[];devices=d.devices||[];
+   if(typeof api().get_inventory==='function'){const inv=check(await api().get_inventory());inventory=inv.inventory||[];workspaceRecords=inv.workspaces||[];inventoryKnown=true}
+  }
+  relationsKnown=true;renderDeviceWorkspace();buildRows()
+ }catch(e){relationsKnown=false;inventoryKnown=false;renderGuide();renderDeviceCenter();if(!busy)message('账号及设备记录读取失败：'+e.message,'error')}})();
+ relationRequest=job;
+ try{await job}finally{if(relationRequest===job){relationRequest=null;relationsLoading=false}}
+}
+async function refreshLogs(force=false){if(logLoading||(!$('diagnostics').open&&!force)||(!$('logFollow').checked&&!force))return;logLoading=true;let day=Number($('logDay').value||0),box=$('logBox');try{const d=await api().get_logs(200,day);if(!d||d.error)throw Error(d?.error||'无日志');if(day!==Number($('logDay').value||0))return;txt('logFileName',d.file);const content=(d.lines||[]).join(''),pos=box.scrollTop;if(content!==box.textContent)box.textContent=content;box.scrollTop=$('logFollow').checked?box.scrollHeight:pos}catch(e){if(force)box.textContent='读取失败：'+e.message}finally{logLoading=false}}
+async function refreshConfig(){try{if(typeof api().get_config!=='function'||typeof api().set_keepalive!=='function')throw Error('当前后端未提供');const r=await api().get_config();if(!r||r.error)throw Error(r?.error||'读取失败');keepaliveSupported=true;configKnown=true;guideConfig=r.config||{};if(document.activeElement!==$('quotaThreshold'))$('quotaThreshold').value=String(warningThreshold());appVersion=typeof r.version==='string'?r.version:'';txt('settingsVersion','RDC Tools · '+(appVersion||'正在读取版本'));applyTheme(r.config?.theme||'system');if(r.config?.preview_page&&!window.__rdcPreviewPageSet){window.__rdcPreviewPageSet=true;showPage(r.config.preview_page);}$('keepalive').checked=!!r.config?.autostart_agent;startupMinimizedSupported=typeof api().set_startup_minimized==='function';$('startupMinimized').checked=r.config?.startup_minimized!==false;startupNetworkSupported=r.startup_network_gate_supported===true&&typeof api().set_startup_wait_network==='function';$('startupNetworkRow').hidden=!startupNetworkSupported;$('startupWaitNetwork').checked=r.config?.startup_wait_network===true;txt('startupMinimizedHint',r.config?.autostart_agent?'开启后只在托盘或菜单栏显示；手动打开仍显示主窗口。':'开启开机自启后生效；手动打开仍显示主窗口。');txt('keepaliveStatus',r.config?.desired_running===false?'手动停止后不会自动重新启动。':'')}catch(e){keepaliveSupported=false;startupMinimizedSupported=false;startupNetworkSupported=false;$('startupNetworkRow').hidden=true;configKnown=false;guideConfig={};txt('keepaliveStatus','暂不可修改保活：'+e.message)}renderControls()}
+async function refreshAll(){await refreshOverview();await refreshRelations();await refreshConfig();if(activePage==='Diagnostics'&&$('diagnostics').open)await refreshLogs(true);lastRefresh=Date.now()}
+async function copyText(s,label='已复制完整设备 ID。'){if(!s||s==='—')return;try{if(navigator.clipboard)await navigator.clipboard.writeText(s);else throw Error('clipboard');message(label,'success')}catch(e){const t=document.createElement('textarea');t.value=s;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{if(document.execCommand('copy'))message(label,'success');else message('复制失败，请选中文字手动复制。','error')}catch(e){message('复制失败，请选中文字手动复制。','error')}finally{t.remove()}}}
+function setStep(n){[1,2,3].forEach(i=>$('step'+i).classList.toggle('active',i===n))}
+function authError(s){$('authErr').hidden=!s;txt('authErr',s)}
+let authUseLocal=false;
+function updateAuthDevices(preset=''){
+ const email=$('authAccount').value;
+ const expired=devices.filter(v=>keyOf(v.email)===keyOf(email)&&v.status==='authorized'&&v.token_state==='expired'&&!v.is_active);
+ const revoked=devices.filter(v=>v.status!=='authorized'&&v.device_id===preset&&!v.is_active);
+ const choices=expired.concat(revoked);
+ $('authDevice').innerHTML=(choices.length?choices.map(v=>'<option value="'+esc(v.device_id)+'">'+esc(v.name||'本机')+' · '+esc(shortDeviceId(v.device_id))+'</option>').join(''):'<option value="">本机</option>');
+ $('authDevice').value=choices.some(v=>v.device_id===preset)?preset:(choices[0]?.device_id||'');
+ $('authDeviceField').hidden=choices.length<2;
+}
+function showAuth(device='',email='',use=false){
+ if(busy||authPending||quotaBatchPending||batchAuthPending||!$('registerModal').hidden||!$('importModal').hidden||!$('guideModal').hidden||!$('opModal').hidden)return;
+ authUseLocal=use;authError('');
+ const selected=devices.find(v=>v.device_id===device);
+ if(!email&&selected?.email)email=selected.email;
+ const choices=accounts.filter(a=>a.email&&(!(a.bound||[]).length||(a.bound||[]).every(d=>d.token_state==='expired'&&!d.is_active)));
+ $('authAccount').innerHTML='<option value="">选择 RDC 账号</option>'+choices.map(a=>'<option value="'+esc(a.email)+'">'+esc(a.email)+'</option>').join('');
+ $('authAccount').value=email&&choices.some(a=>keyOf(a.email)===keyOf(email))?choices.find(a=>keyOf(a.email)===keyOf(email)).email:'';
+ $('authAccountField').hidden=!!$('authAccount').value;txt('authSelected',$('authAccount').value);$('authSelected').hidden=!$('authAccount').value;
+ updateAuthDevices(device);$('authPick').hidden=false;$('authProgress').hidden=true;setStep(1);$('authModal').hidden=false;
+ ($('authAccountField').hidden?$('beginAuth'):$('authAccount')).focus();
+}
+function useLocal(email){
+ if(runtimeExternal()){message('请先在原 RDC 程序中停止连接，再切换到本机。','warn');return}
+ if(keyOf(email)===keyOf(rt.email)){message('此账号已在本机使用。');return}
+ const rs=devices.filter(d=>keyOf(d.email)===keyOf(email)&&d.status==='authorized');
+ const a=accounts.find(x=>keyOf(x.email)===keyOf(email));
+ if(!rs.length&&a?.removed_local_authorizations){message('此账号有已移除的授权记录，请先恢复后使用。','warn');openRecordManager('device','','',true);return}
+ if(rs.some(d=>['valid','expiring'].includes(d.token_state))){switchAccount(email);return}
+ if(!rs.length||rs.every(d=>d.token_state==='expired'&&!d.is_active)){showAuth('',email,true);return}
+ openOp('检查本机授权','<p>此账号已有本机授权。请先检查现有授权，或在设备详情中处理旧记录。</p>','<button id="opDismiss">关闭</button>');
+}
+function closeAuthModal(){clearTimeout(authPoll);authEpoch++;authPending=false;authPolling=false;authUrl='';$('authModal').hidden=true;renderControls();$('connections').focus();authUseLocal=false}
+async function beginAuth(){if(busy||authPending)return;if(!$('authAccount').value){authError('请先选择本次要授权本机的 RDC 账号。未列出时先在账号与额度添加邮箱。');return}busy=true;renderControls();$('beginAuth').disabled=true;authError('');try{const r=check(await api().begin_auth($('authDevice').value,$('authAccount').value));authUrl=r.verification_uri_complete||r.verification_uri||'';authDeadline=Date.now()+1000*(r.expires_in??600);authPending=true;authEpoch++;$('authPick').hidden=true;$('authProgress').hidden=false;txt('authCode',r.user_code||'请在官方浏览器确认');setStep(2);pollAuth(authEpoch);if(authUrl){try{const u=new URL(authUrl);if(u.protocol==='https:'&&(u.hostname==='desktopcommander.app'||u.hostname.endsWith('.desktopcommander.app')))check(await api().open_browser(authUrl))}catch(e){authError('请点击「打开官方授权页」继续。')}}}catch(e){authError('无法开始授权：'+e.message)}finally{busy=false;$('beginAuth').disabled=false;renderControls()}}
+async function pollAuth(epoch){if(epoch!==authEpoch||!authPending||authPolling)return;authPolling=true;let again=true;try{const left=Math.max(0,Math.ceil((authDeadline-Date.now())/1000));txt('authTimer','等待官方确认 · '+Math.floor(left/60)+'分 '+left%60+'秒');const s=await api().get_auth_status();if(epoch!==authEpoch)return;if(s?.state==='success'){again=false;setStep(3);txt('authTimer','授权成功，保存授权记录…');const use=authUseLocal, target=$('authAccount').value;closeAuthModal();try{await refreshAll();message('授权成功','success');if(use&&target&&!runtimeExternal())switchAccount(target)}catch(e){message('授权已保存，列表暂未刷新，请稍后刷新。','warn')}}else if(s?.state==='error'||left<=0){again=false;if(left<=0&&s?.state!=='error'){try{await api().cancel_auth()}catch(e){authError('授权超时，取消请求失败：'+e.message)}}authPending=false;authError(s?.error||'授权超时，请重新发起。');$('authProgress').hidden=true;$('authPick').hidden=false;setStep(1);renderControls()}}catch(e){authError('授权状态暂不可用：'+e.message+'。将继续查询。')}finally{authPolling=false;if(again&&epoch===authEpoch&&authPending)authPoll=setTimeout(()=>pollAuth(epoch),2000)}}
+async function cancelAuth(){if(busy)return;if(!authPending){closeAuthModal();return}try{check(await api().cancel_auth());closeAuthModal();message('授权已取消。')}catch(e){authError('取消失败：'+e.message)}}
+let quotaReadback=false,quotaReadbackId='',quotaReadbackTimer=null,quotaReadbackVerifiedId='';
+async function completeQuotaReadback(state){
+ clearTimeout(quotaReadbackTimer);quotaReadbackId='';quotaReadbackVerifiedId='';quotaReadback=false;quotaDiscover=false;quotaManualPending=false;quotaManualAccount='';renderControls();
+ try{await refreshAll()}catch(e){}finally{renderControls()}
+ if(state.ok){
+  if(state.kind==='new'){showPage('Accounts');$('accountSearch').value='';$('accountRdc').value='';$('accountFilter').value='all';buildRows()}
+  const partial=state.devices_fresh===false;message(state.kind==='new'?'已授权读取 '+state.email+' 的额度'+(partial?'，设备待刷新':'与设备'):(partial?'额度已更新，设备待刷新。':'额度与设备信息已更新。'),partial?'warn':'success')
+ }else message(state.error||'未核实官方授权，请稍后重试。','error')
+}
+async function pollQuotaReadback(id,login){
+ if(id!==quotaReadbackId||!quotaManualPending)return;
+ try{
+  const status=await api().quota_authorization_status(id);if(id!==quotaReadbackId)return;
+  if(status?.missing){await completeQuotaReadback(status);return}
+  if(!status||status.operation_id!==id||typeof status.running!=='boolean')throw Error('授权进度不可用');
+  if(!status.running){await completeQuotaReadback(status);return}
+  if(status.verified===true){
+   // Feedback must not wait for unrelated overview/list rendering or network reads.
+   message((status.kind==='new'?'已授权 '+status.email:'账号额度已核实')+'，正在后台同步设备。','success');
+   if(quotaReadbackVerifiedId!==id){
+    quotaReadbackVerifiedId=id;
+    (async()=>{try{await refreshOverview();await refreshRelations();if(id!==quotaReadbackId)return;if(status.kind==='new'){showPage('Accounts');$('accountSearch').value='';$('accountRdc').value='';$('accountFilter').value='all';buildRows()}}catch(e){}})();
+   }
+  }else{
+  const labels={starting:login?'正在准备官方授权…':'正在查询官方额度…',browser:'请在浏览器完成 RDC 授权。',verifying:'浏览器授权已返回，正在核对 RDC 账号…',devices:'账号已核对，正在查询设备…'};
+  message(labels[status.phase]||'正在读取官方账号信息…','busy')
+  }
+ }catch(e){if(id!==quotaReadbackId)return;message('暂时无法读取授权进度，正在重试。请勿重复授权。','busy')}
+ if(id===quotaReadbackId&&quotaManualPending)quotaReadbackTimer=setTimeout(()=>pollQuotaReadback(id,login),800);
+}
+function beginQuotaReadback(result,login){
+ if(quotaReadback&&result.operation_id){quotaReadbackId=result.operation_id;pollQuotaReadback(quotaReadbackId,login);return true}
+ quotaReadback=false;return false;
+}
+async function quotaRefresh(login=false,email=null,browser="default"){
+ if(quotaLoading||quotaManualPending||quotaBatchPending||batchAuthPending||busy||authPending)return;
+ quotaLoading=true;quotaManualPending=true;quotaManualAccount=email||rt.email;busy=true;quotaReadback=typeof api().quota_authorization_status==='function';renderControls();
+ message(login?'打开授权页面…':'正在查询官方额度…','busy');
+ try{
+   const r=check(await (login?api().open_quota_login(quotaManualAccount,browser):api().refresh_quota(quotaManualAccount)));
+   if(!beginQuotaReadback(r,login)){await refreshOverview();if(quotaManualPending)message(login?'请在浏览器完成授权。':'正在查询额度…','busy')}
+ }catch(e){quotaReadback=false;quotaReadbackId='';quotaManualPending=false;quotaManualAccount='';message('额度查询失败：'+e.message,'error')}
+ finally{quotaLoading=false;busy=false;renderControls()}
+}
+let quotaTarget='',quotaDiscover=false;
+async function browserOptions(id,preset="default"){
+ const el=$(id);el.innerHTML='<option value="default">系统默认浏览器</option>';
+ try{const r=await api().browser_choices();const choices=[...(r.browsers||[]),...(id==='quotaBrowser'?(r.private||[]):[])];el.innerHTML+=choices.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');el.value=choices.some(b=>b.id===preset)?preset:'default'}catch(e){}
+}
+function openRegister(email=''){
+ if(modalUnavailable()||quotaManualPending||quotaBatchPending||batchAuthPending)return;
+ quotaTarget=typeof email==='string'?email:'';dialogFocus=document.activeElement;$('registerError').hidden=true;
+ txt('registerTarget',quotaTarget||'登录要授权的 RDC 账号');$('registerModal').hidden=false;
+ browserOptions('quotaBrowser');$('saveRegister').focus();
+}
+function closeRegister(){if(busy)return;$('registerModal').hidden=true;if(dialogFocus?.isConnected)dialogFocus.focus();else $('connections').focus();dialogFocus=null}
+async function saveRegister(){
+ if(busy||quotaManualPending||quotaBatchPending)return;
+ const email=quotaTarget,browser=$('quotaBrowser').value||'default';closeRegister();
+ if(email){await quotaRefresh(true,email,browser);return}
+ quotaDiscover=true;quotaManualPending=true;quotaReadback=typeof api().quota_authorization_status==='function';renderControls();message('正在准备官方授权…','busy');
+ try{const r=check(await api().authorize_rdc_account(browser));if(!beginQuotaReadback(r,true)&&quotaManualPending)message('请在浏览器完成 RDC 授权。','busy')}catch(e){quotaReadback=false;quotaReadbackId='';quotaDiscover=false;quotaManualPending=false;message(e.message,'error');renderControls()}
+}
+function openBinding(email='',needGptLogin=false){
+ if(modalUnavailable())return;
+ const g=currentWorkspace(),choices=accounts.filter(a=>a.email);needGptLogin=needGptLogin||!g;
+ const gptSelector='<label>目标 GPT<select id="bindGptScope"><option value="">新 GPT / 尚未读取</option>'+activeGptRecords().map(w=>'<option value="'+esc(w.label)+'" '+(w.label===g?.label?'selected':'')+'>'+esc(gptDisplay(w.label))+'</option>').join('')+'</select></label>';
+ const selector=email?'<strong class="wrap">'+esc(email)+'</strong>':'<label>目标 RDC 账号<select id="bindRdc"><option value="">在浏览器选择 RDC 账号</option>'+choices.map(a=>'<option value="'+esc(a.email)+'">'+esc(a.email)+'</option>').join('')+'</select></label>';
+ if(!openOp('将 RDC 账号绑定到 GPT',gptSelector+selector+'<label>浏览器<select id="bindBrowser"><option value="default">系统默认浏览器</option></select></label>'+(needGptLogin?'<div class="bind-stage" id="bindStageLogin"><span>1</span><p>登录目标 GPT 账号。</p><button id="bindLoginGpt" class="small">登录 GPT</button></div>':'')+'<div class="bind-stage" id="bindStageRdc" '+(needGptLogin?'hidden':'')+'><span>'+(needGptLogin?2:1)+'</span><p>在浏览器登录目标 RDC，确认账号正确。</p><button id="bindOpenRdc" class="small">登录 RDC 官网</button></div><div class="bind-stage" id="bindStageGpt" hidden><span>'+(needGptLogin?3:2)+'</span><p>在同一浏览器和用户环境完成 GPT 的 RDC 授权。</p><button id="bindOpenGpt" class="small">打开 GPT 授权页</button></div><p class="helper">授权完成后返回软件，点击下方按钮读取 GPT 中已绑定的 RDC 账号信息。</p>','<button id="opDismiss">取消</button><button id="bindVerify" class="primary" hidden>读取 GPT 账号与 RDC 关联</button>'))return;
+ browserOptions('bindBrowser');
+ const open=async target=>{try{check(await api().open_binding_page(target,$('bindBrowser').value||'default'));return true}catch(e){message(e.message,'error');return false}};
+ if(needGptLogin)$('bindLoginGpt').onclick=async()=>{if(await open('chat')){$('bindStageLogin').hidden=true;$('bindStageRdc').hidden=false}};
+ $('bindOpenRdc').onclick=async()=>{if(await open('rdc')){$('bindStageRdc').hidden=true;$('bindStageGpt').hidden=false}};
+ $('bindOpenGpt').onclick=async()=>{if(await open('gpt')){$('bindStageGpt').hidden=true;$('bindVerify').hidden=false;txt('bindVerify','授权完成，读取 GPT 与 RDC 关联')}};
+ $('bindVerify').onclick=()=>{const browser=$('bindBrowser').value;const target=email||$('bindRdc')?.value||'',label=$('bindGptScope').value;closeOp();openImport(label,browser,target)};
+}
+function resetImportPreview(){importSnapshot='';$('importPreview').hidden=true;$('importConfirm').checked=false;$('saveImport').disabled=true;$('importError').hidden=true}
+let importExpected="",capturedIdentity=null,capturedIdentityOnly=false,capturedText='',capturedLabel='',importRequestedLabel='';let nativeAvailable=false,nativeBrowserIds=new Set(),bridgeMode='native',bridgeStartedAt=0,importDialogEpoch=0;
+let importReturnPage='Accounts';
+async function openImport(label="",browser="default",target=""){
+ importReturnPage=activePage;
+ if(busy||authPending||['guideModal','authModal','registerModal'].some(id=>!$(id).hidden))return;
+ capturedIdentity=null;capturedIdentityOnly=false;capturedText='';capturedLabel='';importRequestedLabel=workspaceRecords.some(w=>w.label===label)?label:'';const dialogEpoch=++importDialogEpoch;dialogFocus=document.activeElement;resetImportPreview();$('importReadStage').hidden=false;$('importReviewStep').hidden=true;$('importReadAgain').hidden=true;importExpected=typeof target==='string'?target:'';renderImportIdentity();
+ $('helperSetup').open=false;nativeBrowserIds=new Set();$('importFields').hidden=true;txt('helperFolder','');
+ $('nativeBrowser').innerHTML='<option value="default">系统默认浏览器</option>';$('nativeBrowser').value='default';$('nativeBrowserRow').hidden=true;
+ $('cancelGptBridge').hidden=true;$('beginGptBridge').disabled=true;txt('bridgeStatus','正在查找支持的浏览器…');$('importModal').hidden=false;
+ try{
+   const support=await api().native_import_available();if(dialogEpoch!==importDialogEpoch||$('importModal').hidden)return;
+   nativeAvailable=support.available===true;
+   $('nativeBrowserRow').hidden=false;const supported=[...(support.browsers||[])].filter(b=>['chrome','msedge','ego'].includes(b.id));nativeBrowserIds=new Set(supported.filter(b=>b.native===true).map(b=>b.id));$('nativeBrowser').innerHTML+=supported.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');const first=supported.find(b=>b.native===true)||supported[0];if(first)$('nativeBrowser').value=first.id
+ }catch(e){nativeAvailable=false}
+ if(dialogEpoch!==importDialogEpoch||$('importModal').hidden)return;
+ bridgeMode=nativeBrowserIds.has($('nativeBrowser').value)?'native':'helper';
+ txt('nativeIntro','从已登录的 GPT 账户页读取邮箱，再核对同一浏览器中的 RDC 关联。无需手填。');
+ txt('beginGptBridge','读取 GPT 登录账号与 RDC 关联');
+ txt('bridgeStatus',nativeBrowserIds.has($('nativeBrowser').value)?'直接使用已登录浏览器，无需安装浏览器助手。':'如果尚未安装浏览器助手，请按备用方式设置。');
+ if(browser!=='default'&&[...$('nativeBrowser').options].some(o=>o.value===browser))$('nativeBrowser').value=browser; $('helperSetup').open=false;
+ updateImportBrowserHint();$('beginGptBridge').disabled=false;$('beginGptBridge').focus()
+}
+function updateImportBrowserHint(){if(bridgePending)return;const selected=$('nativeBrowser').value;const native=nativeBrowserIds.has(selected);$('helperSetup').hidden=selected==='ego';txt('bridgeStatus',native?'直接使用已登录浏览器，无需安装浏览器助手。':'如果尚未安装浏览器助手，请按备用方式设置。');}
+function closeImport(){if(busy)return;importDialogEpoch++;cancelGptBridge(false);$('importModal').hidden=true;capturedText='';capturedIdentity=null;capturedLabel='';resetImportPreview();if(dialogFocus?.isConnected)dialogFocus.focus();else $('connections').focus();dialogFocus=null}
+async function cancelGptBridge(show=true){
+ const was=bridgePending,requestId=bridgeRequestId,mode=bridgeMode;bridgePending=false;bridgeRequestId="";bridgeEpoch++;clearTimeout(bridgeTimer);$('cancelGptBridge').hidden=true;$('beginGptBridge').disabled=false;$('nativeBrowser').disabled=false;
+ if(was){try{await (mode==='native'?api().cancel_native_gpt_import(requestId):api().cancel_gpt_bridge(requestId))}catch(e){}}
+ if(show)txt('bridgeStatus','本次读取已取消，可重新打开。');
+}
+async function beginGptBridge(target="identity",mode=nativeBrowserIds.has($('nativeBrowser').value)?'native':'helper'){
+ if(bridgePending||busy)return;resetImportPreview();$('importReadStage').hidden=false;$('importReviewStep').hidden=true;$('importReadAgain').hidden=true;$('importFields').hidden=true;capturedText='';capturedIdentity=null;capturedIdentityOnly=false;capturedLabel='';
+ const epoch=++bridgeEpoch,requestId=Date.now()+"-"+epoch;bridgeRequestId=requestId;bridgeMode=mode;bridgePending=true;bridgeStartedAt=Date.now();$('beginGptBridge').disabled=true;$('nativeBrowser').disabled=true;$('cancelGptBridge').hidden=false;txt('bridgeStatus','正在打开官方浏览器…');
+ try{
+   const r=check(await (mode==='native'?api().begin_native_gpt_import(requestId,target,$('nativeBrowser').value||'default'):api().begin_gpt_bridge(requestId,target,$('nativeBrowser').value||'default')));
+   if(epoch!==bridgeEpoch){await (mode==='native'?api().cancel_native_gpt_import(requestId):api().cancel_gpt_bridge(requestId));return}
+   txt('bridgeStatus',mode==='native'?$('nativeBrowser').value==='ego'?'正在使用 EgoLite 读取本次 GPT 账号与 RDC 关联。':'登录目标 GPT 后，在账户页点击「读取 GPT 账号与 RDC 关联」浮窗，保持该页面打开。':'在浏览器中读取 GPT 登录身份及 RDC 关联，完成后应用会自动回传。');
+   bridgeTimer=setTimeout(()=>pollGptBridge(epoch),500)
+ }catch(e){if(epoch!==bridgeEpoch)return;await cancelGptBridge(false);txt('bridgeStatus',e.message);if(mode==='native'&&$('nativeBrowser').value!=='ego')$('helperSetup').open=true}
+}
+async function reopenGpt(target,mode=bridgeMode){if(bridgePending)await cancelGptBridge(false);return beginGptBridge(target,mode)}
+async function openHelperFolder(){try{const r=check(await api().open_gpt_helper());txt('helperFolder',r.path||'已打开助手文件夹。')}catch(e){txt('helperFolder',e.message)}}
+async function pollGptBridge(epoch){
+ if(!bridgePending||epoch!==bridgeEpoch)return;
+ try{
+   const r=check(await (bridgeMode==='native'?api().poll_native_gpt_import(bridgeRequestId):api().poll_gpt_bridge(bridgeRequestId)));if(epoch!==bridgeEpoch)return;
+   if(r.pending){
+     if(bridgeMode==='native'){
+       if(r.native_state==='reading')txt('bridgeStatus','正在读取已连接账号…');
+       else if(r.native_state==='retry')txt('bridgeStatus',r.hint||'读取失败，请重试或使用备用导入。');
+     }else if(r.helper_seen)txt('bridgeStatus','正在读取登录身份及 RDC 关联，请保持浏览器页面打开。');
+     else if(Date.now()-bridgeStartedAt>7000){txt('bridgeStatus','尚未收到浏览器助手反馈。若未登录，先登录再重新打开；或按安装步骤更新助手。');$('helperSetup').open=true;}
+     bridgeTimer=setTimeout(()=>pollGptBridge(epoch),700);return
+   }
+   bridgePending=false;bridgeRequestId="";$('cancelGptBridge').hidden=true;$('beginGptBridge').disabled=false;$('nativeBrowser').disabled=false;
+   if(!r.identity?.email){txt('bridgeStatus','未读取 GPT 登录身份：请更新浏览器助手并从账户页重新读取。');return;}
+   capturedIdentity=r.identity;
+   capturedIdentityOnly=r.identity_only===true;capturedText=r.text||'';
+   const expected=workspaceRecords.find(w=>w.label===importRequestedLabel);
+   if(expected?.identity?.email&&(keyOf(expected.identity.email)!==keyOf(r.identity.email)||(expected.identity.workspace&&keyOf(expected.identity.workspace)!==keyOf(r.identity.workspace||'')))){capturedIdentity=null;capturedText='';txt('bridgeStatus','当前登录的 GPT 与目标账号不一致，请在浏览器切换正确账号后重新读取。');return;}
+   const matches=workspaceRecords.filter(w=>keyOf(w.identity?.email)===keyOf(r.identity.email)&&keyOf(w.identity?.workspace||'')===keyOf(r.identity.workspace||''));
+   if(matches.length>1){txt('bridgeStatus','身份关联记录存在重复，请先管理历史记录后重新读取。');return;}
+   capturedLabel=matches.length===1?matches[0].label:'';
+   renderImportIdentity();
+   $('importReadStage').hidden=true;$('importReviewStep').hidden=false;$('importReadAgain').hidden=false;$('importFields').hidden=false;
+   txt('bridgeStatus',capturedIdentityOnly?'已读取 GPT 登录身份，RDC 关联尚未读取。':'已读取 '+r.count+' 个 RDC 账号，请核对自动读取的身份和关联。');await previewImport();
+ }catch(e){if(epoch!==bridgeEpoch)return;const failedMode=bridgeMode;await cancelGptBridge(false);txt('bridgeStatus',e.message);if(failedMode==='native'&&$('nativeBrowser').value!=='ego')$('helperSetup').open=true}
+}
+async function previewImport(){
+ if(busy)return;resetImportPreview();const data=capturedText;if(capturedIdentityOnly){importSnapshot=data;txt('importSummary','GPT 身份已读取，RDC 关联尚未读取');$('importRows').innerHTML='';$('importPreview').hidden=false;return}busy=true;renderControls();
+ try{const r=check(await api().preview_gpt_import(data));if(data!==capturedText)return;const rows=r.rows||[];importSnapshot=data;txt('importSummary','识别 '+rows.length+' 个账号 · '+rows.filter(x=>x.registered).length+' 个已登记 · '+rows.filter(x=>!x.registered).length+' 个新邮箱');$('importRows').innerHTML=rows.map(x=>'<div class="row between"><span class="wrap">'+esc(x.email)+'</span><span class="pill '+(x.registered?'ok':'warn')+'">'+(x.previous_state==='not_connected'?'旧记录待更新':x.registered?'匹配本地':'新登记')+'</span></div>').join('');$('importPreview').hidden=false}
+ catch(e){txt('importError',e.message);$('importError').hidden=false}
+ finally{busy=false;renderControls()}
+}
+function renderImportIdentity(){$('importIdentityFields').hidden=!capturedIdentity;txt('importGptEmail',capturedIdentity?.email||'');txt('importGptWorkspace',capturedIdentity?.workspace||'工作区未显示，请核对浏览器');}
+async function saveImport(){
+ if(busy||!importSnapshot||importSnapshot!==capturedText||!$('importConfirm').checked)return;
+ const label=capturedLabel;if(importExpected&&!importSnapshot.split(/\r?\n/).some(e=>keyOf(e)===keyOf(importExpected))){txt('importError','尚未发现目标 RDC 账号，请在 GPT 完成绑定后重新读取。');$('importError').hidden=false;return}if(!capturedIdentity?.email){txt('importError','请确认浏览器中的 GPT 登录邮箱。');$('importError').hidden=false;return}
+ busy=true;renderControls();$('saveImport').disabled=true;$('importError').hidden=true;
+ try{const r=check(await api().import_visible_gpt_connections(importSnapshot,label,true));await refreshRelations(true);if(workspaceRecords.some(g=>g.label===(r.label||label)))selectWorkspace(r.label||label);if(importReturnPage==='Devices'){showPage('Devices');renderDeviceCenter()}else{$('accountSearch').value='';$('accountRdc').value='';showPage('Accounts');buildRows()}message(r.identity_only?'已记录 GPT 账号，接下来可绑定 RDC。':'已读取并保存 '+r.count+' 个 RDC 关联','success');busy=false;closeImport()}
+ catch(e){txt('importError',e.message);$('importError').hidden=false}
+ finally{busy=false;$('saveImport').disabled=!$('importConfirm').checked;renderControls()}
+}
+let quotaRefreshBatchTracking=false,quotaRefreshBatchId='',quotaRefreshBatchTimer=null;
+async function renderQuotaBatchProgress(progress){
+ quotaBatchPending=!progress.finished;txt('batchStatus',progress.finished?'刷新完成：'+progress.ok+' 额度已同步'+(progress.device_pending?'（'+progress.device_pending+' 设备待刷新）':'')+' · '+progress.skipped+' 需授权查询 · '+progress.failed+' 查询失败':progress.done+'/'+progress.total+' 刷新中');txt('deviceBatchStatus',$('batchStatus').textContent);renderControls();
+ if(progress.finished){try{await refreshOverview();await refreshRelations()}catch(e){}finally{renderControls()}}
+}
+async function pollQuotaRefreshBatch(id){
+ if(id!==quotaRefreshBatchId)return;
+ try{
+  const p=await api().quota_batch_refresh_status(id);if(id!==quotaRefreshBatchId)return;
+  if(p?.missing){quotaRefreshBatchTracking=false;quotaRefreshBatchId='';quotaBatchPending=false;txt('batchStatus',p.error);txt('deviceBatchStatus',p.error);renderControls();return}
+  if(!p||p.operation_id!==id||typeof p.finished!=='boolean')throw Error('刷新进度不可用');
+  if(p.finished){quotaRefreshBatchTracking=false;quotaRefreshBatchId='';}
+  await renderQuotaBatchProgress(p);
+ }catch(e){if(id!==quotaRefreshBatchId)return;txt('batchStatus','刷新进度暂不可用，正在重试…');txt('deviceBatchStatus',$('batchStatus').textContent)}
+ if(id===quotaRefreshBatchId)quotaRefreshBatchTimer=setTimeout(()=>pollQuotaRefreshBatch(id),800);
+}
+async function refreshAllQuotas(){
+ if(quotaManualPending||quotaBatchPending||batchAuthPending||busy||authPending)return;
+ quotaBatchPending=true;quotaRefreshBatchTracking=typeof api().quota_batch_refresh_status==='function';txt('batchStatus','准备刷新…');txt('deviceBatchStatus','准备刷新…');renderControls();
+ try{let scope=null;if(activePage==='Accounts')scope=displayedAccounts;else if(activePage==='Relations')scope=currentWorkspace()?.latest||[];else if(activePage==='Devices'){const g=activeGptRecords().find(w=>w.label===$('deviceGpt').value);if(g)scope=g.latest;else if($('deviceScope').value==='linked')scope=[...new Set(activeGptRecords().flatMap(g=>g.latest||[]))];else if($('deviceScope').value==='local')scope=rt.email?[rt.email]:[];const rd=$('deviceRdc').value;if(rd)scope=Array.isArray(scope)?scope.filter(e=>keyOf(e)===keyOf(rd)):[rd];}if(Array.isArray(scope)&&!scope.length)throw Error('当前列表没有可刷新账号');const r=check(await api().refresh_all_quotas(scope));if(quotaRefreshBatchTracking&&r.operation_id){quotaRefreshBatchId=r.operation_id;pollQuotaRefreshBatch(r.operation_id)}else quotaRefreshBatchTracking=false}catch(e){quotaRefreshBatchTracking=false;quotaRefreshBatchId='';quotaBatchPending=false;txt('batchStatus',e.message);txt('deviceBatchStatus',e.message);renderControls()}
+}
+let batchAuthModeLabels={waiting:'等待中',running:'进行中',verifying:'核对账号',syncing:'同步设备',done:'已完成',failed:'失败',needs_user:'需人工处理',skipped:'已跳过',stopped:'已停止'};
+let batchAuthModePills={waiting:'',running:'active',verifying:'active',syncing:'active',done:'ok',failed:'bad',needs_user:'warn',skipped:'',stopped:''};
+let batchSource='known',batchKnownAccounts=[],batchKnownLoading=false,batchKnownEpoch=0;
+function enteredBatchPasswords(){
+ return batchKnownAccounts.map((row,i)=>({email:row.email,password:document.getElementById('batchPw'+i)?.value||''})).filter(row=>row.password!=='');
+}
+function clearBatchPasswords(){for(let i=0;i<batchKnownAccounts.length;i++){const el=document.getElementById('batchPw'+i);if(el)el.value=''}}
+function batchUsesKnown(){return batchAuthMode==='password'&&batchSource==='known'}
+function batchInputReady(){return batchUsesKnown()?enteredBatchPasswords().length>0:!!($('batchAuthText').value||'').trim()}
+function renderKnownAccounts(rows){
+ clearBatchPasswords();
+ batchKnownAccounts=Array.isArray(rows)?rows:[];
+ const labels={unauthorized:'未授权',reauthorize:'需重新授权',unread:'尚未读取额度'};
+ $('batchKnownRows').innerHTML=batchKnownAccounts.map((row,i)=>'<label class="batch-known-row"><span><strong>'+esc(row.email)+'</strong><span class="helper">'+esc(labels[row.state]||'待授权')+'</span></span><input id="batchPw'+i+'" type="password" maxlength="256" autocomplete="new-password" spellcheck="false" aria-label="'+esc(row.email+' 的密码')+'" placeholder="输入密码"></label>').join('');
+ txt('batchKnownStatus',batchKnownAccounts.length?'共 '+batchKnownAccounts.length+' 个待处理账号。只处理已填写密码的行。':'没有待授权账号。可粘贴其他账号，或稍后重新读取。');
+ updateBatchStart();
+}
+async function readBatchAccounts(){
+ if(!batchUsesKnown()||batchAuthPending||batchKnownLoading||enteredBatchPasswords().length)return;
+ const epoch=++batchKnownEpoch;batchKnownLoading=true;txt('batchKnownStatus','正在读取账号列表…');renderBatchControls();
+ try{
+  const r=check(await api().batch_pending_accounts());
+  if(epoch!==batchKnownEpoch||$('batchAuthModal').hidden||!batchUsesKnown())return;
+  renderKnownAccounts(r.accounts);
+ }catch(e){if(epoch===batchKnownEpoch)txt('batchKnownStatus','无法读取账号列表，可重新读取或粘贴其他账号。')}
+ finally{if(epoch===batchKnownEpoch){batchKnownLoading=false;renderBatchControls()}}
+}
+function batchModeUI(){
+ const pw=batchAuthMode==='password',known=batchUsesKnown();
+ $('batchModePassword').setAttribute('aria-pressed',String(pw));$('batchModeAssisted').setAttribute('aria-pressed',String(!pw));
+ $('batchBrowserRow').hidden=!pw;$('batchKnownPanel').hidden=!known;$('batchPasteToggle').hidden=!pw;$('batchTextRow').hidden=known;
+ txt('batchToggleSource',known?'粘贴其他账号':'返回已导入账号');
+ txt('batchTextLabel',pw?'账号列表（每行：邮箱,密码）':'RDC 邮箱列表（每行一个邮箱）');
+ $('batchAuthText').placeholder=pw?'rdc@example.com,你的密码':'rdc@example.com';
+ txt('batchAuthHint',pw?'自动授权：只填写需要授权账号的密码，空白行跳过；每个账号单独登录。遇到验证码、二次验证或 Google 登录会暂停。密码只用于本次授权，不会保存。':'备用方式（不填写密码）：按顺序为每个账号打开官方授权页，由你在系统浏览器中手动登录并点击 Allow。已授权读取额度的账号会跳过。');
+ updateBatchStart();
+}
+function updateBatchStart(){
+ $('batchAuthStart').disabled=batchAuthPending||busy||authPending||quotaManualPending||quotaBatchPending||batchKnownLoading||!$('batchAuthConfirm').checked||!batchInputReady();
+ $('batchAuthStart').textContent=batchAuthPending?'批量授权进行中…':'开始批量授权';
+ $('batchReadAccounts').disabled=batchAuthPending||batchKnownLoading||enteredBatchPasswords().length>0;
+}
+function renderBatchControls(){
+ const s=batchAuthState,running=batchAuthPending;
+ updateBatchStart();
+ $('batchModePassword').disabled=running;$('batchModeAssisted').disabled=running;$('batchToggleSource').disabled=running;
+ $('batchAuthText').disabled=running;$('batchBrowser').disabled=running;
+ for(let i=0;i<batchKnownAccounts.length;i++){const el=document.getElementById('batchPw'+i);if(el)el.disabled=running}
+ const stop=$('batchAuthStop');stop.hidden=!running;stop.disabled=!running||!!(s&&s.stopping);stop.textContent=s&&s.stopping?'正在停止…':'停止本批';
+}
+function batchError(text){const e=$('batchAuthError');e.hidden=!text;txt('batchAuthError',text||'')}
+async function loadBatchBrowsers(){
+ const el=$('batchBrowser'),old=el.value||'auto';
+ let choices=[];
+ try{const r=await api().batch_auth_browsers();choices=(r&&r.browsers)||[]}catch(e){choices=[]}
+ el.innerHTML='<option value="auto">自动选择（Chrome 优先）</option>'+choices.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');
+ const ids=choices.map(b=>b.id);
+ el.value=ids.includes(old)?old:(ids[0]||'auto');
+}
+async function openBatchAuth(){
+ if(modalUnavailable())return;
+ if(quotaManualPending||quotaBatchPending){message('请等待当前额度操作完成。','warn');return}
+ if(batchAuthMode==='password'&&typeof api().batch_auth_browsers!=='function'){message('当前版本不支持自动批量授权。','error');return}
+ dialogFocus=document.activeElement;batchError('');$('batchAuthModal').hidden=false;
+ if(!batchAuthPending){batchSource=typeof api().batch_pending_accounts==='function'?'known':'paste';renderKnownAccounts([])}
+ batchModeUI();
+ if(!batchAuthState){$('batchProgress').hidden=true;txt('batchSummary','');$('batchRows').innerHTML='';$('batchPaused').hidden=true}
+ if(batchAuthMode==='password')loadBatchBrowsers();
+ if(batchUsesKnown()&&!batchAuthPending){await readBatchAccounts();(document.getElementById('batchPw0')||$('batchReadAccounts')).focus()}
+ else if(!batchAuthPending)$('batchAuthText').focus();
+}
+function closeBatchAuth(){
+ if(busy)return;
+ $('batchAuthModal').hidden=true;batchKnownEpoch++;batchKnownLoading=false;
+ if(!batchAuthPending){clearBatchPasswords();$('batchAuthText').value='';$('batchAuthConfirm').checked=false;batchError('')}
+ if(dialogFocus?.isConnected)dialogFocus.focus();else $('connections').focus();
+ dialogFocus=null;
+}
+function setBatchSource(source){
+ if(batchAuthPending)return;
+ batchKnownEpoch++;batchKnownLoading=false;clearBatchPasswords();$('batchAuthText').value='';$('batchAuthConfirm').checked=false;
+ batchSource=source==='paste'?'paste':'known';batchError('');batchModeUI();
+ if(batchUsesKnown())readBatchAccounts();else $('batchAuthText').focus();
+}
+function setBatchMode(mode){
+ if(batchAuthPending)return;
+ batchKnownEpoch++;batchKnownLoading=false;clearBatchPasswords();$('batchAuthText').value='';$('batchAuthConfirm').checked=false;
+ batchAuthMode=mode==='assisted'?'assisted':'password';batchError('');batchModeUI();
+ if(batchAuthMode==='password'){loadBatchBrowsers();if(batchUsesKnown())readBatchAccounts()}
+}
+async function startBatchAuth(){
+ if(batchAuthPending||busy||authPending||quotaManualPending||quotaBatchPending||batchKnownLoading)return;
+ const mode=batchAuthMode,text=batchUsesKnown()?enteredBatchPasswords():($('batchAuthText').value||''),$confirm=$('batchAuthConfirm').checked;
+ const browser=mode==='password'?($('batchBrowser').value||'auto'):'default';
+ if(!$confirm){batchError('请先勾选确认。');return}
+ if(!batchInputReady()){batchError(mode==='password'?'请填写至少一个账号的密码。':'请粘贴 RDC 邮箱列表。');return}
+ batchError('');batchAuthState=null;
+ try{
+  const r=check(await api().begin_batch_rdc_authorization(mode,text,browser,true));
+  batchAuthPending=true;batchAuthId=r.operation_id||'';
+  clearBatchPasswords();$('batchAuthText').value='';$('batchAuthConfirm').checked=false;
+  $('batchProgress').hidden=false;txt('batchSummary','准备开始：共 '+r.total+' 个账号…');$('batchPaused').hidden=true;txt('batchPaused','');
+  $('batchRows').innerHTML='';
+  renderBatchControls();renderControls();startBatchPoll();
+ }catch(e){batchError('无法开始批量授权：'+e.message)}
+}
+function startBatchPoll(){
+ clearTimeout(batchAuthTimer);
+ if(batchAuthPending&&batchAuthId)batchAuthTimer=setTimeout(pollBatchAuth,700);
+}
+async function pollBatchAuth(){
+ if(!batchAuthId)return;
+ try{
+  const s=await api().batch_rdc_authorization_status(batchAuthId);
+  if(s&&s.missing){
+   batchAuthPending=false;batchAuthId='';const err=s.error||'本次批量授权记录已结束，请刷新列表。';
+   $('batchPaused').hidden=false;txt('batchPaused',err);renderBatchControls();renderControls();await refreshAll();return;
+  }
+  if(!s||s.operation_id!==batchAuthId||typeof s.running!=='boolean')throw Error('进度不可用');
+  await renderBatchAuth(s);
+  if(!batchAuthPending)return;
+ }catch(e){if(!batchAuthPending)return;txt('batchSummary','进度暂不可用，正在重试…')}
+ if(batchAuthPending&&batchAuthId)startBatchPoll();
+}
+async function stopBatchAuth(){
+ if(!batchAuthPending)return;
+ try{check(await api().stop_batch_rdc_authorization());if(batchAuthState)batchAuthState={...batchAuthState,stopping:true}}catch(e){batchError('停止失败：'+e.message)}
+ renderBatchControls();
+}
+async function renderBatchAuth(snapshot){
+ if(!snapshot||typeof snapshot!=='object'||!Array.isArray(snapshot.rows))return;
+ if(batchAuthId&&snapshot.operation_id&&snapshot.operation_id!==batchAuthId)return;
+ if(!batchAuthId&&snapshot.operation_id)batchAuthId=snapshot.operation_id;
+ const wasPending=batchAuthPending;
+ batchAuthState=snapshot;batchAuthPending=snapshot.finished!==true;
+ const rows=snapshot.rows||[],total=rows.length||snapshot.total||0,finished=snapshot.finished===true;
+ $('batchProgress').hidden=false;
+ if(finished)txt('batchSummary','本批已结束：完成 '+(snapshot.ok_count||0)+' / '+total+' 个账号'+(snapshot.failed?'，未完成 '+snapshot.failed:'')+(snapshot.skipped?'，跳过 '+snapshot.skipped:'')+(snapshot.stopped?'，停止 '+snapshot.stopped:''));
+ else txt('batchSummary',(snapshot.stopping?'正在停止… ':'')+'已完成 '+(snapshot.done||0)+' / '+total+'，其中成功 '+(snapshot.ok_count||0)+' 个');
+ const paused=$('batchPaused');
+ if(snapshot.paused||snapshot.error){paused.hidden=!snapshot.error&&!finished;txt('batchPaused',snapshot.error||'本批已暂停。')}else{paused.hidden=true;txt('batchPaused','')}
+ $('batchRows').innerHTML=rows.map(r=>{
+  const state=batchAuthModeLabels[r.state]?r.state:'waiting';
+  const label=r.state==='waiting'&&finished&&snapshot.paused?'未执行':batchAuthModeLabels[state];
+  return '<div class="batch-row" data-state="'+esc(state)+'"><strong>'+esc(r.email||'')+'</strong><span class="pill '+(batchAuthModePills[state]||'')+'">'+esc(label)+'</span>'+(r.detail?'<span class="helper">'+esc(r.detail)+'</span>':'')+'</div>';
+ }).join('')||'<p class="helper">正在准备账号列表…</p>';
+ renderBatchControls();
+ if(finished){
+  clearTimeout(batchAuthTimer);batchAuthTimer=null;
+  if(wasPending||!$('batchAuthModal').hidden){
+   try{await refreshOverview();await refreshRelations()}catch(e){}
+   renderControls();renderBatchControls();
+   if(wasPending&&!$('batchAuthModal').hidden&&batchUsesKnown())await readBatchAccounts();
+  }
+  if(snapshot.operation_id&&batchAuthNotifiedId!==snapshot.operation_id){
+   batchAuthNotifiedId=snapshot.operation_id;
+   if(snapshot.paused||snapshot.error)message(snapshot.error||'批量授权已暂停，请查看原因。','error');
+   else if((snapshot.failed||0)>0)message('批量授权结束：成功 '+(snapshot.ok_count||0)+' 个，未完成 '+(snapshot.failed||0)+' 个。','warn');
+   else message('批量授权完成：成功 '+(snapshot.ok_count||0)+' / '+total+' 个账号。','success');
+  }
+ }else renderControls();
+}
+function switchAccount(email,deviceId=null){
+ const external=rt.external===true||rt.ownership==='external'||rt.managed===false&&rt.running;
+ if(external){message('请先在原 RDC 程序中停止连接，不能由本工具切换。','error');return}
+ const a=accounts.find(x=>keyOf(x.email)===keyOf(email));if(!a){message('目标账号未登记。','error');return}
+ let eligible=devices.filter(d=>keyOf(d.email)===keyOf(email)&&d.status==='authorized'&&['valid','expiring'].includes(d.token_state));
+ if(deviceId)eligible=eligible.filter(d=>d.device_id===deviceId);
+ if(eligible.length>1){openOp('选择本机授权',eligible.map(d=>'<div class="op-route"><strong class="grow wrap">'+esc(d.name||'本机')+' · '+esc(shortDeviceId(d.device_id))+'</strong><button class="small" data-switch-target="'+esc(email)+'" data-switch-id="'+esc(d.device_id)+'">选择</button></div>').join(''));return}if(!eligible.length){message('此账号需要重新授权。','warn');return}
+ const target=eligible[0];
+ if(confirm('切换到本机？\n当前账号：'+(rt.email||'未连接')+'\n目标账号：'+email+'\n切换会中断当前本机远控连接。')){
+   mutate('正在切换到本机',()=>api().activate_account(email,target.device_id),'已启动所选 RDC 账号，请查看本机在线状态。');
+ }
+}
+let frameThemeApplied='',frameThemePending='',frameSyncPromise=Promise.resolve();
+const themeMedia=typeof window.matchMedia==='function'?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function syncNativeFrame(){
+ if(!window.pywebview?.api?.sync_window_theme)return;
+ const effective=themeMode==='system'?(themeMedia?.matches?'dark':'light'):themeMode;
+ if(effective===frameThemePending||(!frameThemePending&&effective===frameThemeApplied))return;
+ frameThemePending=effective;
+ frameSyncPromise=frameSyncPromise.catch(()=>{}).then(async()=>{
+   if(frameThemePending!==effective)return;
+   try{const result=await api().sync_window_theme(effective);if(result?.applied||result?.supported===false)frameThemeApplied=effective}
+   catch(e){}finally{if(frameThemePending===effective)frameThemePending=''}
+ });
+}
+if(themeMedia?.addEventListener)themeMedia.addEventListener('change',()=>{if(themeMode==='system')syncNativeFrame()});
+else if(themeMedia?.addListener)themeMedia.addListener(()=>{if(themeMode==='system')syncNativeFrame()});
+function applyTheme(mode){
+ themeMode=['system','light','dark'].includes(mode)?mode:'system';
+ if(document.documentElement)document.documentElement.dataset.theme=themeMode;
+ ['System','Light','Dark'].forEach(x=>$('theme'+x).setAttribute('aria-pressed',String(themeMode===x.toLowerCase())));
+ syncNativeFrame();
+}
+async function selectTheme(mode){applyTheme(mode);try{check(await api().set_theme(mode))}catch(e){message('主题保存失败：'+e.message,'error')}}
+function showPage(name){
+ if(!['Overview','Devices','Accounts','Relations','Diagnostics','Settings'].includes(name))return;
+ activePage=name;
+ const primary=name==='Relations'?'Accounts':name==='Diagnostics'?'Settings':name;txt('manageAccounts',name==='Relations'?'管理关联':'管理账号');$('workspaceSelect').parentElement?.toggleAttribute('hidden',primary==='Settings');
+ ['Overview','Devices','Accounts','Settings'].forEach(n=>{$('page'+n).hidden=n!==primary;$('nav'+n).setAttribute(n==='Settings'?'aria-pressed':'aria-selected',String(n===primary))});
+ $('accountListPane').hidden=name!=='Accounts';$('pageRelations').hidden=name!=='Relations';
+ $('settingsPane').hidden=name!=='Settings';$('pageDiagnostics').hidden=name!=='Diagnostics';
+ for(const [id,view] of [['navAccountList','Accounts'],['navRelations','Relations'],['navPreferences','Settings'],['navDiagnostics','Diagnostics']])$(id).setAttribute('aria-pressed',String(name===view));
+ if(['Accounts','Devices','Relations'].includes(name))refreshRelations();
+ if(name==='Diagnostics')refreshLogs(true);
+}
+function bind(){
+document.body.addEventListener('click',e=>{const b=e.target.closest('button[data-setup],button[data-gpt-view]');if(!b||b.disabled||busy||authPending)return;if(b.dataset.setup)jumpSetup(b.dataset.setup);if(b.dataset.gptView){if(!$('opModal').hidden)closeOp();selectWorkspace(b.dataset.gptView);showPage('Relations')}});
+
+$('manageAccounts').onclick=()=>openRecordManager(activePage==='Relations'?'gpt':'account');$('manageDevices').onclick=()=>openRecordManager('device');$('restoreRecords').onclick=()=>openRecordManager('','','',true);
+document.body.addEventListener('click',e=>{const b=e.target.closest('button[data-record-kind]');if(b&&!b.disabled){openRecordManager(b.dataset.recordKind,b.dataset.recordKey,b.dataset.recordWorkspace||'')}});
+$('accountViewList').onclick=()=>setAccountView('list');$('accountViewCards').onclick=()=>setAccountView('cards');
+$('guideToggle').onclick=openGuide;$('guideClose').onclick=()=>closeGuide();
+$('guideImport').onclick=()=>{closeGuide(false);jumpSetup('import')};$('guideBind').onclick=()=>{closeGuide(false);jumpSetup('bind')};$('guideLogin').onclick=()=>{closeGuide(false);showPage('Overview');openBinding('',true)};$('guideProgress').onclick=()=>{closeGuide(false);jumpSetup('progress')};
+['Overview','Devices','Accounts','Relations','Diagnostics','Settings'].forEach(n=>$('nav'+n).onclick=()=>showPage(n));$('navAccountList').onclick=()=>showPage('Accounts');$('navPreferences').onclick=()=>showPage('Settings');$('homeDiagnostics').onclick=()=>showPage('Diagnostics');
+$('goAccounts').onclick=()=>showPage('Accounts');$('workspaceSelect').onchange=()=>selectWorkspace($('workspaceSelect').value);$('homeConnectGpt').onclick=()=>openImport(workspaceScope);$('homeRelations').onclick=()=>showPage('Relations');$('homeDevicesGo').onclick=()=>showPage('Devices');$('openLocalSwitch').onclick=()=>openLocalSwitch();$('deviceRefresh').onclick=refreshAllQuotas;$('deviceSyncGpt').onclick=openGptSync;$('authThisPC').onclick=()=>openLocalSwitch();$('remoteHelp').onclick=()=>openOp('连接新设备','<p>请在目标电脑安装并启动官方 RDC 客户端，使用目标 RDC 账号完成设备授权。</p><p>回来后在账号与额度授权读取该 RDC 账号，再刷新设备状态；本机不会代替其他电脑进行授权。</p>');$('opClose').onclick=closeOp;['deviceSearch','deviceRdc','deviceScope','deviceState','deviceGpt'].forEach(id=>$(id).addEventListener('input',renderDeviceCenter));$('refreshAccounts').onclick=()=>refreshRelations();$('refreshAllQuota').onclick=refreshAllQuotas;
+$('importReadAgain').onclick=()=>{$('importReadStage').hidden=false;$('importReadAgain').hidden=true;$('importFields').hidden=true};$('importGpt').onclick=()=>openImport('');$('beginGptBridge').onclick=()=>beginGptBridge('identity');$('openHelperFolder').onclick=openHelperFolder;$('useGptHelper').onclick=()=>beginGptBridge('identity','helper');$('nativeBrowser').onchange=updateImportBrowserHint;$('cancelGptBridge').onclick=()=>cancelGptBridge();$('closeImport').onclick=closeImport;$('saveImport').onclick=saveImport;$('importConfirm').onchange=()=>{$('saveImport').disabled=!$('importConfirm').checked||!importSnapshot||!capturedIdentity};$('addAccount').onclick=()=>openRegister();$('closeRegister').onclick=closeRegister;$('saveRegister').onclick=saveRegister;
+$('batchAuthOpen').onclick=openBatchAuth;$('closeBatchAuth').onclick=closeBatchAuth;$('batchModePassword').onclick=()=>setBatchMode('password');$('batchModeAssisted').onclick=()=>setBatchMode('assisted');$('batchAuthStart').onclick=startBatchAuth;$('batchAuthStop').onclick=stopBatchAuth;$('batchAuthConfirm').onchange=updateBatchStart;$('batchAuthText').addEventListener('input',()=>{batchError('');updateBatchStart()});$('batchKnownRows').addEventListener('input',()=>{batchError('');updateBatchStart()});$('batchReadAccounts').onclick=readBatchAccounts;$('batchToggleSource').onclick=()=>setBatchSource(batchSource==='known'?'paste':'known');
+$('saveThreshold').onclick=()=>{const n=Number($('quotaThreshold').value);if(!Number.isInteger(n)||n<1||n>100){message('请输入 1–100 的整数。','error');return}mutate('正在保存提醒阈值',()=>api().set_quota_threshold(n),'额度提醒已保存。')};
+$('accountSearch').oninput=buildRows;$('accountRdc').onchange=buildRows;$('accountFilter').onchange=buildRows;$('localFilter').onchange=buildRows;$('accountGpt').onchange=buildRows;$('accountSort').onchange=buildRows;
+['System','Light','Dark'].forEach(n=>$('theme'+n).onclick=()=>selectTheme(n.toLowerCase()));
+$('themeQuick').onclick=()=>selectTheme((themeMode==='dark'||(themeMode==='system'&&themeMedia?.matches))?'light':'dark');
+$('checkUpdate').onclick=()=>scanUpdate(true);
+ $('installUpdate').onclick=()=>installUpdate();
+ $('openRelease').onclick=async()=>{try{check(await api().open_update_page())}catch(e){message('无法打开更新页：'+e.message,'error')}};
+ $('updateBadge').onclick=()=>{showPage('Settings');if(!updateCandidate&&!updateInstalling)scanUpdate(true)};
+$('refreshAll').onclick=()=>refreshAll();$('copyCurrent').onclick=()=>copyText($('ovDeviceId').title||$('ovDeviceId').textContent);
+$('btnStart').onclick=()=>mutate('正在启动',()=>api().start(),r=>r.cold?'正在准备远控组件，完成后自动连接。':'远控正在启动，连接成功后自动更新状态。');
+$('btnStop').onclick=()=>{if(confirm(rt.state==='waiting_network'?'取消本次自动启动？':'停止当前受管理连接？正在执行的远程任务可能中断。'))mutate('正在停止连接',()=>api().stop(),'停止操作已完成，请查看当前状态。')};
+$('btnRestart').onclick=()=>{if(confirm('重新启动当前受管理连接？可能中断正在执行的远程任务。'))mutate('正在重启连接',()=>api().restart(),r=>r.cold?'正在准备远控组件，完成后自动连接。':'远控正在重新连接。')};
+$('btnQuotaRefresh').onclick=()=>quotaRefresh();$('btnQuotaLogin').onclick=()=>openRegister(rt.email||'');
+$('btnOpenBilling').onclick=async()=>{try{check(await api().open_browser('https://auth.desktopcommander.app/'))}catch(e){message('无法打开 RDC 账户管理：'+e.message,'error')}};
+$('addAuth').onclick=()=>openLocalSwitch();$('authAccount').onchange=()=>updateAuthDevices();$('beginAuth').onclick=beginAuth;$('closeAuth').onclick=cancelAuth;$('cancelAuth').onclick=cancelAuth;$('btnOpenAuthUrl').onclick=async()=>{try{if(!authUrl)throw Error('无法打开授权页面，请重试');const u=new URL(authUrl);if(u.protocol!=='https:'||!(u.hostname==='desktopcommander.app'||u.hostname.endsWith('.desktopcommander.app')))throw Error('授权页面异常，请重新发起授权');check(await api().open_browser(authUrl))}catch(e){authError(e.message)}};
+$('btnLogout').onclick=()=>{if(confirm('解除当前设备的官方授权？解除后，此 RDC 账号需要重新授权才能远控该设备。'))mutate('正在解除当前设备授权',()=>api().logout_current(),'已解除当前设备授权。')};
+$('diagnostics').addEventListener('toggle',()=>{if(activePage==='Diagnostics'&&$('diagnostics').open)refreshLogs(true)});$('btnLogRefresh').onclick=()=>refreshLogs(true);$('logDay').onchange=()=>refreshLogs(true);$('logFollow').onchange=()=>{if($('logFollow').checked)refreshLogs(true)};$('btnOpenLog').onclick=async()=>{try{check(await api().open_full_log(Number($('logDay').value||0)))}catch(e){message(e.message,'error')}};
+$('logBox').addEventListener('scroll',()=>{const e=$('logBox');if(e.scrollHeight-e.scrollTop-e.clientHeight>60)$('logFollow').checked=false});
+$('keepalive').onchange=async()=>{const enabled=$('keepalive').checked;const r=await mutate('正在保存开机自启与保持远控连接设置',()=>api().set_keepalive(enabled),enabled?'已开启开机自启与保持远控连接。':'已关闭开机自启与保持远控连接。');if(!r)await refreshConfig()};
+$('startupWaitNetwork').onchange=async()=>{const enabled=$('startupWaitNetwork').checked;const r=await mutate('保存启动网络设置',()=>api().set_startup_wait_network(enabled),enabled?'已开启启动前等待网络就绪。':'已关闭启动前等待网络就绪。');if(!r)await refreshConfig()};
+$('startupMinimized').onchange=async()=>{const enabled=$('startupMinimized').checked;const r=await mutate('保存启动显示偏好',()=>api().set_startup_minimized(enabled),enabled?'下次开机自启时最小化到托盘。':'下次开机自启时显示主窗口。');if(!r)await refreshConfig()};
+$('editProxy').onclick=()=>{proxyEditing=!proxyEditing;$('proxy').readOnly=!proxyEditing;$('saveProxy').hidden=!proxyEditing;$('editProxy').textContent=proxyEditing?'取消':'编辑';if(proxyEditing)$('proxy').focus();else $('proxy').value=rt.proxy||''};
+$('saveProxy').onclick=async()=>{const value=$('proxy').value.trim();const r=await mutate('正在保存代理配置',()=>api().set_proxy(value),'已保存代理配置；需要时手动重启使其生效。');if(r){proxyEditing=false;$('proxy').readOnly=true;$('saveProxy').hidden=true;$('editProxy').textContent='编辑'}};
+document.body.addEventListener('click',async e=>{
+ const b=e.target.closest('button[data-inv],button[data-workspace],button[data-op],button[data-switch-target],button[data-use-email]');if(!b||b.disabled||busy||authPending)return;
+ if(b.dataset.inv){selectInventory(b.dataset.inv);return}
+ if(b.dataset.workspace){selectWorkspace(b.dataset.workspace);return}
+ if(b.dataset.useEmail){const em=b.dataset.useEmail;closeOp();useLocal(em);return}
+ if(b.dataset.switchTarget){const em=b.dataset.switchTarget,id=b.dataset.switchId;closeOp();switchAccount(em,id);return}
+ const action=b.dataset.op;if(action==='sync-one-gpt'){closeOp();openImport(b.dataset.gptLabel);return}if(action==='sync-new-gpt'){closeOp();openImport('');return}if(action==='bind-gpt'){openBinding();return}if(action==='reimport-gpt'){openImport(workspaceScope);return}if(action==='read-history'){openImport(b.dataset.gptLabel);return}const d=inventoryById(b.dataset.id),r=d?.routes.find(r=>r.key===b.dataset.route)||inventory.flatMap(x=>x.routes).find(r=>r.key===b.dataset.route);
+ if(action==='group')openGroup(b.dataset.id);if(action==='group-suggested')openGroup(b.dataset.id,true);
+ if(action==='ungroup'&&d&&confirm('仅解除「'+d.name+'」的本地展示分组？不会改变官方设备授权。'))mutate('解除设备展示分组',()=>api().ungroup_inventory(d.id),'展示分组已解除。');
+ if(action==='command'&&d&&r&&!routeIssue(r))openRoute(d,r,false);
+ if(action==='select-route-gpt'&&d&&r){closeOp();openRoute(d,r,b.dataset.verify==='1',b.dataset.gptLabel);return}
+ if(action==='confirm-gpt'){openConfirmGptIdentity(b.dataset.gptLabel);return}if(action==='verify-route'&&d&&r&&r.email){if(!gptLabels(r.email).length)openBinding(r.email);else if(r.status!=='online'||r.quota_state!=='fresh')quotaRefresh(false,r.email);else if(r.quota_percent===0){$('accountSearch').value='';$('accountRdc').value=r.email;$('accountFilter').value='all';$('accountGpt').value='';$('localFilter').value='all';showPage('Accounts');buildRows()}else openRoute(d,r,true);}if(action==='bind-account')openBinding(b.dataset.email||'');
+ if(action==='filter-device'){ $('deviceSearch').value='';$('deviceRdc').value=b.dataset.email;$('deviceScope').value='all';$('deviceState').value='all';$('deviceGpt').value='';showPage('Devices');renderDeviceCenter();}
+ if(action==='filter-account'){ $('accountSearch').value='';$('accountRdc').value=b.dataset.email;$('accountFilter').value='all';$('accountGpt').value='';$('localFilter').value='all';showPage('Accounts');buildRows()}
+ if(action==='local-pick'&&r)openLocalSwitch(r);
+});
+document.body.addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.id,email=b.dataset.email;if(act==='copy'){copyText(id);return}
+if(act==='toggle-devices'){const k=keyOf(email);expandedAccounts.has(k)?expandedAccounts.delete(k):expandedAccounts.add(k);buildRows();return}
+if(b.disabled||busy||authPending)return;const v=devices.find(d=>d.device_id===id)||{};
+if(act==='gpt-record'){const labels=gptLabels(email);if(labels.length===1){selectWorkspace(labels[0]);showPage('Relations')}else if(labels.length>1){openOp('关联的 GPT',labels.map(g=>'<button class="summary-link" data-gpt-view="'+esc(g)+'">'+esc(gptDisplay(g))+'</button>').join(''))}else openBinding(email)}
+else if(act==='manual-gpt')openImport(workspaceScope);
+else if(act==='switch-account'||act==='use-local')useLocal(email);
+else if(act==='quota-login')openRegister(email);
+else if(act==='quota-refresh')quotaRefresh(false,email);
+else if(act==='quota-forget'){if(confirm('仅移除 '+email+' 在本工具中的额度读取授权？不会解除远程设备连接。'))mutate('解除额度读取授权',()=>api().forget_quota(email),'已解除额度读取授权。')}
+else if(act==='activate'){switchAccount(v.email,id)}else if(act==='revoke'){if(confirm('解除设备 '+(v.name||id)+' 的官方授权？解除后，此 RDC 账号需要重新授权才能远控该设备。'))mutate('正在解除设备授权',()=>api().revoke_device(id),'已解除该设备授权。')}else if(act==='del-device'||act==='del-expired-device'){if(confirm('永久删除本机保存的设备记录？不会解除官方授权，删除的本地授权无法恢复。'))mutate('正在删除设备记录',()=>api().delete_device(id,act==='del-expired-device'),r=>r.warning||'本地设备记录已删除。')}else if(act==='del-account'){if(confirm('永久删除 '+email+' 在本工具中的账号、额度授权及关联记录？不会注销实际账号。'))mutate('正在删除账号记录',()=>api().delete_account(email),r=>r.warning||'本地账号档案已删除。')}else if(act==='auth-device')showAuth(id,v.email||'',true);else if(act==='auth-account')useLocal(email)});
+document.addEventListener('keydown',e=>{
+
+ if(!$('batchAuthModal').hidden){if(e.key==='Escape'&&!busy){e.preventDefault();closeBatchAuth();return}if(e.key==='Tab'&&typeof $('batchAuthModal').querySelectorAll==='function'){const items=[...$('batchAuthModal').querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled)')].filter(x=>!x.closest('[hidden]'));if(items.length){if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}else if(!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}}}return}
+ if(!$('opModal').hidden){if(e.key==='Escape'&&!busy){e.preventDefault();closeOp();return}if(e.key==='Tab'){const items=[...$('opModal').querySelectorAll('button:not(:disabled),input:not(:disabled),textarea:not(:disabled)')].filter(x=>!x.closest('[hidden]'));if(items.length&&e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items.at(-1).focus()}else if(items.length&&!e.shiftKey&&document.activeElement===items.at(-1)){e.preventDefault();items[0].focus()}}return}
+ if(!$('guideModal').hidden){
+  if(e.key==='Escape'){e.preventDefault();closeGuide();return}
+  if(e.key==='Tab'){const first=$('guideClose'),last=$('guideProgress');if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}
+  return
+ }
+ if(!$('registerModal').hidden||!$('importModal').hidden){if(e.key==='Escape'&&!busy){e.preventDefault();!$('importModal').hidden?closeImport():closeRegister();return}if(e.key==='Tab'){const root=!$('importModal').hidden?$('importModal'):$('registerModal');const items=[...root.querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary')].filter(x=>!x.closest('[hidden]'));if(items.length){if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items[items.length-1].focus()}else if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus()}}}return}if(e.key==='Escape'&&!$('authModal').hidden&&!busy)cancelAuth()
+});
+}
+window.__rdcOnQuotaBatchUpdate=async(progress)=>{if(quotaRefreshBatchTracking)return;await renderQuotaBatchProgress(progress)};
+window.__rdcOnBatchAuthUpdate=async(snapshot)=>{if(!snapshot||typeof snapshot!=='object')return;await renderBatchAuth(snapshot)};
+window.__rdcOnAuthUpdate=()=>{if(authPending&&!authPolling){clearTimeout(authPoll);pollAuth(authEpoch)}};
+window.__rdcOnNewAccount=async(result)=>{
+ if(quotaReadback||!quotaDiscover)return;quotaDiscover=false;quotaManualPending=false;
+ await refreshAll();renderControls();
+ if(result?.ok){showPage('Accounts');$('accountSearch').value='';$('accountRdc').value='';$('accountFilter').value='all';buildRows();message('已授权读取 '+result.email+' 的额度与设备','success')}
+ else message(result?.error||'授权未完成','error');
+};
+window.__rdcOnQuotaUpdate=async(email,fresh)=>{
+ await refreshOverview();
+ await refreshRelations();
+ if(quotaReadback||!quotaManualPending||email&&keyOf(email)!==keyOf(quotaManualAccount))return;
+ const target=quotaManualAccount;quotaManualPending=false;quotaManualAccount='';renderControls();
+ const q=keyOf(target)===keyOf(rt.email)?quotaCurrent:quotaFor(target);
+ if(fresh!==false&&isMatchingQuota(q,target)&&!q.stale)message('额度与设备信息已更新。','success');
+ else message(q.reason||'未核实目标账号的官方额度，请查看账号页。','error');
+};
+let updateBusy=false,updateInstalling=false,updateCandidate=null;
+function updateWithDeadline(promise,ms=14000){
+ let timer;
+ return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('update-timeout')),ms)})]).finally(()=>clearTimeout(timer));
+}
+function updateStatusText(r){
+ return r.state==='current'?'当前已是此更新渠道的最新版本':r.state==='ahead'?'当前版本比 GitHub 已发布版本更新':r.state==='unsupported'?'当前平台或源码版本需要手动检查':r.state==='no_release'?'暂未找到适用的公开安装包':r.error_kind==='timeout'?'检查更新超时，请重试或打开发布页。':r.error_kind==='rate_limit'?'GitHub 请求频率受限，请稍后重试或打开发布页。':r.error_kind==='tls'?'无法验证 GitHub 安全连接，请检查系统时间或网络。':'暂时无法连接 GitHub，请检查网络或代理后重试。';
+}
+async function scanUpdate(force=false){
+ if(updateBusy||updateInstalling||typeof api().check_for_update!=='function')return;
+ updateBusy=true;$('checkUpdate').disabled=true;$('checkUpdate').textContent='检查中…';
+ if(force||!updateCandidate)txt('updateStatus','正在检查 GitHub 版本…');
+ try{
+  const r=await updateWithDeadline(Promise.resolve().then(()=>api().check_for_update(force)));
+  if(!r||typeof r.state!=='string')throw Error('update-response');
+  const available=r.state==='available';updateCandidate=available?r:null;$('installUpdate').hidden=!(available&&r.can_install===true);
+  $('updateBadge').hidden=false;$('openRelease').hidden=false;
+  txt('openRelease',available?(r.can_install?'版本说明 ↗':'获取新版 ↗'):'打开发布页 ↗');
+  if(typeof r.current==='string'&&r.current)txt('settingsVersion','RDC Tools · '+r.current);
+  if(available){txt('updateBadge','新版 '+r.latest);txt('updateStatus','可更新至 '+r.latest+(r.can_install?' · 点击立即更新，自动下载并重新打开软件。':' · 当前安装方式请选择下载包。'))}
+  else{txt('updateBadge','检查更新');txt('updateStatus',updateStatusText(r))}
+ }catch(e){
+  updateCandidate=null;$('installUpdate').hidden=true;$('openRelease').hidden=false;txt('openRelease','打开发布页 ↗');txt('updateBadge','检查更新');
+  txt('updateStatus',updateStatusText({state:'error',error_kind:e?.message==='update-timeout'?'timeout':'network'}));
+ }finally{updateBusy=false;$('checkUpdate').disabled=false;$('checkUpdate').textContent='检查更新'}
+}
+async function installUpdate(){
+ if(updateBusy||updateInstalling||busy||authPending||quotaManualPending||quotaBatchPending||batchAuthPending||bridgePending||!updateCandidate?.can_install)return;
+ const version=updateCandidate.latest;
+ if(!confirm('更新至 '+version+'？下载并校验后会自动关闭并重新打开 RDC Tools，保留已有账号和授权。请先完成正在处理的操作。'))return;
+ updateInstalling=true;busy=true;renderControls();$('installUpdate').disabled=true;$('checkUpdate').disabled=true;
+ txt('updateStatus','正在下载并验证更新包…');
+ const poll=setInterval(async()=>{try{const p=await api().update_progress();if(p.state==='downloading'&&p.received){txt('updateStatus','正在下载 '+(p.total?Math.floor(p.received/p.total*100)+'%':(p.received/1048576).toFixed(1)+' MB')+'…')}}catch(e){}},700);
+ let handedOff=false;
+ try{check(await api().prepare_app_update(version,true));clearInterval(poll);txt('updateStatus','校验通过，正在安全更新及重新启动…');check(await api().apply_app_update());handedOff=true}
+ catch(e){txt('updateStatus',e.message);message(e.message,'error')}
+ finally{clearInterval(poll);if(!handedOff){busy=false;updateInstalling=false;$('installUpdate').disabled=false;$('checkUpdate').disabled=false;renderControls()}}
+}
+window.addEventListener('pywebviewready',async()=>{$('logDay').innerHTML=['今天','昨天','2 天前','3 天前','4 天前','5 天前','6 天前'].map((d,i)=>'<option value="'+i+'">'+d+'</option>').join('');bind();scanUpdate(false);setInterval(()=>scanUpdate(false),6*3600*1000);if(typeof api().update_restart_ready==='function'){Promise.resolve().then(()=>api().update_restart_ready()).catch(()=>{})}refreshAll().catch(()=>{});setInterval(()=>{if(!document.hidden&&!busy)refreshOverview()},5000);setInterval(()=>{if(!document.hidden&&!busy&&!authPending&&$('opModal').hidden)refreshRelations()},15000);setInterval(tickCountdowns,30000);window.addEventListener('focus',()=>{if(!busy){refreshOverview();refreshRelations()}scanUpdate(false)});setInterval(()=>{if(!document.hidden&&!busy&&activePage==='Diagnostics'&&$('diagnostics').open)refreshLogs()},3000);});
+</script>
+</body>
+</html>
