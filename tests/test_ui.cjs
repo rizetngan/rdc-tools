@@ -307,5 +307,14 @@ const run=s=>vm.runInContext(s,context);
  await run("pollAuth(authEpoch)");
  assert.equal(clearCalls,0);assert.equal(run("authPending"),false);
  assert.match(els.message.textContent,/授权成功/);
+ // Mac uses native reading first, with the one-time permission named up front.
+ run("bridgePending=false;nativeIsMac=true;nativePermission=false;nativeBrowserIds=new Set(['chrome'])");
+ get('nativeBrowser').value='chrome';run('updateImportBrowserHint()');
+ assert.match(els.bridgeStatus.textContent,/辅助功能/);assert.equal(els.helperSetup.open,false);
+ assert.match(els.beginGptBridge.textContent,/授权辅助功能并读取/);
+ run("nativePermission=true;updateImportBrowserHint()");
+ assert.match(els.bridgeStatus.textContent,/无需安装浏览器助手/);assert.equal(els.helperSetup.open,false);
+ get('nativeBrowser').value='default';run('updateImportBrowserHint()');
+ assert.equal(els.helperSetup.open,true);assert.match(els.bridgeStatus.textContent,/需要浏览器助手/);
  console.log('PASS: external process protections, local-ready vs official-online, quota zero and account identity, manual quota callback, recent usage, unified device list, keepalive, mutation serialization, persistent errors, authorization wizard, paused logs.');
 })().catch(e=>{console.error(e);process.exitCode=1});

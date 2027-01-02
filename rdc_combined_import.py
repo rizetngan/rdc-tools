@@ -24,9 +24,13 @@ ERRORS = {
     "changed": "读取期间 GPT 账号、工作区或标签页发生变化，请重新读取。",
     "unsupported": "当前浏览器未完成原生读取，请重试或选择备用读取方式。",
     "timeout": "本次读取超时，请重试。",
+    "permission": "请在 Mac 的系统设置 → 隐私与安全性 → 辅助功能中允许 RDC Tools，再返回重新读取。",
 }
 
 def flow_supported():
+    if sys.platform == "darwin":
+        from rdc_mac_native import supported
+        return supported()
     return sys.platform == "win32" and all((BASE/"native-import"/name).is_file()
                for name in ("ReadGptFlow.exe","GptFlowOverlay.exe"))
 
@@ -61,8 +65,12 @@ def validated_read(payload, expected_browser):
     return {"ok":True,"browser":browser,"identity":identity,"identity_only":identity_only,
             "text":HEADER+"\n"+"\n".join(emails),"count":len(emails)}
 
-def _read(flow, cancelled, deadline, browser):
+def _read(flow, cancelled, deadline, browser, phase=lambda _:None):
     if cancelled.is_set():return {"ok":False,"code":"changed"}
+    if sys.platform == "darwin" and browser in ("chrome","msedge"):
+        from rdc_mac_native import read
+        try: return validated_read(read(flow,cancelled,deadline,browser,phase),browser)
+        except (ValueError,TypeError): return {"ok":False,"code":"unsupported"}
     try:
         if browser=="ego":
             exe=ego_executable()
@@ -96,6 +104,10 @@ class CombinedImportSession(NativeImportSession):
             if ego_executable() is None:raise ValueError("未找到 EgoLite，请选择已安装的浏览器。")
         elif not flow_supported():
             raise ValueError("当前系统不支持原生读取。")
+        elif sys.platform == "darwin":
+            from rdc_mac_native import permission
+            if not permission(prompt=True):
+                raise ValueError(ERRORS["permission"])
         self.cancel()
         previous=self.thread
         if previous and previous.is_alive():previous.join(1.0)
@@ -108,7 +120,10 @@ class CombinedImportSession(NativeImportSession):
         self.thread.start()
         return GPT_ACCOUNT_URL+"#rdc-tools-import="+flow
     def _listen_combined(self,request,flow,signal,deadline,browser):
-        result=_read(flow,signal,deadline,browser)
+        def phase(state):
+            with self.lock:
+                if self.request==request and not signal.is_set(): self.status=state
+        result=_read(flow,signal,deadline,browser,phase)
         with self.lock:
             if self.request!=request or signal.is_set():return
             self.result=result

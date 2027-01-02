@@ -6,3 +6,5 @@ mcp==1.30.0
 keyring>=25,<26
 
 cryptography>=44,<49
+pyobjc-framework-ApplicationServices>=10; sys_platform == "darwin"
+pyobjc-framework-Quartz>=10; sys_platform == "darwin"

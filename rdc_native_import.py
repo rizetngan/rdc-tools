@@ -40,9 +40,11 @@ def supported():
 def installed_browsers():
     """Read only standard executable registration, never browser profile settings."""
     if sys.platform=="darwin":
+        from rdc_mac_native import installed
         names={"chrome":"Google Chrome","msedge":"Microsoft Edge"}
-        found={}
+        found=installed()
         for key,name in names.items():
+            if key in found: continue
             for root in (Path("/Applications"),Path.home()/"Applications"):
                 app=root/(name+".app")
                 if app.is_dir():found[key]=app;break

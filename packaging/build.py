@@ -54,6 +54,8 @@ def smoke_test(executable: Path, version: str):
         raise RuntimeError("Packaged update worker missing")
     if platform.system() == "Windows" and (result.get("native_reader") is not True or result.get("native_flow") is not True):
         raise RuntimeError("Packaged UIA native reader missing")
+    if platform.system() == "Darwin" and result.get("native_flow") is not True:
+        raise RuntimeError("Packaged macOS native accessibility reader missing")
     if platform.system() == "Windows" and result.get("vault_smoke") != "DPAPI synthetic roundtrip":
         raise RuntimeError("Packaged DPAPI smoke test missing")
     print("Packaged entrypoint smoke test:", result)
@@ -117,7 +119,7 @@ def build(version: str):
         reader, overlay, updater, flow, flow_overlay = build_native_reader()
         command += ["--icon", str(ROOT/"web/assets/rdc-icon.ico"), "--add-data", f"{reader}{os.pathsep}native-import", "--add-data", f"{overlay}{os.pathsep}native-import", "--add-data", f"{updater}{os.pathsep}native-import", "--add-data", f"{flow}{os.pathsep}native-import", "--add-data", f"{flow_overlay}{os.pathsep}native-import"]
     if system == "Darwin":
-        command += ["--icon", str(ROOT/"web/assets/rdc-icon.icns"), "--osx-bundle-identifier", "com.rizetngan.rdc-tools"]
+        command += ["--icon", str(ROOT/"web/assets/rdc-icon.icns"), "--osx-bundle-identifier", "com.rizetngan.rdc-tools", "--hidden-import", "ApplicationServices", "--hidden-import", "HIServices", "--hidden-import", "Quartz"]
     command.append(str(ROOT / "rdc_gui.pyw"))
     subprocess.run(command, check=True)
     # Console host uses stdio native messaging; independent from the windowed GUI.

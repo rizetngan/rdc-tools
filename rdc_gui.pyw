@@ -305,7 +305,11 @@ class Api:
 
     def native_import_available(self):
         rows=available_browsers()
-        return {"ok": True, "available": any(row["native"] for row in rows), "browsers":rows}
+        info={"ok": True, "available": any(row["native"] for row in rows), "browsers":rows, "platform":sys.platform}
+        if sys.platform=="darwin":
+            from rdc_mac_native import permission
+            info["native_permission"]=permission()
+        return info
 
     def begin_native_gpt_import(self, request_id, target="detail", browser="default"):
         if self._app.preview:

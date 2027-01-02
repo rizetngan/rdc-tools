@@ -897,7 +897,7 @@ function openBinding(email='',needGptLogin=false){
  $('bindVerify').onclick=()=>{const browser=$('bindBrowser').value;const target=email||$('bindRdc')?.value||'',label=$('bindGptScope').value;closeOp();openImport(label,browser,target)};
 }
 function resetImportPreview(){importSnapshot='';$('importPreview').hidden=true;$('importConfirm').checked=false;$('saveImport').disabled=true;$('importError').hidden=true}
-let importExpected="",capturedIdentity=null,capturedIdentityOnly=false,capturedText='',capturedLabel='',importRequestedLabel='';let nativeAvailable=false,nativeBrowserIds=new Set(),bridgeMode='native',bridgeStartedAt=0,importDialogEpoch=0;
+let importExpected="",capturedIdentity=null,capturedIdentityOnly=false,capturedText='',capturedLabel='',importRequestedLabel='';let nativeAvailable=false,nativeIsMac=false,nativePermission=true,nativeBrowserIds=new Set(),bridgeMode='native',bridgeStartedAt=0,importDialogEpoch=0;
 let importReturnPage='Accounts';
 async function openImport(label="",browser="default",target=""){
  importReturnPage=activePage;
@@ -908,9 +908,9 @@ async function openImport(label="",browser="default",target=""){
  $('cancelGptBridge').hidden=true;$('beginGptBridge').disabled=true;txt('bridgeStatus','正在查找支持的浏览器…');$('importModal').hidden=false;
  try{
    const support=await api().native_import_available();if(dialogEpoch!==importDialogEpoch||$('importModal').hidden)return;
-   nativeAvailable=support.available===true;
+   nativeAvailable=support.available===true;nativeIsMac=support.platform==='darwin';nativePermission=support.native_permission!==false;
    $('nativeBrowserRow').hidden=false;const supported=[...(support.browsers||[])].filter(b=>['chrome','msedge','ego'].includes(b.id));nativeBrowserIds=new Set(supported.filter(b=>b.native===true).map(b=>b.id));$('nativeBrowser').innerHTML+=supported.map(b=>'<option value="'+esc(b.id)+'">'+esc(b.name)+'</option>').join('');const first=supported.find(b=>b.native===true)||supported[0];if(first)$('nativeBrowser').value=first.id
- }catch(e){nativeAvailable=false}
+ }catch(e){nativeAvailable=false;nativeIsMac=false;nativePermission=true}
  if(dialogEpoch!==importDialogEpoch||$('importModal').hidden)return;
  bridgeMode=nativeBrowserIds.has($('nativeBrowser').value)?'native':'helper';
  txt('nativeIntro','从已登录的 GPT 账户页读取邮箱，再核对同一浏览器中的 RDC 关联。无需手填。');
@@ -919,7 +919,7 @@ async function openImport(label="",browser="default",target=""){
  if(browser!=='default'&&[...$('nativeBrowser').options].some(o=>o.value===browser))$('nativeBrowser').value=browser; $('helperSetup').open=false;
  updateImportBrowserHint();$('beginGptBridge').disabled=false;$('beginGptBridge').focus()
 }
-function updateImportBrowserHint(){if(bridgePending)return;const selected=$('nativeBrowser').value;const native=nativeBrowserIds.has(selected);$('helperSetup').hidden=selected==='ego';txt('bridgeStatus',native?'直接使用已登录浏览器，无需安装浏览器助手。':'如果尚未安装浏览器助手，请按备用方式设置。');}
+function updateImportBrowserHint(){if(bridgePending)return;const selected=$('nativeBrowser').value;const native=nativeBrowserIds.has(selected),mac=nativeIsMac&&native&&selected!=='ego';$('helperSetup').hidden=selected==='ego';$('helperSetup').open=!native;txt('beginGptBridge',mac&&!nativePermission?'授权辅助功能并读取':'读取 GPT 登录账号与 RDC 关联');txt('bridgeStatus',mac&&!nativePermission?'Mac 首次读取需要允许「辅助功能」，授权后返回这里再次读取。':native?'直接使用已登录浏览器，无需安装浏览器助手。':'当前浏览器需要浏览器助手，请先完成下方设置。');}
 function closeImport(){if(busy)return;importDialogEpoch++;cancelGptBridge(false);$('importModal').hidden=true;capturedText='';capturedIdentity=null;capturedLabel='';resetImportPreview();if(dialogFocus?.isConnected)dialogFocus.focus();else $('connections').focus();dialogFocus=null}
 async function cancelGptBridge(show=true){
  const was=bridgePending,requestId=bridgeRequestId,mode=bridgeMode;bridgePending=false;bridgeRequestId="";bridgeEpoch++;clearTimeout(bridgeTimer);$('cancelGptBridge').hidden=true;$('beginGptBridge').disabled=false;$('nativeBrowser').disabled=false;
@@ -932,9 +932,10 @@ async function beginGptBridge(target="identity",mode=nativeBrowserIds.has($('nat
  try{
    const r=check(await (mode==='native'?api().begin_native_gpt_import(requestId,target,$('nativeBrowser').value||'default'):api().begin_gpt_bridge(requestId,target,$('nativeBrowser').value||'default')));
    if(epoch!==bridgeEpoch){await (mode==='native'?api().cancel_native_gpt_import(requestId):api().cancel_gpt_bridge(requestId));return}
-   txt('bridgeStatus',mode==='native'?$('nativeBrowser').value==='ego'?'正在使用 EgoLite 读取本次 GPT 账号与 RDC 关联。':'登录目标 GPT 后，在账户页点击「读取 GPT 账号与 RDC 关联」浮窗，保持该页面打开。':'在浏览器中读取 GPT 登录身份及 RDC 关联，完成后应用会自动回传。');
+   if(mode==='native'&&nativeIsMac){nativePermission=true;txt('beginGptBridge','读取 GPT 登录账号与 RDC 关联');}
+   txt('bridgeStatus',mode==='native'?$('nativeBrowser').value==='ego'?'正在使用 EgoLite 读取本次 GPT 账号与 RDC 关联。':nativeIsMac?'保持本次打开的 GPT 浏览器在前台，工具会自动读取并核对同一标签页。':'登录目标 GPT 后，在账户页点击「读取 GPT 账号与 RDC 关联」浮窗，保持该页面打开。':'在浏览器中读取 GPT 登录身份及 RDC 关联，完成后应用会自动回传。');
    bridgeTimer=setTimeout(()=>pollGptBridge(epoch),500)
- }catch(e){if(epoch!==bridgeEpoch)return;await cancelGptBridge(false);txt('bridgeStatus',e.message);if(mode==='native'&&$('nativeBrowser').value!=='ego')$('helperSetup').open=true}
+ }catch(e){if(epoch!==bridgeEpoch)return;await cancelGptBridge(false);txt('bridgeStatus',e.message);if(mode==='native'&&$('nativeBrowser').value!=='ego'&&!nativeIsMac)$('helperSetup').open=true}
 }
 async function reopenGpt(target,mode=bridgeMode){if(bridgePending)await cancelGptBridge(false);return beginGptBridge(target,mode)}
 async function openHelperFolder(){try{const r=check(await api().open_gpt_helper());txt('helperFolder',r.path||'已打开助手文件夹。')}catch(e){txt('helperFolder',e.message)}}
