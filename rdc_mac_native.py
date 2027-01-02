@@ -286,8 +286,12 @@ class AXDriver:
             if self.get(node, "AXHidden") == True:
                 continue
             if role == "AXWebArea":
-                # Do not traverse the unverified document.
-                docs.append(node)
+                # Chromium exposes the address autocomplete as a distinct
+                # browser-owned web area. It is not a tab document. Never
+                # traverse it, and reject any other extra document.
+                if self.string(node, "AXURL") not in (
+                    "chrome://omnibox-popup.top-chrome/", "edge://omnibox-popup.top-chrome/"):
+                    docs.append(node)
                 continue
             if role in SKIP_ROLES and role != "AXTextField":
                 continue
@@ -380,14 +384,10 @@ class AXDriver:
         if self.front() != target.pid or not self.eq(self.get(self.app, "AXFocusedUIElement"), addr) or self.string(addr, "AXValue") != new_url:
             return False
         self.check()
-        # AXConfirm simulates Return on the proven address field. Some Chromium
-        # versions do not expose that action; a targeted Return event is the
-        # fallback, never global keyboard input or clipboard replacement.
-        result = self.ax.AXUIElementPerformAction(addr, "AXConfirm")
-        if result == 0:
-            return True
-        if result != self.ax.kAXErrorActionUnsupported:
-            return False
+        # Chromium's AXConfirm can report success yet leave the omnibox
+        # autocomplete open and never commit navigation (confirmed on both
+        # hosted Mac architectures). A Return directed to the proven browser
+        # PID commits the edited address without global key injection.
         if self.front() != target.pid or not self.eq(self.get(self.app, "AXFocusedWindow"), target.window) or not self.eq(self.get(self.app, "AXFocusedUIElement"), addr) or self.string(addr, "AXValue") != new_url:
             return False
         self.check()

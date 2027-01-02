@@ -63,3 +63,14 @@ class MacNativeTreeTests(unittest.TestCase):
         self.assertIsNotNone(d.target(m.ACCOUNT_PATH,FLOW))
         d.addr["AXValue"]="https://chatgpt.com"+m.ACCOUNT_PATH
         self.assertIsNone(d.target(m.ACCOUNT_PATH,FLOW))
+
+    def test_omnibox_popup_is_not_a_tab_document(self):
+        d=NativeTreeDriver()
+        popup=node("AXWebArea", [node("AXStaticText",AXValue="popup@example.test")],AXURL="chrome://omnibox-popup.top-chrome/")
+        d.window["AXChildren"].append(popup)
+        target=d.target(m.ACCOUNT_PATH,FLOW)
+        self.assertIsNotNone(target)
+        self.assertIsNotNone(d.labels(target,m.ACCOUNT_PATH,FLOW))
+        self.assertNotIn((id(popup),"AXChildren"),d.calls)
+        d.window["AXChildren"].append(node("AXWebArea",AXURL="https://elsewhere.invalid"))
+        self.assertIsNone(d.target(m.ACCOUNT_PATH,FLOW))
