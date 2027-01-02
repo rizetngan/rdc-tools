@@ -58,6 +58,10 @@ def smoke_test(executable: Path, version: str):
         raise RuntimeError("Packaged macOS native accessibility reader missing")
     if platform.system() == "Windows" and result.get("vault_smoke") != "DPAPI synthetic roundtrip":
         raise RuntimeError("Packaged DPAPI smoke test missing")
+    sys.path.insert(0, str(ROOT))
+    from rdc_node import NODE_VERSION
+    if result.get("bundled_node") != "v" + NODE_VERSION or result.get("bundled_runtime_smoke") is not True:
+        raise RuntimeError("Packaged Node/npm or isolated managed launch smoke failed")
     print("Packaged entrypoint smoke test:", result)
 
 
@@ -135,11 +139,14 @@ def build(version: str):
     subprocess.run([str(bridge_binary), "--self-test"], check=True, timeout=60)
     OUTPUT.mkdir(exist_ok=True)
     arch = {"AMD64": "x64", "x86_64": "x64", "arm64": "arm64"}.get(platform.machine(), platform.machine())
+    sys.path.insert(0, str(ROOT))
+    from rdc_node import include_in_bundle
     if system == "Windows":
         bundle = DIST / NAME
         if not (bundle / f"{NAME}.exe").is_file():
             raise RuntimeError("Windows executable missing")
         shutil.copy2(bridge_binary, bundle / bridge_binary.name)
+        include_in_bundle(bundle, ROOT / "build" / "node-downloads")
         smoke_test(bundle / f"{NAME}.exe", version)
         stage = ROOT / "build" / "windows-release"
         if stage.exists():
@@ -172,6 +179,7 @@ def build(version: str):
         worker=worker_dist/worker_name
         subprocess.run([str(worker),"--self-test"],check=True,timeout=60)
         shutil.copy2(worker,bundle/"Contents"/"MacOS"/worker_name)
+        include_in_bundle(bundle / "Contents" / "Resources", ROOT / "build" / "node-downloads")
         # Restore an ad-hoc signature after adding the one-file helper. This is not notarization.
         subprocess.run(["codesign", "--force", "--deep", "--sign", "-", str(bundle)], check=True)
         smoke_test(bundle / "Contents" / "MacOS" / NAME, version)

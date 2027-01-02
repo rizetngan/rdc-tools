@@ -1163,6 +1163,8 @@ def main():
                   "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
                   "update_worker": (Path(sys.executable).parent/"RDC Mac Update Worker").is_file() if is_macos() else (BASE_DIR / "native-import" / "UpdateWorker.exe").is_file(),
                   "native_reader": native_import_supported(), "native_flow": flow_supported(), "helper_version": json.loads((BASE_DIR / "browser-import" / "manifest.json").read_text(encoding="utf-8"))["version"]}
+        from rdc_node import smoke_managed_runtime
+        report.update(smoke_managed_runtime())
         Path(sys.argv[2]).write_text(json.dumps(report), encoding="utf-8")
         if not report["ok"]:
             raise SystemExit(1)

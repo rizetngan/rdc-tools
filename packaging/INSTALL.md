@@ -34,9 +34,9 @@ Choose the correct architecture; move RDC Tools.app into Applications. The commu
 
 ### 依赖 / Prerequisites
 
-程序包包含 Python 与界面依赖；官方 RDC CLI 需要 [Node.js](https://nodejs.org/) 22.12+。若显式配置代理，需 22.21+ 或 24.5+。macOS 从 Finder 启动时会检测标准 Homebrew / 系统 Node 路径。2.0.3 起默认使用已验证的官方客户端版本 0.3.9，优先复用本地组件。
+2.0.6 安装包内置 Python、界面依赖、[Node.js 22.24.0 LTS 与 npm](https://nodejs.org/en/blog/release/v22.24.0)，无需另外安装 Node.js 或修改系统 PATH。首次本机远控启动时将校验并解压内置运行环境到独立应用数据目录，自动准备固定的官方客户端 0.3.9；已有匹配组件直接复用。首次网络安装重新核对包版本，遇到缓存版本不存在会用隔离缓存重试，不清理系统 npm 缓存。源码运行仍需要开发环境 Node.js 22.12+（显式代理需 22.21+ 或 24.5+）。
 
-Python and UI dependencies are bundled. Official RDC CLI requires Node.js 22.12+ (22.21+ or 24.5+ with an explicit proxy). Finder launches detect standard Homebrew/system Node paths. Since 2.0.3 the app defaults to the validated official client version 0.3.9 and reuses an existing matching component.
+Native 2.0.6 installers bundle Python, UI dependencies, and [Node.js 22.24.0 LTS with npm](https://nodejs.org/en/blog/release/v22.24.0). No system installation or PATH change is required. The first managed launch verifies and extracts the runtime into app data, prepares the pinned official client 0.3.9 automatically, and reuses matching local components. Cold installs revalidate registry metadata and retry ETARGET with an isolated npm cache. Source/developer launches still require a compatible system Node.js.
 
 ## 2. 应用内更新 / In-app updates
 
@@ -88,7 +88,7 @@ Enable the login-launch/keepalive option in Settings and choose whether login la
 python -m pip install -r requirements-build.txt
 python -m unittest discover -s tests -v
 node tests/test_ui.cjs
-python packaging/build.py --version 2.0.5
+python packaging/build.py --version 2.0.6
 ```
 
 在目标系统构建原生包；Windows EXE 还需 Inno Setup。GitHub Actions 构建和上传 CI 资产，不自动发布正式版。2.0.5-rc.1 已通过 Windows、Mac Apple Silicon / Intel 的原生测试和更新测试，Chrome / Edge 的 Mac 原生读取合成用例均通过。真实 GPT 登录环境仍需用户验收。参见[候选版构建记录](https://github.com/rizetngan/rdc-tools/actions/runs/53276252979)。

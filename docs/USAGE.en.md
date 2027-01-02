@@ -1,4 +1,4 @@
-# RDC Tools 2.0.5 user guide
+# RDC Tools 2.0.6 user guide
 
 [Project home](../README.en.md) · [简体中文](USAGE.md) · [Install and upgrade](../packaging/INSTALL.md)
 
@@ -44,6 +44,8 @@ Accounts & quota → Batch authorization lists imported accounts requiring autho
 ![Batch authorization](images/2.0.4/03-batch-authorization.png)
 
 ### Switch the local remote connection
+
+Native installers bundle Node.js; no separate installation is needed. The first managed launch prepares the pinned official client and reuses matching components.
 
 In use means the account is serving the local computer. Not connected means it is not the current local connection; other computers may still be online.
 

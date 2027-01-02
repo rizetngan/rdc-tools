@@ -4,6 +4,8 @@ import json
 import os
 import re
 import shutil
+import sys
+import rdc_node
 import subprocess
 import time
 import uuid
@@ -39,19 +41,43 @@ if(verified(versionDir))launch();
 else {
   console.log('[RDC Tools] preparing official client');
   fs.mkdirSync(root,{recursive:true});
-  const stage=fs.mkdtempSync(path.join(root,'.staging-'));
-  const args=[npmCli,'install','--prefix',stage,'--save-exact','--no-audit','--no-fund','--prefer-offline',packageName+'@'+version];
-  child=cp.spawn(process.execPath,args,{stdio:'inherit',windowsHide:true});
-  child.once('error',()=>done(1));
-  child.once('exit',code=>{
-    if(code!==0||!verified(stage))return done(code||1);
-    try {
-      if(fs.existsSync(versionDir)){if(!verified(versionDir))fs.renameSync(versionDir,versionDir+'.invalid-'+Date.now());}
-      if(!verified(versionDir))fs.renameSync(stage,versionDir);
-      if(!verified(versionDir))return done(1);
-      launch();
-    }catch(_){done(1)}
-  });
+  // A cold install must revalidate metadata. --prefer-offline accepted an
+  // obsolete cached packument on a real Mac and produced ETARGET for 0.3.9.
+  // Keep the exact version and never clear the user's global npm cache.
+  function clean(dir){if(dir)try{fs.rmSync(dir,{recursive:true,force:true})}catch(_){}}
+  function install(retry){
+    const stage=fs.mkdtempSync(path.join(root,'.staging-'));
+    const freshCache=retry?fs.mkdtempSync(path.join(root,'.npm-retry-cache-')):null;
+    const args=[npmCli,'install','--prefix',stage,'--save-exact','--no-audit','--no-fund',
+      '--prefer-online','--fetch-retries=2','--fetch-retry-mintimeout=1000','--fetch-retry-maxtimeout=5000',
+      '--fetch-timeout=30000',...(freshCache?['--cache',freshCache]:[]),packageName+'@'+version];
+    let stderrTail='';
+    child=cp.spawn(process.execPath,args,{stdio:['ignore','inherit','pipe'],windowsHide:true});
+    child.stderr.on('data',buf=>{
+      process.stderr.write(buf);
+      stderrTail=(stderrTail+buf.toString()).slice(-16384);
+    });
+    child.once('error',()=>{clean(stage);clean(freshCache);done(1)});
+    child.once('close',code=>{
+      clean(freshCache);
+      if(code!==0||!verified(stage)){
+        clean(stage);
+        if(!retry && /\bETARGET\b/i.test(stderrTail)){
+          console.log('[RDC Tools] refreshing package metadata with an isolated cache');
+          return install(true);
+        }
+        return done(code||1);
+      }
+      try {
+        if(fs.existsSync(versionDir)){if(!verified(versionDir))fs.renameSync(versionDir,versionDir+'.invalid-'+Date.now());}
+        if(!verified(versionDir))fs.renameSync(stage,versionDir);
+        else clean(stage);
+        if(!verified(versionDir))return done(1);
+        launch();
+      }catch(_){clean(stage);done(1)}
+    });
+  }
+  install(false);
 }
 """
 class ManagedRuntime:
@@ -185,14 +211,27 @@ class ManagedRuntime:
             return {"ok": True, "already_running": True}
         if self.external():
             return {"ok": False, "error": "检测到外部官方远程客户端。请在原终端停止，RDC Tools 不会接管或关闭它。"}
-        command, node = self._npx_and_node()
-        if not command or not node:
-            return {"ok": False, "error": "找不到 Node.js/npx，请安装官方支持的 Node.js 22.12+。"}
         version = DEFAULT_AGENT_VERSION if version in (None, "", "latest") else version
         if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+(?:-[\w.-]+)?", version):
             return {"ok": False, "error": "无效官方客户端版本"}
+        bundled = bool(getattr(sys, "frozen", False))
+        npm_cli = None
+        command = None
+        if bundled:
+            try:
+                embedded_node, npm_cli = rdc_node.prepare(self.root)
+                node = str(embedded_node)
+            except OSError:
+                return {"ok": False, "error": "无法准备内置远控组件，请检查磁盘空间和文件权限后重试。"}
+            except (ValueError, RuntimeError):
+                return {"ok": False, "error": "内置远控组件校验失败，请重新安装 RDC Tools。"}
+        else:
+            # Source/developer launches retain the existing system Node path.
+            command, node = self._npx_and_node()
+            if not command or not node:
+                return {"ok": False, "error": "源码运行需要 Node.js 22.12+；正式安装包已内置运行环境。"}
         env = os.environ.copy()
-        for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy", "NODE_OPTIONS", "NODE_USE_ENV_PROXY"):
+        for key in ("HTTP_PROXY", "HTTPS_PROXY", "http_proxy", "https_proxy", "ALL_PROXY", "all_proxy", "NO_PROXY", "no_proxy", "NODE_OPTIONS", "NODE_PATH", "NODE_USE_ENV_PROXY"):
             env.pop(key, None)
         env["PATH"] = str(Path(node).parent) + os.pathsep + env.get("PATH","")
         try:
@@ -202,12 +241,14 @@ class ManagedRuntime:
             if not match:
                 raise ValueError("unknown Node version")
             version_tuple = tuple(map(int,match.groups()))
+            if bundled and result.stdout.strip() != "v" + rdc_node.NODE_VERSION:
+                return {"ok":False,"error":"内置远控组件版本异常，请重新安装 RDC Tools。"}
             if version_tuple < (22,12,0):
                 return {"ok":False,"error":"官方客户端需要 Node.js 22.12 或更高版本"}
             if proxy and not (version_tuple[0] == 22 and version_tuple >= (22,21,0) or version_tuple >= (24,5,0)):
                 return {"ok":False,"error":"配置代理时需要 Node.js 22.21+（22 LTS）或 24.5+，请更新 Node.js"}
         except (subprocess.SubprocessError,OSError,ValueError):
-            return {"ok":False,"error":"无法确认 Node.js 版本"}
+            return {"ok":False,"error":"内置远控组件无法启动，请重新安装 RDC Tools。" if bundled else "无法确认 Node.js 版本"}
         if proxy:
             env.update(HTTP_PROXY=proxy, HTTPS_PROXY=proxy, NODE_USE_ENV_PROXY="1")
         self.root.mkdir(parents=True, exist_ok=True)
@@ -216,9 +257,10 @@ class ManagedRuntime:
         if entry is not None:
             args = [node, str(entry), "remote"]
         else:
-            npm_cli = self._npm_cli(command, node)
+            if not bundled:
+                npm_cli = self._npm_cli(command, node)
             if not npm_cli:
-                return {"ok": False, "error": "未找到 Node.js 的 npm 安装组件，请修复 Node.js 安装。"}
+                return {"ok": False, "error": "内置远控组件缺失，请重新安装 RDC Tools。" if bundled else "未找到 Node.js 的 npm 安装组件，请修复 Node.js 安装。"}
             # No script is run in the active official-client directory while
             # an agent is connected. This helper is spawned only on cold start.
             args = [node, "-e", BOOTSTRAP, str(npm_cli), str(self.client_root), version]

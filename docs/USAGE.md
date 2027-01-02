@@ -1,4 +1,4 @@
-# RDC Tools 2.0.5 使用帮助
+# RDC Tools 2.0.6 使用帮助
 
 [返回项目首页](../README.md) · [English](USAGE.en.md) · [安装与升级](../packaging/INSTALL.md)
 
@@ -42,6 +42,8 @@
 ![批量授权](images/2.0.4/03-batch-authorization.png)
 
 ### 切换本机远控
+
+正式安装包已内置 Node.js，无需另装；首次启动远控会自动准备官方客户端。已有匹配组件直接复用。
 
 「正在使用」表示该 RDC 正在服务于本机，「未连接」表示没有作为本机当前连接；它不代表其他电脑一定离线。
 
