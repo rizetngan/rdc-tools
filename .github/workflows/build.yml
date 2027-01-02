@@ -40,10 +40,6 @@ jobs:
         run: node tests/test_ui.cjs
       - name: Tests
         run: python -m unittest discover -s tests -v
-      - name: macOS native browser synthetic fixture (normal Accessibility consent)
-        if: runner.os == 'macOS'
-        timeout-minutes: 5
-        run: python tests/mac_native_flow_probe.py
       - name: macOS native window lifecycle regression
         if: runner.os == 'macOS'
         timeout-minutes: 4
@@ -84,6 +80,25 @@ jobs:
           path: release/*
           if-no-files-found: error
 
+  macos-browser-fixtures:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+        browser: [chrome, msedge]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install native accessibility bindings
+        run: python -m pip install -r requirements.txt
+      - name: Real native browser synthetic fixture (normal Accessibility consent)
+        run: python tests/mac_native_flow_probe.py --browser "$BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
   windows-browser-fixtures:
     runs-on: windows-latest
     timeout-minutes: 10

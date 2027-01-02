@@ -55,7 +55,7 @@ def diagnose(driver,proc):
         stack.extend((c,depth+1) for c in reversed(driver.children(q)))
 
 def main():
-    ap=argparse.ArgumentParser();ap.add_argument("--require-permission",action="store_true");args=ap.parse_args()
+    ap=argparse.ArgumentParser();ap.add_argument("--require-permission",action="store_true");ap.add_argument("--browser",choices=("chrome","msedge"));args=ap.parse_args()
     if sys.platform!="darwin":print("SKIP: macOS only");return 0
     if not m.supported():raise RuntimeError("Native AX framework unavailable")
     if not m.permission():
@@ -71,10 +71,11 @@ def main():
     count=0
     try:
         for browser,app in m.installed().items():
+            if args.browser and browser!=args.browser:continue
             exe=app/"Contents"/"MacOS"/("Google Chrome" if browser=="chrome" else "Microsoft Edge")
             if not exe.is_file():continue
-            with tempfile.TemporaryDirectory(prefix="rdc-native-fixture-") as prof:
-                proc=subprocess.Popen([str(exe),"--user-data-dir="+prof,"--no-first-run","--no-default-browser-check","--disable-background-networking","--disable-sync","--new-window",marker(m.ACCOUNT_PATH,FLOW)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+            with tempfile.TemporaryDirectory(prefix="rdc-native-fixture-",ignore_cleanup_errors=True) as prof:
+                proc=subprocess.Popen([str(exe),"--user-data-dir="+prof,"--no-first-run","--no-default-browser-check","--disable-background-networking","--disable-sync","--use-mock-keychain","--new-window",marker(m.ACCOUNT_PATH,FLOW)],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
                 driver=None
                 try:
                     with patch.object(m,"expected_url",expected),patch.object(m,"marker_url",marker):
@@ -85,7 +86,7 @@ def main():
                         # after activateWithOptions_ returns. With ordinary AX
                         # consent, explicitly raise the exact synthetic window.
                         activated=False
-                        for _ in range(40):
+                        for _ in range(90):
                             app=driver.appkit.NSRunningApplication.runningApplicationWithProcessIdentifier_(proc.pid)
                             if app is not None and str(app.bundleIdentifier())==m.BUNDLE_IDS[browser] and app.isFinishedLaunching():
                                 axapp=driver.ax.AXUIElementCreateApplication(proc.pid)
@@ -116,7 +117,7 @@ def main():
                         try:proc.wait(timeout=10)
                         except subprocess.TimeoutExpired:proc.kill();proc.wait()
         if not count:
-            if args.require_permission:raise RuntimeError("No supported browser found")
+            if args.require_permission or args.browser:raise RuntimeError("Requested supported browser not found")
             print("SKIP: no supported browser installed")
         return 0
     finally:server.shutdown();server.server_close()
