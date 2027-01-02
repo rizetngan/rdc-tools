@@ -80,14 +80,26 @@ def main():
                     with patch.object(m,"expected_url",expected),patch.object(m,"marker_url",marker):
                         deadline=time.monotonic()+100
                         driver=m.AXDriver(browser,threading.Event(),deadline)
-                        # Wait for the dedicated instance to register with LaunchServices,
-                        # then activate that instance, not any already-open browser.
-                        for _ in range(30):
+                        # Activate ONLY the isolated process. When switching from
+                        # Chrome to Edge, macOS 15 can keep Chrome foreground even
+                        # after activateWithOptions_ returns. With ordinary AX
+                        # consent, explicitly raise the exact synthetic window.
+                        activated=False
+                        for _ in range(40):
                             app=driver.appkit.NSRunningApplication.runningApplicationWithProcessIdentifier_(proc.pid)
-                            if app is not None and app.isFinishedLaunching():
-                                app.activateWithOptions_(driver.appkit.NSApplicationActivateIgnoringOtherApps)
-                                break
+                            if app is not None and str(app.bundleIdentifier())==m.BUNDLE_IDS[browser] and app.isFinishedLaunching():
+                                axapp=driver.ax.AXUIElementCreateApplication(proc.pid)
+                                window=driver.get(axapp,"AXFocusedWindow")
+                                if window is not None:
+                                    app.activateWithOptions_(driver.appkit.NSApplicationActivateIgnoringOtherApps)
+                                    driver.ax.AXUIElementSetAttributeValue(axapp,"AXFrontmost",True)
+                                    driver.ax.AXUIElementPerformAction(window,"AXRaise")
+                                    time.sleep(.3)
+                                    if driver.front()==proc.pid:
+                                        activated=True
+                                        break
                             time.sleep(.3)
+                        if not activated:diagnose(driver,proc);raise RuntimeError("Isolated synthetic browser did not become foreground: "+browser)
                         real_front=driver.front
                         def fixture_front():
                             pid=real_front()
