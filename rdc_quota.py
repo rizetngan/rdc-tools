@@ -41,6 +41,14 @@ class ReauthorizationNeeded(QuotaError):
     pass
 
 
+class AuthorizationError(QuotaError):
+    """带安全错误码的授权失败；不包含密码、令牌或远端原始响应。"""
+
+    def __init__(self, message: str, code: str = ""):
+        super().__init__(message)
+        self.code = code
+
+
 def canonical_email(value: str) -> str:
     if not isinstance(value, str) or not value.strip() or '@' not in value:
         raise QuotaError('请先选择账号。')
@@ -92,7 +100,7 @@ def parse_who_am_i(result, expected_email: str | None) -> dict:
         raise QuotaError('无法核对官方授权的账号。')
     actual = canonical_email(data['email'])
     if expected is not None and actual != expected:
-        raise QuotaError('系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。')
+        raise AuthorizationError('系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。', 'wrong_identity')
     expected = actual
     remaining = data.get('remote_calls_left_pct')
     if isinstance(remaining, bool) or not isinstance(remaining, (int, float)) or not math.isfinite(remaining) or not 0 <= remaining <= 100:
@@ -263,9 +271,11 @@ class StagedStorage:
 
 class LoopbackCallback:
     """Ephemeral loopback-only browser callback, with explicit state binding."""
-    def __init__(self, browser="default", progress=None):
+    def __init__(self, browser="default", progress=None, open_url=None, cancel=None):
         self.browser = browser
         self.progress = progress
+        self._open_url = open_url
+        self._cancel = cancel
         self.result = queue.Queue(maxsize=1)
         self.state = None
         self._opened = False
@@ -321,7 +331,15 @@ class LoopbackCallback:
         if not self.state or vals.get('redirect_uri', [''])[0] != self.uri:
             raise QuotaError('官方授权回调参数异常，已停止。')
         self._opened = True
-        if self.browser == "default":
+        if self._open_url is not None:
+            # 批量自动登录：由调用方用独立浏览器完成登录与同意，异常携带安全错误码。
+            try:
+                opened = await asyncio.to_thread(self._open_url, url)
+            except QuotaError:
+                raise
+            except Exception:
+                raise QuotaError('无法启动自动登录浏览器。') from None
+        elif self.browser == "default":
             opened = webbrowser.open(url)
         else:
             from rdc_native_import import launch_browser
@@ -332,10 +350,16 @@ class LoopbackCallback:
             self.progress("browser")
 
     async def wait(self):
-        try:
-            result = await asyncio.to_thread(self.result.get, True, 180)
-        except queue.Empty:
-            raise ReauthorizationNeeded('授权超时，请重新点击授权。') from None
+        deadline = time.monotonic() + 180
+        while True:
+            try:
+                result = await asyncio.to_thread(self.result.get, True, 0.5)
+                break
+            except queue.Empty:
+                if self._cancel is not None and self._cancel():
+                    raise ReauthorizationNeeded('授权已取消。') from None
+                if time.monotonic() >= deadline:
+                    raise ReauthorizationNeeded('授权超时，请重新点击授权。') from None
         if isinstance(result, Exception):
             raise result
         if self.progress:
@@ -348,7 +372,7 @@ class LoopbackCallback:
         self.thread.join(timeout=2)
 
 
-async def _official_query(account, data, interactive, proxy=None, browser="default", progress=None, on_verified=None):
+async def _official_query(account, data, interactive, proxy=None, browser="default", progress=None, on_verified=None, open_url=None, cancel=None):
     """One public MCP request. No browser interaction unless requested."""
     import httpx
     from mcp import ClientSession
@@ -360,9 +384,7 @@ async def _official_query(account, data, interactive, proxy=None, browser="defau
         raise ReauthorizationNeeded('尚未授权查询该账号的官方额度。')
     # Interactive flow uses a fresh callback and client registration; a background
     # refresh reuses only the previous account's registered client and own grant.
-    callback = (LoopbackCallback(browser, progress=progress) if interactive and progress is not None else
-                LoopbackCallback(browser) if interactive and browser != "default" else
-                LoopbackCallback() if interactive else None)
+    callback = LoopbackCallback(browser, progress=progress, open_url=open_url, cancel=cancel) if interactive else None
     storage = StagedStorage(None if interactive else data)
 
     async def no_redirect(_url):
@@ -655,7 +677,7 @@ class QuotaManager:
     def _early_commit(self, expected, early, result, grant, on_verified, strict_cache=True):
         account = canonical_email(result.get("account", ""))
         if expected is not None and account != expected:
-            raise QuotaError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。")
+            raise AuthorizationError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。", "wrong_identity")
         self._commit_query_result(account, result, grant, strict_cache=strict_cache)
         early.update(account=account, grant=copy.deepcopy(grant))
         if on_verified is not None:
@@ -669,7 +691,7 @@ class QuotaManager:
     def _finish_commit(self, expected, early, result, grant, on_verified, strict_cache=True):
         account = canonical_email(result.get("account", ""))
         if expected is not None and account != expected:
-            raise QuotaError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。")
+            raise AuthorizationError("系统浏览器登录了另一个账号；未保存该授权。请切换到目标账号后重试。", "wrong_identity")
         if not early:
             self._early_commit(expected, early, result, grant, on_verified, strict_cache=strict_cache)
         else:
@@ -729,8 +751,13 @@ class QuotaManager:
         finally:
             self._refresh_lock.release()
 
-    def authorize_new(self, browser="default", expected_email=None, progress=None, on_verified=None):
-        """Explicit official authorization; optionally pin the requested identity."""
+    def authorize_new(self, browser="default", expected_email=None, progress=None, on_verified=None, open_url=None, cancel=None):
+        """Explicit official authorization; optionally pin the requested identity.
+
+        open_url 可替换默认的系统浏览器打开步骤（批量自动登录用），仍沿用同一套
+        PKCE、回环回调、who_am_i 身份核对与加密存储；cancel 用于手动批量授权时
+        响应用户停止请求。
+        """
         if not self._refresh_lock.acquire(blocking=False):
             return {"ok": False, "error": "已有授权或刷新正在进行"}
         early = {}
@@ -741,6 +768,10 @@ class QuotaManager:
             try:
                 if self.query is None:
                     options = {"browser": browser} if browser != "default" else {}
+                    if open_url is not None:
+                        options["open_url"] = open_url
+                    if cancel is not None:
+                        options["cancel"] = cancel
                     if progress is not None:
                         options["progress"] = progress
                     if on_verified is not None:
@@ -756,7 +787,11 @@ class QuotaManager:
             return {"ok": True, "email": account}
         except Exception as exc:
             safe = _find_error(exc)
-            return {"ok": False, "error": str(safe) if safe else "RDC 授权未完成，请重新授权"}
+            result = {"ok": False, "error": str(safe) if safe else "RDC 授权未完成，请重新授权"}
+            code = getattr(safe, "code", "")
+            if isinstance(code, str) and code:
+                result["code"] = code
+            return result
         finally:
             self._refresh_lock.release()
 

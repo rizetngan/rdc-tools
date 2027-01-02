@@ -23,6 +23,7 @@ const doc={getElementById:get,querySelectorAll:s=>s==='button[data-act=activate]
 let quota={official_ok:true,account_email:'a@example.test',remaining_percent:0};
 let secondary={official_ok:true,account_email:'b@example.test',remaining_percent:42,stale:true};
 let requestedEmail=null;const frameCalls=[];const themeMedia={matches:false,listener:null,addEventListener(name,fn){this.listener=fn}};
+const beginBatchCalls=[];const batchStatusFinished={ok:true,operation_id:'batch-auth-fixture',mode:'password',browser:'auto',running:false,stopping:false,paused:false,finished:true,error:'',total:1,done:1,ok_count:1,failed:0,skipped:0,stopped:0,rows:[{email:'a@example.test',state:'done',detail:'已授权并同步额度与设备。'}]};
 const api={
  sync_window_theme:async(mode)=>{frameCalls.push(mode);return {ok:true,supported:true,applied:true}},
  get_config:async()=>({config:{autostart_agent:true,desired_running:false},version:'2.0.0-rc.6'}),
@@ -34,8 +35,13 @@ const api={
  get_logs:async()=>({file:'test',lines:['mock log']}),
  refresh_quota:async(email)=>{requestedEmail=email;return {ok:true,mode:'pending',account_email:email}},
  open_quota_login:async()=>({ok:true,mode:'login'}),browser_choices:async()=>({ok:true,browsers:[]}),
+ batch_auth_browsers:async()=>({ok:true,browsers:[{id:'chrome',name:'Chrome'}]}),
+ batch_pending_accounts:async()=>({ok:true,accounts:[{email:'c@example.test',state:'unauthorized'},{email:'d@example.test',state:'unread'}]}),
+ begin_batch_rdc_authorization:async(mode,text,browser,confirmed)=>{beginBatchCalls.push({mode,text,browser,confirmed});return {ok:true,pending:true,operation_id:'batch-auth-fixture',total:Array.isArray(text)?text.length:text.trim().split(/\r?\n/).length}},
+ batch_rdc_authorization_status:async id=>batchStatusFinished,
+ stop_batch_rdc_authorization:async()=>({ok:true}),
 };
-['registerModal','gptModal','authModal','guideModal','importModal','opModal'].forEach(id=>get(id).hidden=true);
+['registerModal','gptModal','authModal','guideModal','importModal','opModal','batchAuthModal'].forEach(id=>get(id).hidden=true);
 get('accountSearch').value='';
 get('accountFilter').value='all';
 get('accountSort').value='current';get('localFilter').value='all';get('accountGpt').value='';get('deviceGpt').value='';
@@ -54,6 +60,19 @@ const run=s=>vm.runInContext(s,context);
  assert.equal(run("statusLabel({state:'reconnecting',running:true,managed:true,official_state:'online'})[0]"),'正在重连');
  assert.equal(run("statusLabel({state:'waiting_network',running:false})[0]"),'等待网络就绪');
  run("runtimeRender({runtime:{state:'waiting_network',running:false,email:'a@example.test'}})");assert.equal(els.btnStart.hidden,false);assert.equal(els.btnStop.hidden,false);assert.equal(els.btnStop.disabled,false);await run('refreshAll()');
+ // Update discovery remains independently usable, including timeout and retry.
+ api.check_for_update=async()=>({state:'available',current:'2.0.3',latest:'2.0.4',can_install:true});
+ await run('scanUpdate(true)');assert.equal(els.updateBadge.hidden,false);
+ assert.equal(els.updateBadge.textContent,'新版 2.0.4');
+ assert.equal(els.installUpdate.hidden,false);assert.equal(els.checkUpdate.disabled,false);
+ api.check_for_update=async()=>({state:'error',error_kind:'timeout',current:'2.0.3'});
+ await run('scanUpdate(true)');assert.equal(els.updateBadge.hidden,false);
+ assert.equal(els.updateBadge.textContent,'检查更新');assert.equal(els.openRelease.hidden,false);
+ assert.equal(els.checkUpdate.disabled,false);assert.match(els.updateStatus.textContent,/超时/);
+ await assert.rejects(run("updateWithDeadline(new Promise(()=>{}),10)"),/update-timeout/);
+ api.check_for_update=async()=>({state:'current',current:'2.0.4',latest:'2.0.4'});
+ await run('scanUpdate(true)');assert.match(els.updateStatus.textContent,/最新版本/);
+ delete api.check_for_update;
  // Both directions and system-theme changes must update the native frame.
  run("applyTheme('dark')");await run("frameSyncPromise");assert.equal(frameCalls.at(-1),'dark');
  run("applyTheme('light')");await run("frameSyncPromise");assert.equal(frameCalls.at(-1),'light');
@@ -228,7 +247,53 @@ const run=s=>vm.runInContext(s,context);
  await run("pollQuotaReadback('new-fixture',true)");
  assert.equal(run("quotaManualPending"),false);
  assert.match(els.message.textContent,/已授权读取 a@example.test/);
- assert.doesNotMatch(html,/id="batchAuthorize"|id="batchAuthModal"/);
+ assert.doesNotMatch(html,/id="batchAuthorize"/);
+ assert.match(html,/id="batchAuthOpen"[^>]*>批量授权/);
+ assert.match(html,/id="batchAuthModal"/);
+ // 批量授权（B 路线自动登录 / C 路线备用）：确认、提交、进度、暂停、停止与关闭。
+ get('batchAuthText').value='';get('batchAuthConfirm').checked=false;run("batchAuthMode='password';batchModeUI()");
+ assert.equal(els.batchAuthStart.disabled,true);
+ await run("openBatchAuth()");assert.equal(els.batchAuthModal.hidden,false);
+ await run("loadBatchBrowsers()");assert.equal(get('batchBrowser').value,'chrome');
+ assert.equal(els.batchBrowserRow.hidden,false);
+ assert.equal(els.batchKnownPanel.hidden,false);assert.equal(els.batchTextRow.hidden,true);
+ assert.match(els.batchKnownRows.innerHTML,/c@example\.test/);
+ assert.match(els.batchKnownRows.innerHTML,/type="password"/);
+ assert.doesNotMatch(els.batchKnownRows.innerHTML,/a@example\.test/);
+ get('batchPw0').value='  synthetic,| pass  ';get('batchPw1').value='';get('batchAuthConfirm').checked=true;run('updateBatchStart()');
+ assert.equal(els.batchAuthStart.disabled,false);
+ await run('startBatchAuth()');
+ assert.equal(beginBatchCalls.at(-1).mode,'password');assert.equal(beginBatchCalls.at(-1).confirmed,true);assert.equal(beginBatchCalls.at(-1).browser,'chrome');
+ assert.equal(beginBatchCalls.at(-1).text.length,1);
+ assert.equal(beginBatchCalls.at(-1).text[0].email,'c@example.test');
+ assert.equal(beginBatchCalls.at(-1).text[0].password,'  synthetic,| pass  ');
+ assert.equal(get('batchPw0').value,'');assert.equal(get('batchPw1').value,'');
+ assert.equal(get('batchAuthText').value,'');assert.equal(run('batchAuthPending'),true);
+ assert.equal(els.batchAuthStop.hidden,false);assert.equal(els.batchAuthStart.disabled,true);
+ await run(`window.__rdcOnBatchAuthUpdate({ok:true,operation_id:'batch-auth-fixture',mode:'password',running:true,stopping:false,paused:false,finished:false,error:'',total:2,done:0,ok_count:0,failed:0,skipped:0,stopped:0,rows:[{email:'a@example.test',state:'running',detail:'正在打开官方授权页并自动登录…'},{email:'b@example.test',state:'waiting',detail:''}]})`);
+ assert.match(els.batchSummary.textContent,/已完成 0 \/ 2/);
+ assert.match(els.batchRows.innerHTML,/a@example\.test/);assert.match(els.batchRows.innerHTML,/进行中/);assert.equal(els.batchPaused.hidden,true);
+ assert.equal(run('batchAuthPending'),true);
+ await run(`window.__rdcOnBatchAuthUpdate({ok:true,operation_id:'batch-auth-fixture',mode:'password',running:false,stopping:false,paused:false,finished:true,error:'',total:2,done:2,ok_count:1,failed:1,skipped:0,stopped:0,rows:[{email:'a@example.test',state:'done',detail:'已授权并同步额度与设备。'},{email:'b@example.test',state:'failed',detail:'账号或密码不正确，未授权。'}]})`);
+ assert.equal(run('batchAuthPending'),false);
+ assert.match(els.batchSummary.textContent,/完成 1 \/ 2/);
+ assert.match(els.batchRows.innerHTML,/已完成/);assert.match(els.batchRows.innerHTML,/失败/);
+ assert.match(els.message.textContent,/未完成 1/);assert.match(els.message.className,/warn/);
+ assert.equal(els.batchAuthStop.hidden,true);
+ // 暂停：错误提示展示，未轮到的账号标为未执行。
+ run("batchAuthId='batch-auth-paused';batchAuthPending=true;batchAuthState=null;batchAuthNotifiedId=''");
+ await run(`window.__rdcOnBatchAuthUpdate({ok:true,operation_id:'batch-auth-paused',mode:'password',running:false,stopping:false,paused:true,finished:true,error:'需要人工介入，批量授权已暂停。',total:2,done:1,ok_count:0,failed:1,skipped:0,stopped:0,rows:[{email:'a@example.test',state:'needs_user',detail:'需要人工处理'},{email:'b@example.test',state:'waiting',detail:'已暂停，未执行。'}]})`);
+ assert.equal(els.batchPaused.hidden,false);assert.match(els.batchPaused.textContent,/暂停/);
+ assert.match(els.batchRows.innerHTML,/需人工处理/);assert.match(els.batchRows.innerHTML,/未执行/);
+ assert.match(els.message.className,/error/);assert.equal(run('batchAuthPending'),false);
+ // C 路线：仅邮箱列表，隐藏浏览器选择，使用系统默认浏览器。
+ run("setBatchMode('assisted')");get('batchAuthText').value='a@example.test\nb@example.test';get('batchAuthConfirm').checked=true;run('updateBatchStart()');
+ assert.equal(els.batchBrowserRow.hidden,true);assert.equal(run('batchAuthMode'),'assisted');
+ await run('startBatchAuth()');
+ assert.equal(beginBatchCalls.at(-1).mode,'assisted');assert.equal(beginBatchCalls.at(-1).browser,'default');assert.equal(beginBatchCalls.at(-1).confirmed,true);
+ assert.equal(get('batchAuthText').value,'');assert.equal(run('batchAuthPending'),true);
+ run("clearTimeout(batchAuthTimer);batchAuthTimer=null;batchAuthPending=false;batchAuthId='';batchAuthNotifiedId=''");
+ get('batchAuthText').value='';run('closeBatchAuth()');assert.equal(els.batchAuthModal.hidden,true);
  // Existing batch refresh also completes through readback when the event is lost.
  run("quotaRefreshBatchTracking=true;quotaRefreshBatchId='batch-fixture';quotaBatchPending=true");
  api.quota_batch_refresh_status=async id=>({operation_id:id,total:2,done:2,ok:1,skipped:1,failed:0,finished:true});

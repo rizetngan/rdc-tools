@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib, json, os, platform, re, shutil, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 import urllib.request, urllib.parse
-from rdc_update import BASE, VERSION_RE, version_key
+from rdc_update import BASE, VERSION_RE, version_key, network_opener
 
 MAX_PACKAGE = 250 * 1024 * 1024
 ALLOWED = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com", "github-releases.githubusercontent.com"}
@@ -19,7 +19,7 @@ def download_asset(url, destination, limit, progress=None, opener=None):
     parsed = urllib.parse.urlsplit(url)
     if not url.startswith(BASE + "/download/") or parsed.hostname != "github.com" or parsed.query or parsed.fragment:
         raise ValueError("更新必须来自官方 GitHub 发布页")
-    opener = opener or urllib.request.build_opener(SafeRedirect())
+    opener = opener or network_opener(redirect=SafeRedirect())
     request = urllib.request.Request(url, headers={"User-Agent":"RDC-Tools-update"})
     start = time.monotonic()
     with opener.open(request, timeout=15) as response, destination.open("xb") as out:
@@ -62,9 +62,10 @@ def installed_windows_exe():
         return None
 
 class AppUpdater:
-    def __init__(self,checker,root,helper):
+    def __init__(self,checker,root,helper,proxy_getter=None):
         self.checker=checker;self.root=Path(root)/"updates";self.helper=Path(helper)
         self.lock=threading.Lock();self.progress={"state":"idle"};self.prepared=None
+        self.proxy_getter=proxy_getter
     def available(self):
         if platform.system()=="Darwin":
             from rdc_mac_update import installed_bundle
@@ -75,6 +76,11 @@ class AppUpdater:
         with self.lock:return dict(self.progress)
     def _set(self,**data):
         with self.lock:self.progress={**self.progress,**data}
+    def _download(self,url,destination,limit,progress=None):
+        if self.proxy_getter is None:
+            return download_asset(url,destination,limit,progress)
+        return download_asset(url,destination,limit,progress,opener=network_opener(self.proxy_getter(),SafeRedirect()))
+
     def prepare(self, expected_version):
         if not self.available():
             return {"ok":False,"error":"此安装方式暂不支持应用内更新，请从 GitHub 下载。"}
@@ -95,10 +101,10 @@ class AppUpdater:
             stage=Path(tempfile.mkdtemp(prefix="update-",dir=self.root))
             prefix=BASE+"/download/"+tag+"/"
             check=stage/(name+".sha256")
-            download_asset(prefix+name+".sha256",check,4096)
+            self._download(prefix+name+".sha256",check,4096)
             expect=verify_checksum(check.read_text(encoding="utf-8"),name)
             setup=stage/name
-            actual=download_asset(prefix+name,setup,MAX_PACKAGE,lambda n,total:self._set(received=n,total=total))
+            actual=self._download(prefix+name,setup,MAX_PACKAGE,lambda n,total:self._set(received=n,total=total))
             if actual!=expect:
                 raise ValueError("安装包校验失败，原版本未修改")
             helper=stage/"RDC Update Worker.exe"
@@ -125,11 +131,11 @@ class AppUpdater:
             prefix=BASE+"/download/"+tag+"/"
             manifest=stage/(name+".json")
             signature=stage/(name+".sig")
-            download_asset(prefix+manifest.name,manifest,4096)
-            download_asset(prefix+signature.name,signature,2048)
+            self._download(prefix+manifest.name,manifest,4096)
+            self._download(prefix+signature.name,signature,2048)
             data=verify_manifest(manifest.read_bytes(),signature.read_bytes(),latest,arch)
             package=stage/name
-            actual=download_asset(prefix+name,package,MAX_PACKAGE,lambda n,total:self._set(received=n,total=total))
+            actual=self._download(prefix+name,package,MAX_PACKAGE,lambda n,total:self._set(received=n,total=total))
             if actual!=data["sha256"] or package.stat().st_size!=data["size"]:
                 raise ValueError("更新包校验失败")
             helper=stage/"RDC Mac Update Worker"

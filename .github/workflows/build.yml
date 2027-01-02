@@ -5,7 +5,7 @@ on:
       version:
         required: true
         description: Package version
-        default: '2.0.3'
+        default: '2.0.4'
   push:
     branches: [main, "qa/**", "release/**"]
   pull_request:
@@ -40,6 +40,12 @@ jobs:
         run: node tests/test_ui.cjs
       - name: Tests
         run: python -m unittest discover -s tests -v
+      - name: macOS native window lifecycle regression
+        if: runner.os == 'macOS'
+        timeout-minutes: 4
+        run: |
+          python tests/mac_window_e2e.py
+          python tests/mac_window_e2e.py --background
       - name: Ensure Inno Setup compiler
         if: runner.os == 'Windows'
         shell: pwsh
@@ -53,19 +59,19 @@ jobs:
           }
       - name: Build native archive
         env:
-          VERSION: ${{ inputs.version || '2.0.3' }}
+          VERSION: ${{ inputs.version || '2.0.4' }}
         run: python packaging/build.py --version "$VERSION"
         shell: bash
       - name: Full native in-app update integration (disposable Windows runner)
         if: runner.os == 'Windows'
         shell: pwsh
         env:
-          VERSION: ${{ inputs.version || '2.0.3' }}
+          VERSION: ${{ inputs.version || '2.0.4' }}
         run: ./tests/windows_update_e2e.ps1
       - name: Mac signed-update integration (disposable runner)
         if: runner.os == 'macOS'
         env:
-          VERSION: ${{ inputs.version || '2.0.3' }}
+          VERSION: ${{ inputs.version || '2.0.4' }}
         run: python tests/mac_update_e2e.py
       - uses: actions/upload-artifact@v4
         if: always()

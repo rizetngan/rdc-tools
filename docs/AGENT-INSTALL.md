@@ -1,6 +1,6 @@
 # Agent 安装与升级 / Agent installation
 
-从 [GitHub Releases](https://github.com/rizetngan/rdc-tools/releases) 选择公开发布的具体版本。当前公开正式发布为 [2.0.3](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.3)。Mac 包为 ad-hoc 签名的社区构建，未通过 Apple 公证及物理设备验收。候选版本也在 Releases 中列出；不要将 CI 测试包当成正式下载。
+从 [GitHub Releases](https://github.com/rizetngan/rdc-tools/releases) 选择公开发布的具体版本。当前公开正式发布为 [2.0.4](https://github.com/rizetngan/rdc-tools/releases/tag/v2.0.4)。Mac 包为 ad-hoc 签名的社区构建，未通过 Apple 公证及物理设备验收。候选版本也在 Releases 中列出；不要将 CI 测试包当成正式下载。
 
 | 系统 | 推荐 | 便携方式 |
 |---|---|---|

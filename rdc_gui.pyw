@@ -20,6 +20,7 @@ from PIL import Image, ImageDraw
 from rdc_update import UpdateChecker
 from rdc_update_install import AppUpdater
 from rdc_quota_ops import QuotaOperation, BatchRefreshOperation, devices_fresh
+from rdc_batch_auth import BatchAuthorizationRunner, pending_account_emails
 from rdc_core import AUTH_ORIGIN, RDCore, default_data_dir, is_macos, is_windows
 from rdc_instance import InstanceLock
 from rdc_startup import configure_login, hide_on_login
@@ -30,7 +31,7 @@ from rdc_gpt_bridge import BridgeSession, register_native_host, GPT_URL
 from rdc_inventory import DeviceGroups, build_inventory, workspaces
 from rdc_archive import RecordArchive, catalog, visible_snapshot, record_id
 from rdc_gpt_import import parse_connection_list
-from rdc_focus import bring_back, should_return
+from rdc_focus import bring_back, should_return, minimize_to_dock, install_macos_reopen, request_macos_quit
 from rdc_window_theme import effective_theme, native_hwnd, apply_frame_theme, apply_window_icon
 from rdc_combined_import import CombinedImportSession, available_browsers, flow_supported
 from rdc_native_import import (NativeImportSession, supported as native_import_supported,
@@ -66,8 +67,8 @@ class Api:
         # pywebview 会递归暴露非下划线属性，内部引用必须私有化
         self._app = app
         self._core = app.core
-        self._updates = UpdateChecker(APP_VERSION)
-        self._updater = AppUpdater(self._updates, self._core.data_dir, BASE_DIR / 'native-import' / 'UpdateWorker.exe')
+        self._updates = UpdateChecker(APP_VERSION, proxy_getter=lambda: self._core.config.get('proxy'))
+        self._updater = AppUpdater(self._updates, self._core.data_dir, BASE_DIR / 'native-import' / 'UpdateWorker.exe', proxy_getter=self._updates.proxy)
 
     # ---------------------------------------------------------- 读取
 
@@ -619,6 +620,32 @@ class Api:
     def quota_authorization_status(self, operation_id):
         return self._app.quota_operation.status(operation_id)
 
+    def batch_pending_accounts(self):
+        return {"ok": True, "accounts": pending_account_emails(self._app.quota_accounts())}
+
+    def batch_auth_browsers(self):
+        from rdc_browser_cdp import available_auto_browsers
+        return {"ok": True, "browsers": [{"id": key, "name": name}
+                                         for key, name in available_auto_browsers().items()]}
+
+    def begin_batch_rdc_authorization(self, mode="password", text="", browser="auto", confirmed=False):
+        if self._app.preview:
+            return {"ok": False, "error": "预览模式不执行真实授权"}
+        if self._app.auth_state.get("state") == "pending":
+            return {"ok": False, "error": "已有本机授权正在进行，请稍候。"}
+        if mode == "assisted":
+            if browser in ("", "auto", None):
+                browser = "default"
+            if not quota_browser_valid(browser):
+                return {"ok": False, "error": "请选择已安装的浏览器"}
+        return self._app.batch_auth.start(mode, text, browser, confirmed)
+
+    def batch_rdc_authorization_status(self, operation_id=None):
+        return self._app.batch_auth.status(operation_id)
+
+    def stop_batch_rdc_authorization(self):
+        return self._app.batch_auth.stop()
+
     def get_quota(self):
         return self._core.fetch_official_quota()
 
@@ -691,6 +718,11 @@ class RDCApp:
         self._quota_thread_lock = threading.Lock()
         self.quota_operation = QuotaOperation()
         self.batch_refresh_operation = BatchRefreshOperation()
+        self.batch_auth = BatchAuthorizationRunner(
+            self.core.quota, self.api.register_account, self._quota_thread_lock,
+            finished=self._batch_auth_finished, quitting=lambda: self._quitting,
+            notify=self._notify_batch_auth,
+        )
         threading.Thread(target=self._quota_loop, daemon=True, name="quota-poll").start()
 
     # ---------------------------------------------------------- 授权轮询
@@ -724,6 +756,19 @@ class RDCApp:
                 self.window.evaluate_js(js)
         except Exception:
             pass
+
+    def _notify_batch_auth(self, snapshot):
+        """批量授权进度推送：快照只含邮箱与状态，不包含密码。"""
+        if not isinstance(snapshot, dict):
+            return
+        self._notify_js("window.__rdcOnBatchAuthUpdate && window.__rdcOnBatchAuthUpdate(" +
+                        json.dumps(snapshot, ensure_ascii=True) + ")")
+
+    def _batch_auth_finished(self):
+        if not self._quitting and self.window:
+            t = threading.Timer(0, bring_back, args=(self.window,))
+            t.daemon = True
+            t.start()
 
     # ---------------------------------------------------------- 官方 MCP OAuth quota
     def all_quota_accounts(self):
@@ -943,7 +988,18 @@ class RDCApp:
                 kwargs["darwin_nsapplication"] = NSApplication.sharedApplication()
             self.tray = pystray.Icon("rdc_tools", make_icon(), "RDC Tools 管理面板", menu, **kwargs)
             if is_macos():
-                self.tray.run_detached()
+                # pystray invokes its setup callback on a worker thread.
+                # AppKit status item updates must run on the main thread.
+                from PyObjCTools import AppHelper
+                def setup(icon):
+                    def visible():
+                        if not self._quitting:
+                            try:
+                                icon.visible = True
+                            except Exception:
+                                self._tray_ready = False
+                    AppHelper.callAfter(visible)
+                self.tray.run_detached(setup=setup)
             else:
                 threading.Thread(target=self.tray.run, daemon=True, name="tray").start()
             self._tray_ready = True
@@ -951,10 +1007,17 @@ class RDCApp:
             self.tray = None
             self._tray_ready = False
 
-    def _tray_show(self, icon=None, item=None):
-        if self.window:
+    def _show_main_window(self):
+        if self._quitting or self.window is None:
+            return
+        if is_macos():
+            bring_back(self.window, platform="darwin")
+        else:
             self.window.show()
             self.window.restore()
+
+    def _tray_show(self, icon=None, item=None):
+        self._show_main_window()
 
     def _tray_start(self, icon=None, item=None):
         self.core.start()
@@ -969,7 +1032,15 @@ class RDCApp:
         self.quit()
 
     def _on_closing(self):
-        if self._quitting or not self._tray_ready:
+        if self._quitting:
+            return True
+        if is_macos():
+            # The red button should minimize to the Dock rather than order
+            # the window out. Even if the menu-bar icon is unavailable, the
+            # running panel can still be restored without launching an agent.
+            minimize_to_dock(self.window)
+            return False
+        if not self._tray_ready:
             return True
         try:
             self.window.hide()
@@ -977,15 +1048,29 @@ class RDCApp:
             pass
         return False
 
-    def quit(self):
+    def _begin_quit(self):
         if self._quitting:
-            return
+            return False
         self._quitting = True
         try:
             self.gpt_bridge.cancel()
             self.native_import.cancel()
         except OSError:
             pass
+        try:
+            self.batch_auth.stop()
+        except Exception:
+            pass
+        return True
+
+    def quit(self):
+        if not self._begin_quit():
+            return
+        if is_macos():
+            # Explicit quit from JS/menubar/update uses Cocoa's main loop.
+            # Do not stop the loop before its native termination callback.
+            request_macos_quit()
+            return
         try:
             if self.tray:
                 self.tray.stop()
@@ -1027,6 +1112,8 @@ class RDCApp:
         self.window.events.closing += self._on_closing
         if is_windows():
             self.window.events.before_show += self._prepare_window_frame
+        if is_macos():
+            install_macos_reopen(self._show_main_window, lambda: self._quitting, self._begin_quit)
         self.build_tray()
         def on_ready():
             if start_hidden:
@@ -1034,12 +1121,10 @@ class RDCApp:
                 while self._tray_ready and self.tray and not self.tray.visible and time.monotonic() < deadline and not self._quitting:
                     time.sleep(0.1)
                 if not self._quitting and not (self._tray_ready and self.tray and self.tray.visible):
-                    self.window.show()
-                    self.window.restore()
+                    self._show_main_window()
             while not self._quitting and self.instance:
                 if self.instance.poll_show():
-                    self.window.show()
-                    self.window.restore()
+                    self._show_main_window()
                 time.sleep(1)
         webview.start(on_ready, gui="edgechromium" if is_windows() else None, private_mode=True, storage_path=str(self.core.data_dir / "webview-data"))
 
@@ -1067,7 +1152,9 @@ def main():
             from keyring.backends.macOS import Keyring
         with Image.open(BASE_DIR / "web" / "assets" / "rdc-icon.png") as brand:
             assert brand.size == (512,512)
-        report = {"ok": WEB_INDEX.is_file(), "brand_icon": "rdc-icon", "platform": sys.platform, "resource": WEB_INDEX.name,
+        from rdc_update import tls_context
+        ca_roots = tls_context().cert_store_stats().get("x509_ca",0)
+        report = {"ok": WEB_INDEX.is_file() and ca_roots > 0, "update_tls_roots": ca_roots, "brand_icon": "rdc-icon", "platform": sys.platform, "resource": WEB_INDEX.name,
                   "candidate": True, "entrypoint": "rdc_gui.pyw", "version": APP_VERSION,
                   "vault_smoke": "DPAPI synthetic roundtrip" if sys.platform == "win32" else "import only",
                   "update_worker": (Path(sys.executable).parent/"RDC Mac Update Worker").is_file() if is_macos() else (BASE_DIR / "native-import" / "UpdateWorker.exe").is_file(),

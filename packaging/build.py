@@ -44,6 +44,8 @@ def smoke_test(executable: Path, version: str):
     result = json.loads(report.read_text(encoding="utf-8"))
     if not result.get("ok") or result.get("entrypoint") != "rdc_gui.pyw" or result.get("version") != version:
         raise RuntimeError("Packaged entrypoint smoke test failed")
+    if not result.get("update_tls_roots"):
+        raise RuntimeError("Packaged updater TLS trust store missing")
     if result.get("brand_icon") != "rdc-icon":
         raise RuntimeError("Packaged brand icon missing")
     if result.get("helper_version") != "0.3.1":
